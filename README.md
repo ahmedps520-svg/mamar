@@ -58,16 +58,17 @@ Light/dark is a toggle in the header and footer, remembered as `mamar-theme`.
 - Each page has its own title, description, canonical, `hreflang`, Open Graph image
   (`assets/img/og-*.jpg`, `assets/img/og/*.jpg`) and JSON-LD (Organization, WebSite, Service,
   BreadcrumbList, FAQPage).
-- To do once, by hand: verify the site in **Google Search Console**, submit
-  `https://mamar.site/sitemap.xml`, and request indexing for `/` and `/en/`.
+- **Google Search Console**: `https://mamar.site/` is verified (18 Oct 2026) through
+  `googlee2d3fe76128836b6.html` in the repo root — **never delete that file**. The sitemap is
+  submitted there; after changing pages, use URL Inspection → Request indexing.
 - Links from other sites help most: the INVTRA footer and every client site should link to
   `https://mamar.site/`.
 
 ## Domain
 
 `mamar.site` points at GitHub Pages (the `CNAME` file holds it). `www.mamar.site` has no DNS
-record yet — add `CNAME www → ahmedps520-svg.github.io` at the registrar, and keep
-**Settings → Pages → Enforce HTTPS** ticked.
+record yet — add `CNAME www → ahmedps520-svg.github.io` at the registrar. **Enforce HTTPS** is on
+(Settings → Pages), so `http://` redirects to `https://`.
 
 ## Honest content
 
