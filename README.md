@@ -1,100 +1,77 @@
 # Mamar — ممر
 
-Portfolio site for **Mamar**, a web design studio in Jeddah.
-Plain HTML/CSS/JS — no build step, no dependencies, no framework.
+The website of **Mamar**, a web studio in Jeddah, plus **Mamar Booking** (the booking platform under
+`book/`, `start/`, `manage/`, `admin/`, `platform/` — see [`platform/README.md`](platform/README.md)).
 
-Live: **https://mamar.site**
+Live: **https://mamar.site** (Arabic) · **https://mamar.site/en/** (English)
 
-## Run it
+## The marketing pages are generated
 
-Open `index.html` directly, or serve it:
+The homepage and the six service pages are plain static HTML, written by a small Node script so
+Arabic and English stay in one place and Google sees every word without running JavaScript.
 
 ```bash
+node site/build.mjs      # writes index.html, en/, services/, en/services/, sitemap.xml, robots.txt
 npx --yes serve -l 5200 .
 ```
 
-## The live previews are real
+| File | What it holds |
+|---|---|
+| `site/content.mjs` | every word, in both languages: services, plans, FAQ, the quiz, the stack strip |
+| `site/projects.source.json` | the eleven projects (names, areas, notes; `spec: true` = unsolicited demo) |
+| `site/pages/home.mjs` | the homepage sections |
+| `site/pages/service.mjs` | the template for `/services/<slug>/` |
+| `site/visuals.mjs` | the little live UIs on the service cards |
+| `site/lib.mjs` | `<head>` (SEO, hreflang, JSON-LD), header, footer, quiz dialog, icons |
+| `assets/css/site.css`, `assets/js/site.js` | design and interactions |
+| `assets/css/chat.css`, `assets/js/chat.js` | the AI assistant (Claude Haiku, via the `chat` Edge Function) |
 
-The two project cards embed the **actual live sites** in scaled iframes at a fixed
-internal viewport — not screenshots. They update themselves whenever those sites change,
-so the portfolio can never show a stale mockup.
+**Never edit the generated `index.html` files by hand** — change `site/` and run the build.
 
-- `assets/js/main.js` → `fitFrames()` sets each iframe to a fixed internal viewport
-  (1440x900 on desktop, 430x820 under 760px so phones preview the mobile layout)
-  and scales it to the card width
-- iframes only fetch once their card is near the viewport, so the page stays light
-- `transform-origin` flips for RTL, or the preview would scale off-screen in Arabic
-
-Adding a third project = one `<article class="proj">` block. Alternate `proj--flip`
-on every other one.
+Adding a project: add it to `site/projects.source.json`, screenshot its live site into
+`assets/img/work/<slug>.webp` (1440×900), add its kind (`wash`/`barber`/`other`) in `content.mjs`,
+then update the counts in the copy (“11 sites”, “ten below”, “number 12”) and in the chat
+assistant's prompt.
 
 ## Language
 
-**Arabic by default**, and Arabic ships in the markup — a first-time visitor never sees a
-flash of English. English is one click away in the nav and remembered in `localStorage`
-under `mamar-lang`. Only a deliberate toggle persists, so the site-wide default stays
-free to change.
+- Arabic at `/`, English at `/en/` — real separate pages with `hreflang`, so both can rank.
+- The ع / EN switch is a link to the other page; the choice is remembered in `localStorage`
+  (`mamar-lang`), and someone who chose English and comes back to `/` is sent to `/en/`.
+- Arabic is never letter-spaced (it breaks the joins between letters).
 
-Every translatable node carries `data-en` / `data-ar`. To edit copy, change **both**
-attributes on the element, and change the visible text to match the Arabic one.
-
-## Contact
-
-Two channels:
-
-- **WhatsApp** — 055 979 7724 → `https://wa.me/966559797724`, in 4 places
-- **Email** — `contact@mamar.site`, in the contact section, the footer and the JSON-LD
-
-There are **no `tel:` links anywhere** (verified), so nobody can accidentally ring you.
-
-## Design system
+## Look
 
 | | |
 |---|---|
-| Canvas | `#08090B` near-black |
-| Accent | `#FF4A2B` vermilion |
-| Display | Instrument Serif (Noto Kufi Arabic in AR) |
-| UI | Space Grotesk |
-| Mono | JetBrains Mono |
-| Signature | film grain, blend-difference cursor, scrambled boot counter, live previews |
+| Canvas | `#0D101B` deep navy (dark, default) · `#F6F3ED` warm paper (light) |
+| Accent | `#FF5B35` vermilion |
+| Display | Instrument Serif (EN) · Readex Pro (AR) |
+| Text | Inter (EN) · IBM Plex Sans Arabic (AR) |
+| Signature | the hero's passage of arches — “mamar” means passage — walking forward forever |
 
-Deliberately shares nothing with the two car wash sites in the portfolio — that is the
-whole argument the page is making.
+Light/dark is a toggle in the header and footer, remembered as `mamar-theme`.
 
-## Custom domain
+## SEO checklist
 
-The repo has **no `CNAME` file on purpose.** Adding one before DNS resolves would make
-GitHub redirect `ahmedps520-svg.github.io/mamar` to a domain that doesn't answer yet,
-breaking both URLs at once.
+- `sitemap.xml` lists every page with its language alternate; `robots.txt` points to it.
+- Each page has its own title, description, canonical, `hreflang`, Open Graph image
+  (`assets/img/og-*.jpg`, `assets/img/og/*.jpg`) and JSON-LD (Organization, WebSite, Service,
+  BreadcrumbList, FAQPage).
+- To do once, by hand: verify the site in **Google Search Console**, submit
+  `https://mamar.site/sitemap.xml`, and request indexing for `/` and `/en/`.
+- Links from other sites help most: the INVTRA footer and every client site should link to
+  `https://mamar.site/`.
 
-Do it in this order:
+## Domain
 
-1. At your domain registrar, add these DNS records for `mamar.site`:
+`mamar.site` points at GitHub Pages (the `CNAME` file holds it). `www.mamar.site` has no DNS
+record yet — add `CNAME www → ahmedps520-svg.github.io` at the registrar, and keep
+**Settings → Pages → Enforce HTTPS** ticked.
 
-   | Type | Name | Value |
-   |---|---|---|
-   | A | `@` | `185.199.108.153` |
-   | A | `@` | `185.199.109.153` |
-   | A | `@` | `185.199.110.153` |
-   | A | `@` | `185.199.111.153` |
-   | CNAME | `www` | `ahmedps520-svg.github.io` |
+## Honest content
 
-2. Wait for DNS to propagate (minutes to a few hours).
-3. Repo **Settings → Pages → Custom domain** → enter `mamar.site` → Save.
-   GitHub writes the `CNAME` file itself.
-4. Tick **Enforce HTTPS** once the certificate is issued.
-
-`canonical`, `og:url` and `og:image` already point at `https://mamar.site/`, so nothing
-in the markup needs changing once DNS is live.
-
-## Link previews
-
-`assets/img/og.png` is a real 1200×630 PNG. It is deliberately **not** an SVG — WhatsApp
-and Facebook don't render SVG link previews, and WhatsApp is the only contact channel on
-this site.
-
-## Honest content note
-
-The stats block says **02 sites live** and **00 templates**, because that is true today.
-Update the number as you ship more. Don't inflate it — a client who checks will find
-exactly two, and the page's entire argument is that the work is real.
+Every number on the site is true today: 11 sites live (4 clients, 6 spec builds marked
+“Spec build”, plus INVTRA), booking setup from 3,999 SAR, Care from 499 SAR a month,
+INVTRA #1 on Google for its name (checked in Saudi Arabia, October 2026). Update them as
+they change — the page's whole argument is that the work is real.

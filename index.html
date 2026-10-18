@@ -1,848 +1,456 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#08090B">
-<title>ممر — مواقع إلكترونية لأصحاب الأعمال في جدة | Mamar</title>
-<meta name="description" content="ممر — تصميم وبرمجة مواقع إلكترونية سريعة وثنائية اللغة (عربي وإنجليزي) لأصحاب الأعمال في جدة والمملكة. بلا قوالب جاهزة ولا منشئ صفحات — كل موقع يُكتب من الصفر.">
-<meta name="keywords" content="web design Jeddah, تصميم مواقع جدة, website designer Saudi Arabia, Arabic website design, RTL website, مصمم مواقع, Mamar, mamar.site">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{var t=localStorage.getItem('mamar-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<title>ممر Mamar | تصميم مواقع ونظام حجز ومساعد ذكي في جدة</title>
+<meta name="description" content="ممر استوديو مواقع في جدة: مواقع عربية وإنجليزية مكتوبة من الصفر، ونظام حجز إلكتروني، وتطبيقات ويب، ومساعد ذكي يرد على عملائك، وفيديوهات إعلانية. ملكك بالكامل.">
 <link rel="canonical" href="https://mamar.site/">
-
+<link rel="alternate" hreflang="ar" href="https://mamar.site/">
+<link rel="alternate" hreflang="en" href="https://mamar.site/en/">
+<link rel="alternate" hreflang="x-default" href="https://mamar.site/">
+<meta name="theme-color" content="#0D101B">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Mamar · ممر">
 <meta property="og:url" content="https://mamar.site/">
-<meta property="og:site_name" content="Mamar">
 <meta property="og:locale" content="ar_SA">
 <meta property="og:locale:alternate" content="en_US">
-<meta property="og:title" content="ممر — مواقع إلكترونية لأصحاب الأعمال في جدة">
-<meta property="og:description" content="مواقع سريعة وثنائية اللغة، مكتوبة يدوياً من الصفر. بلا قوالب جاهزة.">
-<meta property="og:image" content="https://mamar.site/assets/img/og.png">
+<meta property="og:title" content="ممر Mamar | تصميم مواقع ونظام حجز ومساعد ذكي في جدة">
+<meta property="og:description" content="ممر استوديو مواقع في جدة: مواقع عربية وإنجليزية مكتوبة من الصفر، ونظام حجز إلكتروني، وتطبيقات ويب، ومساعد ذكي يرد على عملائك، وفيديوهات إعلانية. ملكك بالكامل.">
+<meta property="og:image" content="https://mamar.site/assets/img/og-ar.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-
-<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Kufi+Arabic:wght@300;400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css">
-<link rel="stylesheet" href="assets/css/chat.css">
-
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "ProfessionalService",
-  "name": "Mamar",
-  "alternateName": "ممر",
-  "description": "Web design and front-end development for businesses in Jeddah, Saudi Arabia. Bilingual Arabic/English sites, hand-written without templates.",
-  "url": "https://mamar.site/",
-  "email": "contact@mamar.site",
-  "areaServed": { "@type": "City", "name": "Jeddah" },
-  "address": { "@type": "PostalAddress", "addressLocality": "Jeddah", "addressCountry": "SA" },
-  "serviceType": ["Web Design", "Front-end Development", "Arabic RTL Websites"]
-}
-</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/assets/css/site.css">
+<link rel="stylesheet" href="/assets/css/chat.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":["Organization","ProfessionalService"],"@id":"https://mamar.site/#org","name":"Mamar","alternateName":["ممر","Mamar Studio","mamar.site"],"url":"https://mamar.site/","logo":"https://mamar.site/assets/img/logo-512.png","image":"https://mamar.site/assets/img/og-ar.jpg","email":"contact@mamar.site","telephone":"+966559797724","description":"Mamar (ممر) is a web studio in Jeddah, Saudi Arabia: bilingual Arabic/English websites written from scratch, the Mamar Booking system, web apps, AI chat assistants, promo videos and monthly care.","address":{"@type":"PostalAddress","addressLocality":"Jeddah","addressRegion":"Makkah Province","addressCountry":"SA"},"areaServed":[{"@type":"City","name":"Jeddah"},{"@type":"Country","name":"Saudi Arabia"}],"knowsLanguage":["ar","en"],"sameAs":["https://invtra.store/"],"hasOfferCatalog":{"@type":"OfferCatalog","name":"Mamar services","itemListElement":[{"@type":"Offer","itemOffered":{"@type":"Service","name":"Websites","alternateName":"مواقع إلكترونية","url":"https://mamar.site/en/services/websites/"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Online booking","alternateName":"نظام الحجز","url":"https://mamar.site/en/services/booking/"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Web apps","alternateName":"تطبيقات ويب","url":"https://mamar.site/en/services/web-apps/"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"AI assistant","alternateName":"مساعد ذكي","url":"https://mamar.site/en/services/ai-assistant/"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Promo videos","alternateName":"فيديوهات إعلانية","url":"https://mamar.site/en/services/promo-videos/"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Monthly care","alternateName":"الرعاية الشهرية","url":"https://mamar.site/en/services/care/"}}]}},{"@type":"WebSite","@id":"https://mamar.site/#website","url":"https://mamar.site/","name":"Mamar","alternateName":["ممر","mamar.site"],"inLanguage":["ar","en"],"publisher":{"@id":"https://mamar.site/#org"}},{"@type":"WebPage","@id":"https://mamar.site/#page","url":"https://mamar.site/","inLanguage":"ar","isPartOf":{"@id":"https://mamar.site/#website"},"about":{"@id":"https://mamar.site/#org"},"name":"ممر — مواقع ونظام حجز ومساعد ذكي في جدة"},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"هل الموقع ملكي فعلاً؟","acceptedAnswer":{"@type":"Answer","text":"نعم. تحصل على ملفات الموقع كاملة، ولا توجد رسوم منصة شهرية. وإن أردت نقله لجهة أخرى يوماً، فهو لك."}},{"@type":"Question","name":"هل أحتاج اشتراكاً شهرياً؟","acceptedAnswer":{"@type":"Answer","text":"لا. باقة العناية اختيارية: 499 ر.س شهرياً أو 5,000 ر.س سنوياً، وتشمل الاستضافة والتحديثات والصيانة."}},{"@type":"Question","name":"كم سعر نظام الحجز؟","acceptedAnswer":{"@type":"Answer","text":"التأسيس يبدأ من 3,999 ر.س للباقة الأساسية، ويتحدد السعر النهائي حسب ما تختاره. صمّم نظامك على mamar.site/start وسترى السعر يتغير مع كل خيار."}},{"@type":"Question","name":"هل يدعم الموقع العربية والإنجليزية؟","acceptedAnswer":{"@type":"Answer","text":"نعم، وبشكل صحيح: تخطيط حقيقي من اليمين لليسار، وخطوط عربية مختارة للعربية، واللغة التي يقرأها عملاؤك تظهر أولاً."}},{"@type":"Question","name":"هل يمكن لعملائي الحجز من إنستغرام أو خرائط جوجل؟","acceptedAnswer":{"@type":"Answer","text":"نعم. يحصل نشاطك على رابط حجز خاص مثل mamar.site/b/اسم-نشاطك تضعه في حسابك على إنستغرام أو في خرائط جوجل."}},{"@type":"Question","name":"هل يخرج المساعد الذكي عن موضوع نشاطي؟","acceptedAnswer":{"@type":"Answer","text":"لا. يجيب فقط عن نشاطك وخدماتك وأسعارك، ويعتذر بلطف عن غير ذلك، ويحوّل العميل إليك حين يطلب التحدث مع شخص."}},{"@type":"Question","name":"كيف نبدأ؟","acceptedAnswer":{"@type":"Answer","text":"أرسل رسالة على واتساب — صورة لمحلك وجملة عمّا تقدّمه تكفي. وسنخبرك بصراحة إن كان الموقع سيفيدك فعلاً، وكيف سيبدو."}}]}]}</script>
 </head>
-
 <body>
-
-<!-- ═════════ GRAIN ═════════ -->
-<div class="grain" aria-hidden="true"></div>
-
-<!-- ═════════ BOOT ═════════ -->
-<div class="boot" id="boot">
-  <div class="boot__in">
-    <span class="boot__word" id="bootWord">MAMAR</span>
-    <span class="boot__pct" id="bootPct">00</span>
-  </div>
-  <div class="boot__line"><i id="bootBar"></i></div>
-</div>
-
-<!-- ═════════ CURSOR ═════════ -->
-<div class="cur" id="cur" aria-hidden="true"><span class="cur__d"></span><span class="cur__r"><em id="curTx"></em></span></div>
-
-<!-- ═════════ NAV ═════════ -->
-<header class="nav" id="nav">
-  <div class="nav__in">
-    <a href="#top" class="mark" aria-label="Mamar home">
-      <svg viewBox="0 0 34 34" aria-hidden="true"><path d="M4 30V13a13 13 0 0 1 26 0v17M11 30V13.5a6 6 0 0 1 12 0V30"/></svg>
-      <span class="mark__t">mamar<b>.</b></span>
-      <span class="mark__ar">ممر</span>
-    </a>
-
-    <nav class="nav__l" id="navL">
-      <a href="#work"><span class="n">01</span> <span data-en="Work" data-ar="الأعمال">الأعمال</span></a>
-      <a href="#build"><span class="n">02</span> <span data-en="What you get" data-ar="ما ستحصل عليه">ما ستحصل عليه</span></a>
-      <a href="#booking"><span class="n">03</span> <span data-en="Booking" data-ar="الحجز">الحجز</span></a>
-      <a href="#how"><span class="n">04</span> <span data-en="Process" data-ar="آلية العمل">آلية العمل</span></a>
-      <a href="#talk"><span class="n">05</span> <span data-en="Contact" data-ar="تواصل">تواصل</span></a>
-    </nav>
-
-    <div class="nav__r">
-      <button class="lang" id="langBtn" aria-label="Switch language"><span id="langTx">EN</span></button>
-      <a href="https://wa.me/966559797724" target="_blank" rel="noopener" class="wa wa--sm" data-cur="WhatsApp">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-3.1-.7a11 11 0 0 1-4.6-4c-.3-.5-1.1-1.7-1.1-3.2s.8-2.2 1.1-2.5a1 1 0 0 1 .8-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2 0 .4-.1.5l-.4.5c-.1.2-.3.3-.1.6a8 8 0 0 0 3.6 3.1c.3.2.5.1.6 0l.8-.9c.2-.2.3-.2.6-.1l1.9.9c.2.1.4.2.4.3z"/></svg>
-        <span data-en="Let's talk" data-ar="لنتحدث">لنتحدث</span>
-      </a>
-      <button class="burg" id="burg" aria-label="Menu"><i></i><i></i></button>
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+<header class="hd" id="hd">
+  <div class="wrap hd__in">
+    <a class="logo" href="/" aria-label="ممر — الصفحة الرئيسية"><svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><path d="M4 30V13a13 13 0 0 1 26 0v17M11 30V13.5a6 6 0 0 1 12 0V30"/></svg><span class="logo__t">mamar<b>.</b></span><span class="logo__ar">ممر</span></a>
+    <nav class="hd__nav" aria-label="القائمة"><a href="#services">الخدمات</a><a href="#work">الأعمال</a><a href="#booking">نظام الحجز</a><a href="#process">آلية العمل</a><a href="#faq">الأسئلة</a></nav>
+    <div class="hd__r">
+      <div class="seg" role="group" aria-label="اللغة"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><a href="/" hreflang="ar" lang="ar" data-lang="ar" aria-current="true">ع</a><a href="/en/" hreflang="en" lang="en" data-lang="en">EN</a></div>
+      <button class="ibtn" type="button" id="themeBtn" aria-label="تبديل الوضع الفاتح والداكن"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-sun><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-moon><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+      <a class="btn btn--acc btn--sm hd__cta" href="https://wa.me/966559797724?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A3%D8%A8%D8%BA%D9%89%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D9%85%D9%85%D8%B1." target="_blank" rel="noopener"><svg class="i i--fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-3.1-.7a11 11 0 0 1-4.6-4c-.3-.5-1.1-1.7-1.1-3.2s.8-2.2 1.1-2.5a1 1 0 0 1 .8-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2 0 .4-.1.5l-.4.5c-.1.2-.3.3-.1.6a8 8 0 0 0 3.6 3.1c.3.2.5.1.6 0l.8-.9c.2-.2.3-.2.6-.1l1.9.9c.2.1.4.2.4.3z"/></svg><span>لنتحدث</span></a>
+      <button class="ibtn burg" type="button" id="burg" aria-label="القائمة" aria-expanded="false" aria-controls="menu"><i></i><i></i></button>
     </div>
   </div>
 </header>
-
-<main id="top">
-
-<!-- ═════════ HERO ═════════ -->
-<section class="hero">
-  <span class="hero__arch" aria-hidden="true"></span>
-  <div class="pad hero__in">
-    <p class="eyebrow rev"><span class="dot"></span><span data-en="Jeddah, Saudi Arabia — available for work" data-ar="جدة، السعودية — متاح لاستقبال المشاريع">جدة، السعودية — متاح لاستقبال المشاريع</span></p>
-
-    <h1 class="hero__h">
-      <span class="ln"><i data-en="Websites for businesses" data-ar="مواقع للأعمال التي">مواقع للأعمال التي</i></span>
-      <span class="ln"><i data-en="that deserve better" data-ar="تستحق أفضل من">تستحق أفضل من</i></span>
-      <span class="ln"><em class="it" data-en="than a template." data-ar="قالب جاهز.">قالب جاهز.</em></span>
-    </h1>
-
-    <div class="hero__foot">
-      <p class="hero__p" data-en="I'm Ahmed. I design and hand-write every site I build — no page builders, no drag-and-drop, no theme bought off a marketplace. Arabic and English, right-to-left done properly, and fast enough to load on a phone in a parking lot."
-         data-ar="أنا أحمد. أصمّم وأكتب كل موقع بيدي — بلا منشئ صفحات، وبلا قوالب جاهزة. عربي وإنجليزي، ودعم كامل للاتجاه من اليمين لليسار، وسرعة تكفي ليفتح على الجوال في أي مكان.">أنا أحمد. أصمّم وأكتب كل موقع بيدي — بلا منشئ صفحات، وبلا قوالب جاهزة. عربي وإنجليزي، ودعم كامل للاتجاه من اليمين لليسار، وسرعة تكفي ليفتح على الجوال في أي مكان.</p>
-      <a href="#work" class="scroll" data-cur="Scroll">
-        <span data-en="Selected work" data-ar="أعمال مختارة">أعمال مختارة</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5 13l7 7 7-7"/></svg>
-      </a>
+<div class="menu" id="menu" hidden>
+  <nav class="menu__nav"><a href="#services" style="--i:0"><span>01</span>الخدمات</a><a href="#work" style="--i:1"><span>02</span>الأعمال</a><a href="#booking" style="--i:2"><span>03</span>نظام الحجز</a><a href="#process" style="--i:3"><span>04</span>آلية العمل</a><a href="#faq" style="--i:4"><span>05</span>الأسئلة</a></nav>
+  <div class="menu__svc"><a href="/services/websites/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M6.5 6.5h.01M9 6.5h.01"/></svg>مواقع إلكترونية</a><a href="/services/booking/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>نظام الحجز</a><a href="/services/web-apps/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>تطبيقات ويب</a><a href="/services/ai-assistant/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/></svg>مساعد ذكي</a><a href="/services/promo-videos/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M8 5.5v13l11-6.5z"/></svg>فيديوهات إعلانية</a><a href="/services/care/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M8.5 12.2l2.4 2.4 4.6-4.6"/></svg>الرعاية الشهرية</a></div>
+  <a class="btn btn--acc menu__cta" href="https://wa.me/966559797724?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A3%D8%A8%D8%BA%D9%89%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D9%85%D9%85%D8%B1." target="_blank" rel="noopener"><svg class="i i--fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-3.1-.7a11 11 0 0 1-4.6-4c-.3-.5-1.1-1.7-1.1-3.2s.8-2.2 1.1-2.5a1 1 0 0 1 .8-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2 0 .4-.1.5l-.4.5c-.1.2-.3.3-.1.6a8 8 0 0 0 3.6 3.1c.3.2.5.1.6 0l.8-.9c.2-.2.3-.2.6-.1l1.9.9c.2.1.4.2.4.3z"/></svg><span>راسلنا على واتساب</span></a>
+</div>
+<main id="main">
+<section class="hero" id="top">
+  <div class="hero__bg" aria-hidden="true"><svg class="tunnel" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g class="tunnel__floor"><path d="M500 300L-1004 1000"/><path d="M500 300L-460 1000"/><path d="M500 300L20 1000"/><path d="M500 300L500 1000"/><path d="M500 300L980 1000"/><path d="M500 300L1460 1000"/><path d="M500 300L2004 1000"/></g><g class="tunnel__g"><path d="M10.0 900.0V330.0A490.0 490.0 0 0 1 990.0 330.0V900.0"/><path d="M108.0 780.0V324.0A392.0 392.0 0 0 1 892.0 324.0V780.0"/><path d="M186.4 684.0V319.2A313.6 313.6 0 0 1 813.6 319.2V684.0"/><path d="M249.1 607.2V315.4A250.9 250.9 0 0 1 750.9 315.4V607.2"/><path d="M299.3 545.8V312.3A200.7 200.7 0 0 1 700.7 312.3V545.8"/><path d="M339.4 496.6V309.8A160.6 160.6 0 0 1 660.6 309.8V496.6"/><path d="M371.5 457.3V307.9A128.5 128.5 0 0 1 628.5 307.9V457.3"/><path d="M397.2 425.8V306.3A102.8 102.8 0 0 1 602.8 306.3V425.8"/><path d="M417.8 400.7V305.0A82.2 82.2 0 0 1 582.2 305.0V400.7"/><path d="M434.2 380.5V304.0A65.8 65.8 0 0 1 565.8 304.0V380.5"/><path d="M447.4 364.4V303.2A52.6 52.6 0 0 1 552.6 303.2V364.4"/><path d="M457.9 351.5V302.6A42.1 42.1 0 0 1 542.1 302.6V351.5"/><path d="M466.3 341.2V302.1A33.7 33.7 0 0 1 533.7 302.1V341.2"/><path d="M473.1 333.0V301.6A26.9 26.9 0 0 1 526.9 301.6V333.0"/></g></svg><div class="hero__glow"></div></div>
+  <div class="wrap hero__in">
+    <div class="hero__txt">
+      <p class="eyebrow rv"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>استوديو مواقع وأنظمة · جدة، السعودية</span></p>
+      <h1 class="hero__h rv">نبني لنشاطك موقعاً <em>يشتغل عنك.</em></h1>
+      <p class="hero__p rv">مواقع عربية وإنجليزية مكتوبة من الصفر، ونظام حجز، ومساعد ذكي يرد على عملائك — نصمّمها في جدة، وتكون ملكك بالكامل.</p>
+      <div class="hero__cta rv">
+        <a class="btn btn--acc btn--lg" href="https://wa.me/966559797724?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%B9%D9%86%D8%AF%D9%8A%20%D9%86%D8%B4%D8%A7%D8%B7%20%D9%88%D8%A3%D8%A8%D8%BA%D9%89%20%D8%A3%D8%A8%D8%AF%D8%A3%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20%D9%85%D8%B9%20%D9%85%D9%85%D8%B1." target="_blank" rel="noopener"><svg class="i i--fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-3.1-.7a11 11 0 0 1-4.6-4c-.3-.5-1.1-1.7-1.1-3.2s.8-2.2 1.1-2.5a1 1 0 0 1 .8-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2 0 .4-.1.5l-.4.5c-.1.2-.3.3-.1.6a8 8 0 0 0 3.6 3.1c.3.2.5.1.6 0l.8-.9c.2-.2.3-.2.6-.1l1.9.9c.2.1.4.2.4.3z"/></svg><span>ابدأ مشروعك</span></a>
+        <a class="btn btn--ghost btn--lg" href="#work"><span>شاهد الأعمال</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+      <p class="hero__proof rv"><span><b>11</b> موقعاً منشوراً</span><i></i><span>عربي وإنجليزي</span><i></i><span><b>0</b> قوالب جاهزة</span></p>
+    </div>
+    <div class="hero__side rv">
+      <aside class="qcard" aria-label="اختبار ممر">
+        <div class="qcard__hd"><span class="qcard__mk"><svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><path d="M4 30V13a13 13 0 0 1 26 0v17M11 30V13.5a6 6 0 0 1 12 0V30"/></svg></span><div><b>اختبار ممر</b><small><i class="live"></i>4 أسئلة · 30 ثانية</small></div></div>
+        <span class="qcard__lbl">ما يحتاجه نشاطك</span>
+        <p class="qcard__word"><span class="tw" data-words="[&quot;موقع يعرّف بك&quot;,&quot;نظام حجز&quot;,&quot;مساعد ذكي&quot;,&quot;تطبيق خاص&quot;,&quot;فيديو إعلاني&quot;]">موقع يعرّف بك</span><i class="caret"></i></p>
+        <div class="qcard__chips">
+          <button type="button" data-quiz-start data-goal="0">مظهر احترافي</button>
+          <button type="button" data-quiz-start data-goal="1">حجوزات أسهل</button>
+          <button type="button" data-quiz-start data-goal="2">رد أسرع</button>
+          <button type="button" class="ai" data-open-chat><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>اسأل المساعد الذكي</button>
+        </div>
+        <button class="qcard__go" type="button" data-quiz-start><span>ابدأ الاختبار</span><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 19V5M6 11l6-6 6 6"/></svg></i></button>
+      </aside>
+      <p class="qcard__note">عرض حي · المساعد يعمل بـ Claude من Anthropic</p>
     </div>
   </div>
 </section>
-
-<!-- ═════════ FACTS ═════════ -->
-<section class="facts pad">
-  <div class="fact rev"><b>11</b><span data-en="Sites built and live" data-ar="أحد عشر موقعاً مبنياً ومنشوراً">أحد عشر موقعاً مبنياً ومنشوراً</span></div>
-  <div class="fact rev" style="--d:.08s"><b>100<em>%</em></b><span data-en="Hand-written code" data-ar="كود مكتوب يدوياً بالكامل">كود مكتوب يدوياً بالكامل</span></div>
-  <div class="fact rev" style="--d:.16s"><b>AR<em>/</em>EN</b><span data-en="Bilingual, full RTL" data-ar="ثنائي اللغة بدعم كامل للعربية">ثنائي اللغة بدعم كامل للعربية</span></div>
-  <div class="fact rev" style="--d:.24s"><b>00</b><span data-en="Templates used" data-ar="قوالب جاهزة مستخدمة">قوالب جاهزة مستخدمة</span></div>
-</section>
-
-<!-- ═════════ WORK ═════════ -->
-<section class="sec" id="work">
-  <div class="pad">
-    <header class="sh rev">
-      <span class="tag">01 — <span data-en="Work" data-ar="الأعمال">الأعمال</span></span>
-      <h2 data-en="One product, and ten businesses in Jeddah." data-ar="منتج واحد، وعشرة أنشطة في جدة.">منتج واحد، وعشرة أنشطة في جدة.</h2>
-      <p data-en="INVTRA is a working product — invitations sent over WhatsApp, with an RSVP dashboard behind them. The ten below are Jeddah businesses: four car washes, five barbershops and a karting track, no two alike. Tap any one to open it with a live preview."
-         data-ar="إنفيترا منتج يعمل — دعوات تُرسل عبر واتساب ولوحة ردود خلفها. والعشرة التالية أنشطة في جدة: أربع مغاسل سيارات وخمسة صالونات حلاقة وحلبة كارتينج، لا يتشابه منها اثنان. اضغط على أي منها لتفتحه مع معاينة حية.">إنفيترا منتج يعمل — دعوات تُرسل عبر واتساب ولوحة ردود خلفها. والعشرة التالية أنشطة في جدة: أربع مغاسل سيارات وخمسة صالونات حلاقة وحلبة كارتينج، لا يتشابه منها اثنان. اضغط على أي منها لتفتحه مع معاينة حية.</p>
-    </header>
+<section class="sec" id="services">
+  <div class="wrap">
+    <header class="sh rv">
+  <span class="lbl"><i></i>الخدمات</span>
+  <h2>كل ما يحتاجه نشاطك على الإنترنت، من مكان واحد.</h2>
+  <p>ابدأ بما يهمك اليوم، وأضف الباقي متى احتجته — كل خدمة تتصل بالأخرى.</p>
+</header>
+    <div class="car" data-car>
+      <div class="car__track svc">
+        <article class="scard scard--site rv" style="--d:0s">
+          <div class="scard__vis"><div class="v v-site" aria-hidden="true">
+  <div class="v-site__bar"><span class="dots"><i></i><i></i><i></i></span><span class="v-site__url"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span dir="ltr">yourbusiness.sa</span></span><span class="v-site__lang"><b>ع</b><b>EN</b><i></i></span></div>
+  <div class="v-site__page"><div class="v-site__flip">
+    <div class="sk-nav"><i class="sk-logo"></i><i></i><i></i><i></i><i class="sk-btn"></i></div>
+    <div class="sk-hero"><div class="sk-txt"><i class="big w85"></i><i class="big w60"></i><i class="w90"></i><i class="w70"></i><span class="sk-cta"></span></div><div class="sk-img"><span></span></div></div>
+    <div class="sk-cards"><i></i><i></i><i></i></div>
+  </div></div>
+</div></div>
+          <div class="scard__body">
+            <div class="scard__ti"><span class="scard__ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M6.5 6.5h.01M9 6.5h.01"/></svg></span><h3>مواقع إلكترونية</h3></div>
+            <p>واجهة نشاطك على الإنترنت: سريعة، بلغتين، ومصمّمة حول هويتك.</p>
+            <ul><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>عربي وإنجليزي بتخطيط حقيقي من اليمين لليسار</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>تصميم من الصفر حول ألوانك ومكانك</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>ظاهر على جوجل ببيانات منظمة لعنوانك وساعاتك</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>ملفات تملكها — بلا رسوم منصة شهرية</span></li></ul>
+            <div class="scard__ft"><a class="lnk" href="/services/websites/">اعرف أكثر<svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+          </div>
+        </article>
+        <article class="scard scard--book rv" style="--d:0.07s">
+          <div class="scard__vis"><div class="v v-book" aria-hidden="true">
+  <div class="v-book__hd"><span class="v-book__logo">W</span><div><b>ورد للحلاقة</b><small>متى يناسبك؟</small></div><span class="v-book__demo">عرض تجريبي</span></div>
+  <div class="v-book__days"><span class=""><small>سبت</small><b>18</b></span><span class="on"><small>أحد</small><b>19</b></span><span class=""><small>اثنين</small><b>20</b></span><span class=""><small>ثلاثاء</small><b>21</b></span><span class=""><small>أربعاء</small><b>22</b></span></div>
+  <div class="v-book__slots"><span class=" gone" dir="ltr">4:00</span><span class="" dir="ltr">4:40</span><span class="pause">المغرب</span><span class=" gone" dir="ltr">6:00</span><span class="" dir="ltr">6:40</span><span class="pick" dir="ltr">7:20</span><span class="" dir="ltr">8:00</span><span class="" dir="ltr">8:40</span></div>
+  <div class="v-book__toast"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>تم الحجز · الأحد 7:20 م</span></div>
+</div></div>
+          <div class="scard__body">
+            <div class="scard__ti"><span class="scard__ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><h3>نظام الحجز</h3></div>
+            <p>عملاؤك يحجزون في أقل من دقيقة، وأنت تدير كل شيء من جوالك.</p>
+            <ul><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>حجز من موقعك أو إنستغرام أو خرائط جوجل</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>أوقات متاحة فعلاً — بلا حجز مكرر</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>إيقاف وقت الصلاة والتاريخ الهجري</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>تطبيق للمالك: حجوزات اليوم والأسعار والعروض</span></li></ul>
+            <div class="scard__ft"><span class="scard__price">التأسيس من 3,999 ر.س</span><a class="lnk" href="/services/booking/">اعرف أكثر<svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+          </div>
+        </article>
+        <article class="scard scard--app rv" style="--d:0.14s">
+          <div class="scard__vis"><div class="v v-app" aria-hidden="true">
+  <div class="v-app__hd"><b>INVTRA</b><small>حفل زفاف · مثال</small><span class="pill"><i class="live"></i>مباشر</span></div>
+  <div class="v-app__stats">
+    <div><small>المدعوون</small><b>150</b></div>
+    <div><small>قبلوا</small><b class="acc">128</b></div>
+    <div><small>بانتظار الرد</small><b>22</b></div>
   </div>
-
-  <!-- PROJECT 01 -->
-  <article class="proj proj--lead pad rev">
-    <div class="proj__meta">
-      <span class="proj__idx">01</span>
-      <h3>INVTRA<span class="proj__ar">إنفيترا</span></h3>
-      <ul class="proj__specs">
-        <li><i data-en="Sector" data-ar="المجال">المجال</i><b data-en="Product — digital event invitations" data-ar="منتج رقمي — دعوات المناسبات">منتج رقمي — دعوات المناسبات</b></li>
-        <li><i data-en="Direction" data-ar="الاتجاه">الاتجاه</i><b data-en="Fine stationery — cream, ink and gold" data-ar="قرطاسية فاخرة — كريمي وحبري وذهبي">قرطاسية فاخرة — كريمي وحبري وذهبي</b></li>
-        <li><i data-en="Built with" data-ar="بُني بـ">بُني بـ</i><b>Next.js · React · Stripe</b></li>
-      </ul>
-      <p class="proj__note" data-en="Not a brochure site — a working product. Hosts build an invitation, send it to every guest over the official WhatsApp Business Platform, and each guest who accepts gets their own invitation and their own QR code, scanned at the door. Arabic and English are equal from the ground up, down to whether dates are set in Arabic or Latin numerals."
-         data-ar="ليس موقعاً تعريفياً — بل منتج يعمل. يصمّم صاحب المناسبة دعوته، ثم تُرسل إلى كل مدعو عبر منصة واتساب للأعمال الرسمية، ومن يقبل منهم ينال دعوته الخاصة ورمز QR خاصاً به يُمسح عند الباب. والعربية والإنجليزية متساويتان من الأساس، حتى في اختيار الأرقام العربية أو اللاتينية في التواريخ.">ليس موقعاً تعريفياً — بل منتج يعمل. يصمّم صاحب المناسبة دعوته، ثم تُرسل إلى كل مدعو عبر منصة واتساب للأعمال الرسمية، ومن يقبل منهم ينال دعوته الخاصة ورمز QR خاصاً به يُمسح عند الباب. والعربية والإنجليزية متساويتان من الأساس، حتى في اختيار الأرقام العربية أو اللاتينية في التواريخ.</p>
-      <div class="chips">
-        <span class="lead" data-en="Flagship" data-ar="العمل الرئيسي">العمل الرئيسي</span>
-        <span data-en="WhatsApp Business Platform" data-ar="منصة واتساب للأعمال">منصة واتساب للأعمال</span>
-        <span data-en="A QR code per guest" data-ar="رمز QR لكل مدعو">رمز QR لكل مدعو</span>
-        <span data-en="RSVP dashboard &amp; door check-in" data-ar="لوحة ردود وتسجيل دخول عند الباب">لوحة ردود وتسجيل دخول عند الباب</span>
-        <span data-en="Arabic &amp; English" data-ar="عربي وإنجليزي">عربي وإنجليزي</span>
+  <div class="v-app__bars">
+    <div><span>قبلوا</span><i style="--w:85%"></i></div>
+    <div><span>وصلوا</span><i style="--w:62%"></i></div>
+  </div>
+  <div class="v-app__qr"><div class="qr"><i></i><i></i><i class="o"></i><i></i><i class="o"></i><i></i><i></i><i></i><i></i><i class="o"></i><i class="o"></i><i></i><i></i><i></i><i></i><i class="o"></i><i></i><i class="o"></i><i class="o"></i><i></i><i class="o"></i><i class="o"></i><i></i><i class="o"></i><i></i><i class="o"></i><i class="o"></i><i></i><i class="o"></i><i class="o"></i><i></i><i class="o"></i><i></i><i class="o"></i><i class="o"></i><i></i><i></i><i class="o"></i><i></i><i class="o"></i><i></i><i class="o"></i><i></i><i></i><i class="o"></i><i class="o"></i><i></i><i class="o"></i><i></i><span class="scan"></span></div><div><b>تسجيل الدخول عند الباب</b><small>رمز QR لكل مدعو</small></div><span class="ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div>
+</div></div>
+          <div class="scard__body">
+            <div class="scard__ti"><span class="scard__ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></span><h3>تطبيقات ويب</h3></div>
+            <p>منتجات كاملة بتسجيل دخول ولوحات تحكم ودفع — مثل إنفيترا.</p>
+            <ul><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>حسابات ولوحات تحكم للعملاء والإدارة</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>دفع إلكتروني عبر Stripe أو ميسّر</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>إرسال عبر منصة واتساب للأعمال الرسمية</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>عربي وإنجليزي من الأساس</span></li></ul>
+            <div class="scard__ft"><a class="lnk" href="/services/web-apps/">اعرف أكثر<svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+          </div>
+        </article>
+        <article class="scard scard--chat rv" style="--d:0s">
+          <div class="scard__vis"><div class="v v-chat">
+  <div class="v-chat__hd" aria-hidden="true"><span class="v-chat__av"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/></svg></span><b>مساعد ورد للحلاقة</b><span class="online"><i class="live"></i>متصل</span></div>
+  <div class="v-chat__log" aria-hidden="true">
+    <p class="b me m1">كم سعر قص الشعر؟</p>
+    <div class="slot"><p class="b bot typing t1"><i></i><i></i><i></i></p>
+    <p class="b bot m2">قص الشعر 60 ر.س ويأخذ 30 دقيقة تقريباً. أبحث لك عن وقت اليوم؟</p></div>
+    <p class="b me m3">إيه، بعد المغرب</p>
+  </div>
+  <button class="v-chat__in" type="button" data-open-chat><span>جرّب المساعد الحقيقي…</span><span class="v-chat__send"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></span></button>
+</div></div>
+          <div class="scard__body">
+            <div class="scard__ti"><span class="scard__ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/></svg></span><h3>مساعد ذكي</h3></div>
+            <p>يرد على أسئلة عملائك بالعربية والإنجليزية، ليلاً ونهاراً.</p>
+            <ul><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>يعرف خدماتك وأسعارك وساعات عملك</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>يلتزم بنشاطك ويعتذر بلطف عن غيره</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>يحوّل العميل إليك حين يطلب شخصاً</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>أقل من هللة للرد الواحد</span></li></ul>
+            <div class="scard__ft"><a class="lnk" href="/services/ai-assistant/">اعرف أكثر<svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+          </div>
+        </article>
+        <article class="scard scard--video rv" style="--d:0.07s">
+          <div class="scard__vis"><div class="v v-video" aria-hidden="true">
+  <div class="v-video__phone">
+    <video muted loop playsinline preload="none" poster="/assets/media/ad-booking.webp" data-src="/assets/media/ad-booking.mp4"></video>
+    <div class="v-video__rail"><span><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/></svg></span><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></span></div>
+    <div class="v-video__cap"><b>Mamar</b><span>إعلان نظام الحجز</span></div>
+  </div>
+</div></div>
+          <div class="scard__body">
+            <div class="scard__ti"><span class="scard__ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M8 5.5v13l11-6.5z"/></svg></span><h3>فيديوهات إعلانية</h3></div>
+            <p>إعلانات قصيرة لتيك توك وإنستغرام تشرح نشاطك في ثوانٍ.</p>
+            <ul><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>مقاس عمودي 9:16 للريلز وتيك توك</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>تعليق صوتي وترجمة على الشاشة</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>بدقة تصل إلى 4K و60 إطاراً</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>مبنية من شاشات منتجك الحقيقية</span></li></ul>
+            <div class="scard__ft"><a class="lnk" href="/services/promo-videos/">اعرف أكثر<svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+          </div>
+        </article>
+        <article class="scard scard--care rv" style="--d:0.14s">
+          <div class="scard__vis"><div class="v v-care" aria-hidden="true">
+  <div class="v-care__hd"><b>حالة موقعك</b><span class="ok"><i class="live live--ok"></i>كل شيء يعمل</span></div>
+  <ul class="v-care__list"><li style="--i:0"><span class="tick"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>الاستضافة</li><li style="--i:1"><span class="tick"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>التحديثات</li><li style="--i:2"><span class="tick"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>الصيانة</li><li style="--i:3"><span class="tick"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>الدعم المباشر</li></ul>
+  <div class="v-care__up"><span>مثال لآخر 30 يوماً</span><div class="upt"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+</div></div>
+          <div class="scard__body">
+            <div class="scard__ti"><span class="scard__ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M8.5 12.2l2.4 2.4 4.6-4.6"/></svg></span><h3>الرعاية الشهرية</h3></div>
+            <p>موقعك ونظامك يعملان بلا توقف، وأنت مطمئن.</p>
+            <ul><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>الاستضافة والتحديثات والصيانة</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>كل ما يحتاجه نظامك ليعمل بلا توقف</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>دعم مباشر في أي وقت مع باقة الدعم المباشر</span></li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>اختيارية — موقعك ملكك بدونها</span></li></ul>
+            <div class="scard__ft"><span class="scard__price">من 499 ر.س شهرياً</span><a class="lnk" href="/services/care/">اعرف أكثر<svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+          </div>
+        </article>
       </div>
-      <div class="proj__go">
-        <a href="https://invtra.store/" target="_blank" rel="noopener" class="lnk" data-cur="Open">
-          <span data-en="Visit live site" data-ar="زيارة الموقع">زيارة الموقع</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
+      <div class="car__ctl"><button class="ibtn" type="button" data-car-prev aria-label="السابق"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M15 6l-6 6 6 6"/></svg></button><button class="ibtn" type="button" data-car-next aria-label="التالي"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M9 6l6 6-6 6"/></svg></button><span class="car__dots" data-car-dots></span><span class="car__n" data-car-n>01 / 06</span></div>
+    </div>
+  </div>
+</section>
+<section class="sec" id="work">
+  <div class="wrap">
+    <header class="sh rv">
+  <span class="lbl"><i></i>الأعمال</span>
+  <h2>أعمال حقيقية، وأرقام تثبتها.</h2>
+  <p>إنفيترا منتج بنيناه ونشغّله، والعشرة التالية مواقع لأنشطة في جدة — أربعة لعملاء، وستة نماذج تجريبية صمّمناها قبل أن يطلبها أحد.</p>
+</header>
+    <article class="case rv">
+      <figure class="case__img"><img src="/assets/img/invtra.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="الصفحة الرئيسية لإنفيترا: دعوة ومحادثة واتساب يقبل فيها أحد المدعوين"></figure>
+      <div class="case__body">
+        <span class="tag">منتج · دعوات رقمية</span>
+        <h3>دعوات تُرسل عبر واتساب — ومن يقبل يحصل على رمز QR خاص به عند الباب.</h3>
+        <div class="chips"><span>تطبيق ويب</span><span>منصة واتساب للأعمال</span><span>Next.js · Stripe</span></div>
+        <dl class="stats"><div><dt>#1</dt><dd>على جوجل عند البحث عن invtra</dd></div><div><dt>1</dt><dd>رمز QR خاص لكل مدعو</dd></div><div><dt>0</dt><dd>تطبيقات يحتاج الضيف لتثبيتها</dd></div></dl>
+        <p class="case__fine">ترتيب جوجل كما ظهر في السعودية، أكتوبر 2026.</p>
+        <div class="case__links"><a class="lnk" href="https://invtra.store/" target="_blank" rel="noopener">زيارة إنفيترا<svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M7 17L17 7M9 7h8v8"/></svg></a><a class="lnk lnk--mut" href="/services/web-apps/">عن تطبيقات الويب<svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      </div>
+    </article>
+    <div class="work__bar rv">
+      <div class="filters" role="group" aria-label="تصفية الأعمال"><button type="button" data-filter="all" aria-pressed="true">الكل<b>10</b></button><button type="button" data-filter="wash" aria-pressed="false">مغاسل سيارات<b>4</b></button><button type="button" data-filter="barber" aria-pressed="false">صالونات حلاقة<b>5</b></button><button type="button" data-filter="other" aria-pressed="false">أخرى<b>1</b></button></div>
+    </div>
+    <div class="car car--work" data-car>
+      <div class="car__track wgrid" id="wgrid">
+        <a class="wcard rv" style="--d:0s" href="https://ahmedps520-svg.github.io/haircube/" target="_blank" rel="noopener" data-kind="barber">
+          <div class="wcard__shot"><span class="wcard__bar"><i></i><i></i><i></i></span><img src="/assets/img/work/haircube-salon.webp" width="1440" height="900" loading="lazy" decoding="async" alt="الصفحة الرئيسية لموقع صالون هيركيوب"></div>
+          <div class="wcard__body">
+            <div class="wcard__ti"><b>صالون هيركيوب</b><span>Haircube Salon</span></div>
+            <small>صالون حلاقة — النعيم، جدة · مع حجز إلكتروني</small>
+            <div class="wcard__ft"><span class="badge badge--spec">نموذج تجريبي</span><span class="badge badge--acc">حجز إلكتروني</span><span class="wcard__go"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M7 17L17 7M9 7h8v8"/></svg></span></div>
+          </div>
+        </a>
+        <a class="wcard rv" style="--d:0.06s" href="https://ahmedps520-svg.github.io/kleza/" target="_blank" rel="noopener" data-kind="wash">
+          <div class="wcard__shot"><span class="wcard__bar"><i></i><i></i><i></i></span><img src="/assets/img/work/kleza-car-wash.webp" width="1440" height="900" loading="lazy" decoding="async" alt="الصفحة الرئيسية لموقع مغسلة كليزا"></div>
+          <div class="wcard__body">
+            <div class="wcard__ti"><b>مغسلة كليزا</b><span>Kleza Car Wash</span></div>
+            <small>مغسلة سيارات — الشرفية، جدة</small>
+            <div class="wcard__ft"><span class="badge">عميل</span><span class="wcard__go"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M7 17L17 7M9 7h8v8"/></svg></span></div>
+          </div>
+        </a>
+        <a class="wcard rv" style="--d:0.12s" href="https://ahmedps520-svg.github.io/ecocarwash/" target="_blank" rel="noopener" data-kind="wash">
+          <div class="wcard__shot"><span class="wcard__bar"><i></i><i></i><i></i></span><img src="/assets/img/work/eco-car-wash.webp" width="1440" height="900" loading="lazy" decoding="async" alt="الصفحة الرئيسية لموقع ايكو مغسلة سيارات"></div>
+          <div class="wcard__body">
+            <div class="wcard__ti"><b>ايكو مغسلة سيارات</b><span>Eco Car Wash</span></div>
+            <small>مغسلة سيارات — مشرفة، جدة</small>
+            <div class="wcard__ft"><span class="badge">عميل</span><span class="wcard__go"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M7 17L17 7M9 7h8v8"/></svg></span></div>
+          </div>
+        </a>
+        <a class="wcard rv" style="--d:0s" href="https://ahmedps520-svg.github.io/Saloon-Alkhayyal/" target="_blank" rel="noopener" data-kind="barber">
+          <div class="wcard__shot"><span class="wcard__bar"><i></i><i></i><i></i></span><img src="/assets/img/work/alkhayyel.webp" width="1440" height="900" loading="lazy" decoding="async" alt="الصفحة الرئيسية لموقع صالون الخيّال"></div>
+          <div class="wcard__body">
+            <div class="wcard__ti"><b>صالون الخيّال</b><span>Alkhayyel</span></div>
+            <small>صالون حلاقة — الزهراء، جدة</small>
+            <div class="wcard__ft"><span class="badge">عميل</span><span class="wcard__go"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M7 17L17 7M9 7h8v8"/></svg></span></div>
+          </div>
+        </a>
+        <a class="wcard rv" style="--d:0.06s" href="https://ahmedps520-svg.github.io/High-End-Care/" target="_blank" rel="noopener" data-kind="barber">
+          <div class="wcard__shot"><span class="wcard__bar"><i></i><i></i><i></i></span><img src="/assets/img/work/high-end-care.webp" width="1440" height="900" loading="lazy" decoding="async" alt="الصفحة الرئيسية لموقع صالون العناية الرفيعة"></div>
+          <div class="wcard__body">
+            <div class="wcard__ti"><b>صالون العناية الرفيعة</b><span>High End Care</span></div>
+            <small>صالون حلاقة — الروضة، جدة</small>
+            <div class="wcard__ft"><span class="badge">عميل</span><span class="wcard__go"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M7 17L17 7M9 7h8v8"/></svg></span></div>
+          </div>
+        </a>
+        <a class="wcard rv" style="--d:0.12s" href="https://ahmedps520-svg.github.io/YAZAN-Car-Wash/" target="_blank" rel="noopener" data-kind="wash">
+          <div class="wcard__shot"><span class="wcard__bar"><i></i><i></i><i></i></span><img src="/assets/img/work/yazan-car-wash.webp" width="1440" height="900" loading="lazy" decoding="async" alt="الصفحة الرئيسية لموقع مغسلة يزن للسيارات"></div>
+          <div class="wcard__body">
+            <div class="wcard__ti"><b>مغسلة يزن للسيارات</b><span>Yazan Car Wash</span></div>
+            <small>مغسلة سيارات — الرحاب، جدة</small>
+            <div class="wcard__ft"><span class="badge badge--spec">نموذج تجريبي</span><span class="wcard__go"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M7 17L17 7M9 7h8v8"/></svg></span></div>
+          </div>
+        </a>
+        <a class="wcard rv" style="--d:0s" href="https://ahmedps520-svg.github.io/Majed-Barbershop/" target="_blank" rel="noopener" data-kind="barber">
+          <div class="wcard__shot"><span class="wcard__bar"><i></i><i></i><i></i></span><img src="/assets/img/work/majed-barbershop.webp" width="1440" height="900" loading="lazy" decoding="async" alt="الصفحة الرئيسية لموقع صالون ماجد للحلاقة"></div>
+          <div class="wcard__body">
+            <div class="wcard__ti"><b>صالون ماجد للحلاقة</b><span>Majed Barbershop</span></div>
+            <small>صالون حلاقة — النهضة، جدة</small>
+            <div class="wcard__ft"><span class="badge badge--spec">نموذج تجريبي</span><span class="wcard__go"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M7 17L17 7M9 7h8v8"/></svg></span></div>
+          </div>
+        </a>
+        <a class="wcard rv" style="--d:0.06s" href="https://ahmedps520-svg.github.io/H-alami/" target="_blank" rel="noopener" data-kind="barber">
+          <div class="wcard__shot"><span class="wcard__bar"><i></i><i></i><i></i></span><img src="/assets/img/work/h-alami.webp" width="1440" height="900" loading="lazy" decoding="async" alt="الصفحة الرئيسية لموقع اتش العالمي"></div>
+          <div class="wcard__body">
+            <div class="wcard__ti"><b>اتش العالمي</b><span>H Alami</span></div>
+            <small>صالون حلاقة — المحمدية، جدة</small>
+            <div class="wcard__ft"><span class="badge badge--spec">نموذج تجريبي</span><span class="wcard__go"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M7 17L17 7M9 7h8v8"/></svg></span></div>
+          </div>
+        </a>
+        <a class="wcard rv" style="--d:0.12s" href="https://ahmedps520-svg.github.io/CLUB-WASH/" target="_blank" rel="noopener" data-kind="wash">
+          <div class="wcard__shot"><span class="wcard__bar"><i></i><i></i><i></i></span><img src="/assets/img/work/club-wash.webp" width="1440" height="900" loading="lazy" decoding="async" alt="الصفحة الرئيسية لموقع مغسلة كلوب واش"></div>
+          <div class="wcard__body">
+            <div class="wcard__ti"><b>مغسلة كلوب واش</b><span>Club Wash</span></div>
+            <small>مغسلة سيارات — مشرفة، جدة</small>
+            <div class="wcard__ft"><span class="badge badge--spec">نموذج تجريبي</span><span class="wcard__go"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M7 17L17 7M9 7h8v8"/></svg></span></div>
+          </div>
+        </a>
+        <a class="wcard rv" style="--d:0s" href="https://ahmedps520-svg.github.io/jeddah-kart/" target="_blank" rel="noopener" data-kind="other">
+          <div class="wcard__shot"><span class="wcard__bar"><i></i><i></i><i></i></span><img src="/assets/img/work/jeddah-kart.webp" width="1440" height="900" loading="lazy" decoding="async" alt="الصفحة الرئيسية لموقع جدة كارت"></div>
+          <div class="wcard__body">
+            <div class="wcard__ti"><b>جدة كارت</b><span>Jeddah Kart</span></div>
+            <small>حلبة كارتينج — المحمدية، جدة</small>
+            <div class="wcard__ft"><span class="badge badge--spec">نموذج تجريبي</span><span class="wcard__go"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M7 17L17 7M9 7h8v8"/></svg></span></div>
+          </div>
         </a>
       </div>
+      <div class="car__ctl"><button class="ibtn" type="button" data-car-prev aria-label="السابق"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M15 6l-6 6 6 6"/></svg></button><button class="ibtn" type="button" data-car-next aria-label="التالي"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M9 6l6 6-6 6"/></svg></button><span class="car__dots" data-car-dots></span><span class="car__n" data-car-n></span></div>
     </div>
-    <div class="proj__view">
-      <div class="frame" data-cur="Open">
-        <div class="frame__bar"><i></i><i></i><i></i><span>invtra.store</span></div>
-        <!-- A still, not an iframe. invtra.store sends `frame-ancestors 'self'`
-             and X-Frame-Options: SAMEORIGIN — correct for a product with a
-             login and Stripe checkout, and it means no other origin may embed
-             it. A blocked frame would render as an empty box, so this card
-             shows a real screenshot and says so. -->
-        <div class="frame__vp frame__vp--still">
-          <img src="assets/img/invtra.jpg" width="1600" height="1000" loading="lazy" decoding="async"
-               alt="The INVTRA home page: an invitation and a WhatsApp conversation showing a guest accepting"
-               data-alt-en="The INVTRA home page: an invitation and a WhatsApp conversation showing a guest accepting"
-               data-alt-ar="الصفحة الرئيسية لإنفيترا: دعوة ومحادثة واتساب يقبل فيها أحد المدعوين">
-        </div>
-      </div>
-      <span class="frame__live frame__live--still"><i class="sq"></i><span data-en="Screenshot — the live site blocks embedding" data-ar="لقطة شاشة — الموقع يمنع التضمين">لقطة شاشة — الموقع يمنع التضمين</span></span>
-    </div>
-  </article>
-
-  <div class="pad more rev">
-    <p class="more__h"><span data-en="Ten more sites" data-ar="عشرة مواقع أخرى">عشرة مواقع أخرى</span><span class="more__hint" data-en="Tap one to open it" data-ar="اضغط لفتح أي منها">اضغط لفتح أي منها</span></p>
-  </div>
-
-  <!-- PROJECT 02 -->
-  <article class="proj proj--fold pad rev" id="p02">
-    <button class="fold__head" type="button" aria-expanded="false" aria-controls="p02-body" data-cur="Open">
-      <span class="fold__idx">02</span>
-      <span class="fold__main">
-        <span class="fold__name">Haircube Salon <span class="fold__ar">صالون هيركيوب</span></span>
-        <span class="fold__sub" data-en="Barbershop — Al Naeem, Jeddah · with online booking" data-ar="صالون حلاقة — النعيم، جدة · مع حجز إلكتروني">صالون حلاقة — النعيم، جدة · مع حجز إلكتروني</span>
-      </span>
-      <span class="fold__spec" data-en="Spec" data-ar="تجريبي">تجريبي</span>
-      <span class="fold__icon" aria-hidden="true"></span>
-    </button>
-    <div class="fold__body" id="p02-body" hidden>
-      <div class="fold__grid">
-        <div class="proj__meta">
-          <ul class="proj__specs">
-            <li><i data-en="Sector" data-ar="المجال">المجال</i><b data-en="Barbershop — Al Naeem, Jeddah" data-ar="صالون حلاقة — النعيم، جدة">صالون حلاقة — النعيم، جدة</b></li>
-            <li><i data-en="Direction" data-ar="الاتجاه">الاتجاه</i><b data-en="Their logo’s own cream on black — their video inside a cube" data-ar="ألوان شعارهم: كريمي على أسود — وفيديو الصالون داخل مكعّب">ألوان شعارهم: كريمي على أسود — وفيديو الصالون داخل مكعّب</b></li>
-            <li><i data-en="Built with" data-ar="بُني بـ">بُني بـ</i><b>HTML · CSS · JavaScript · Mamar Booking</b></li>
-          </ul>
-          <p class="proj__note" data-en="The first site with Mamar Booking built in: pick a barber or the first one free, a service, and a time that’s really free — and the prices on the page come live from the booking system. The name gave the idea: their own video sits inside a cube that tilts as you scroll."
-             data-ar="أول موقع بنظام حجز ممر مدمجاً فيه: اختر حلاقك أو أول حلاق متاح، ثم الخدمة ووقتاً متاحاً فعلاً — والأسعار في الصفحة تأتي مباشرة من نظام الحجز. والاسم أعطى الفكرة: فيديو الصالون نفسه داخل مكعّب يميل مع التمرير.">أول موقع بنظام حجز ممر مدمجاً فيه: اختر حلاقك أو أول حلاق متاح، ثم الخدمة ووقتاً متاحاً فعلاً — والأسعار في الصفحة تأتي مباشرة من نظام الحجز. والاسم أعطى الفكرة: فيديو الصالون نفسه داخل مكعّب يميل مع التمرير.</p>
-          <div class="chips">
-            <span class="spec" data-en="Spec build" data-ar="نموذج تجريبي">نموذج تجريبي</span>
-            <span data-en="Mamar Booking built in" data-ar="نظام حجز ممر مدمج">نظام حجز ممر مدمج</span>
-            <span data-en="Live prices" data-ar="أسعار مباشرة">أسعار مباشرة</span>
-            <span data-en="Scroll-tilted video cube" data-ar="مكعّب فيديو يميل مع التمرير">مكعّب فيديو يميل مع التمرير</span>
-            <span data-en="Arabic-first + RTL" data-ar="عربي أولاً + RTL">عربي أولاً + RTL</span>
-          </div>
-          <div class="proj__go">
-            <a href="https://ahmedps520-svg.github.io/haircube/" target="_blank" rel="noopener" class="lnk" data-cur="Open">
-              <span data-en="Visit live site" data-ar="زيارة الموقع">زيارة الموقع</span>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
-            </a>
-          </div>
-        </div>
-        <div class="proj__view">
-          <div class="frame" data-cur="Live">
-            <div class="frame__bar"><i></i><i></i><i></i><span>ahmedps520-svg.github.io/haircube</span></div>
-            <div class="frame__vp"><iframe data-src="https://ahmedps520-svg.github.io/haircube/" title="Live preview of the Haircube Salon website" scrolling="no" tabindex="-1" aria-hidden="true"></iframe></div>
-          </div>
-          <span class="frame__live"><i class="dot"></i><span data-en="Live preview — not a screenshot" data-ar="معاينة حية — وليست صورة">معاينة حية — وليست صورة</span></span>
-        </div>
-      </div>
-    </div>
-  </article>
-
-  <!-- PROJECT 03 -->
-  <article class="proj proj--fold pad rev" id="p03">
-    <button class="fold__head" type="button" aria-expanded="false" aria-controls="p03-body" data-cur="Open">
-      <span class="fold__idx">03</span>
-      <span class="fold__main">
-        <span class="fold__name">Kleza Car Wash <span class="fold__ar">مغسلة كليزا</span></span>
-        <span class="fold__sub" data-en="Car wash — Al Sharafeyah, Jeddah" data-ar="مغسلة سيارات — الشرفية، جدة">مغسلة سيارات — الشرفية، جدة</span>
-      </span>
-      <span class="fold__icon" aria-hidden="true"></span>
-    </button>
-    <div class="fold__body" id="p03-body" hidden>
-      <div class="fold__grid">
-      <div class="proj__meta">
-        <ul class="proj__specs">
-          <li><i data-en="Sector" data-ar="المجال">المجال</i><b data-en="Car wash — Al Sharafeyah, Jeddah" data-ar="مغسلة سيارات — الشرفية، جدة">مغسلة سيارات — الشرفية، جدة</b></li>
-          <li><i data-en="Direction" data-ar="الاتجاه">الاتجاه</i><b data-en="Dark luxury — black, gold and chrome" data-ar="فخامة داكنة — أسود وذهبي وكروم">فخامة داكنة — أسود وذهبي وكروم</b></li>
-          <li><i data-en="Built with" data-ar="بُني بـ">بُني بـ</i><b>HTML · CSS · JavaScript</b></li>
-        </ul>
-        <p class="proj__note" data-en="The hexagon motif running through the site is lifted from the honeycomb LED ceiling in their actual wash bay. Arabic ships in the markup so it never flashes English first."
-           data-ar="النمط السداسي في الموقع مأخوذ من إضاءة السقف السداسية في مغسلتهم نفسها. والعربية مكتوبة في الصفحة مباشرة، فلا تظهر الإنجليزية للحظة قبلها.">النمط السداسي في الموقع مأخوذ من إضاءة السقف السداسية في مغسلتهم نفسها. والعربية مكتوبة في الصفحة مباشرة، فلا تظهر الإنجليزية للحظة قبلها.</p>
-        <div class="chips">
-          <span data-en="Arabic-first + RTL" data-ar="عربي أولاً + RTL">عربي أولاً + RTL</span>
-          <span data-en="Review carousel" data-ar="عرض التقييمات">عرض التقييمات</span>
-          <span data-en="Lightbox gallery" data-ar="معرض صور">معرض صور</span>
-          <span data-en="Schema markup" data-ar="بيانات منظمة">بيانات منظمة</span>
-        </div>
-        <div class="proj__go">
-          <a href="https://ahmedps520-svg.github.io/kleza/" target="_blank" rel="noopener" class="lnk" data-cur="Open">
-            <span data-en="Visit live site" data-ar="زيارة الموقع">زيارة الموقع</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
-          </a>
-        </div>
-      </div>
-      <div class="proj__view">
-        <div class="frame" data-cur="Live">
-          <div class="frame__bar"><i></i><i></i><i></i><span>ahmedps520-svg.github.io/kleza</span></div>
-          <div class="frame__vp"><iframe data-src="https://ahmedps520-svg.github.io/kleza/" title="Live preview of the Kleza Car Wash website" scrolling="no" tabindex="-1" aria-hidden="true"></iframe></div>
-        </div>
-        <span class="frame__live"><i class="dot"></i><span data-en="Live preview — not a screenshot" data-ar="معاينة حية — وليست صورة">معاينة حية — وليست صورة</span></span>
-      </div>
-      </div>
-    </div>
-  </article>
-
-  <!-- PROJECT 04 -->
-  <article class="proj proj--fold pad rev" id="p04">
-    <button class="fold__head" type="button" aria-expanded="false" aria-controls="p04-body" data-cur="Open">
-      <span class="fold__idx">04</span>
-      <span class="fold__main">
-        <span class="fold__name">Eco Car Wash <span class="fold__ar">ايكو مغسلة سيارات</span></span>
-        <span class="fold__sub" data-en="Car wash — Mishrifah, Jeddah" data-ar="مغسلة سيارات — مشرفة، جدة">مغسلة سيارات — مشرفة، جدة</span>
-      </span>
-      <span class="fold__icon" aria-hidden="true"></span>
-    </button>
-    <div class="fold__body" id="p04-body" hidden>
-      <div class="fold__grid">
-      <div class="proj__meta">
-        <ul class="proj__specs">
-          <li><i data-en="Sector" data-ar="المجال">المجال</i><b data-en="Car wash — Mishrifah, Jeddah" data-ar="مغسلة سيارات — مشرفة، جدة">مغسلة سيارات — مشرفة، جدة</b></li>
-          <li><i data-en="Direction" data-ar="الاتجاه">الاتجاه</i><b data-en="Light and open — brand gradient, chevron geometry" data-ar="فاتح ومنفتح — تدرّج الهوية وأشكال السهام">فاتح ومنفتح — تدرّج الهوية وأشكال السهام</b></li>
-          <li><i data-en="Built with" data-ar="بُني بـ">بُني بـ</i><b>HTML · CSS · JavaScript</b></li>
-        </ul>
-        <p class="proj__note" data-en="Colour pulled straight from their logo, chevrons from the LED strips on their bay wall. Services stack as you scroll and the process section turns sideways and moves horizontally."
-           data-ar="الألوان مأخوذة مباشرة من شعارهم، والأسهم من إضاءة جدار المغسلة. الخدمات تتراكم أثناء التمرير، وقسم آلية العمل يتحرك أفقياً.">الألوان مأخوذة مباشرة من شعارهم، والأسهم من إضاءة جدار المغسلة. الخدمات تتراكم أثناء التمرير، وقسم آلية العمل يتحرك أفقياً.</p>
-        <div class="chips">
-          <span data-en="Pinned horizontal scroll" data-ar="تمرير أفقي مثبّت">تمرير أفقي مثبّت</span>
-          <span data-en="Stacking cards" data-ar="بطاقات متراكمة">بطاقات متراكمة</span>
-          <span data-en="Magnetic buttons" data-ar="أزرار مغناطيسية">أزرار مغناطيسية</span>
-          <span data-en="Bilingual" data-ar="ثنائي اللغة">ثنائي اللغة</span>
-        </div>
-        <div class="proj__go">
-          <a href="https://ahmedps520-svg.github.io/ecocarwash/" target="_blank" rel="noopener" class="lnk" data-cur="Open">
-            <span data-en="Visit live site" data-ar="زيارة الموقع">زيارة الموقع</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
-          </a>
-        </div>
-      </div>
-      <div class="proj__view">
-        <div class="frame" data-cur="Live">
-          <div class="frame__bar"><i></i><i></i><i></i><span>ahmedps520-svg.github.io/ecocarwash</span></div>
-          <div class="frame__vp"><iframe data-src="https://ahmedps520-svg.github.io/ecocarwash/" title="Live preview of the Eco Car Wash website" scrolling="no" tabindex="-1" aria-hidden="true"></iframe></div>
-        </div>
-        <span class="frame__live"><i class="dot"></i><span data-en="Live preview — not a screenshot" data-ar="معاينة حية — وليست صورة">معاينة حية — وليست صورة</span></span>
-      </div>
-      </div>
-    </div>
-  </article>
-
-  <!-- PROJECT 05 -->
-  <article class="proj proj--fold pad rev" id="p05">
-    <button class="fold__head" type="button" aria-expanded="false" aria-controls="p05-body" data-cur="Open">
-      <span class="fold__idx">05</span>
-      <span class="fold__main">
-        <span class="fold__name">Alkhayyel <span class="fold__ar">صالون الخيّال</span></span>
-        <span class="fold__sub" data-en="Barbershop — Al Zahra, Jeddah" data-ar="صالون حلاقة — الزهراء، جدة">صالون حلاقة — الزهراء، جدة</span>
-      </span>
-      <span class="fold__icon" aria-hidden="true"></span>
-    </button>
-    <div class="fold__body" id="p05-body" hidden>
-      <div class="fold__grid">
-      <div class="proj__meta">
-        <ul class="proj__specs">
-          <li><i data-en="Sector" data-ar="المجال">المجال</i><b data-en="Barbershop — Al Zahra, Jeddah" data-ar="صالون حلاقة — الزهراء، جدة">صالون حلاقة — الزهراء، جدة</b></li>
-          <li><i data-en="Direction" data-ar="الاتجاه">الاتجاه</i><b data-en="Quiet luxury — espresso, caramel, concrete and oak" data-ar="فخامة هادئة — بنّي داكن وكراميل وإسمنت وخشب">فخامة هادئة — بنّي داكن وكراميل وإسمنت وخشب</b></li>
-          <li><i data-en="Built with" data-ar="بُني بـ">بُني بـ</i><b>HTML · CSS · JavaScript</b></li>
-        </ul>
-        <p class="proj__note" data-en="Colour and material taken from the shop itself — polished concrete, warm oak, black leather. The printed price list is transcribed as live text, so it is searchable and readable on a phone instead of a photo nobody can zoom into."
-           data-ar="اللون والخامة مأخوذان من الصالون نفسه — إسمنت مصقول وخشب دافئ وجلد أسود. وقائمة الأسعار المطبوعة كُتبت كنصّ حيّ، فأصبحت قابلة للبحث والقراءة على الجوال بدل صورة لا يمكن تكبيرها.">اللون والخامة مأخوذان من الصالون نفسه — إسمنت مصقول وخشب دافئ وجلد أسود. وقائمة الأسعار المطبوعة كُتبت كنصّ حيّ، فأصبحت قابلة للبحث والقراءة على الجوال بدل صورة لا يمكن تكبيرها.</p>
-        <div class="chips">
-          <span data-en="Live price list" data-ar="قائمة أسعار حيّة">قائمة أسعار حيّة</span>
-          <span data-en="Cursor-follow previews" data-ar="معاينة تتبع المؤشر">معاينة تتبع المؤشر</span>
-          <span data-en="Drag gallery" data-ar="معرض بالسحب">معرض بالسحب</span>
-          <span data-en="Arabic-first + RTL" data-ar="عربي أولاً + RTL">عربي أولاً + RTL</span>
-        </div>
-        <div class="proj__go">
-          <a href="https://ahmedps520-svg.github.io/Saloon-Alkhayyal/" target="_blank" rel="noopener" class="lnk" data-cur="Open">
-            <span data-en="Visit live site" data-ar="زيارة الموقع">زيارة الموقع</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
-          </a>
-        </div>
-      </div>
-      <div class="proj__view">
-        <div class="frame" data-cur="Live">
-          <div class="frame__bar"><i></i><i></i><i></i><span>ahmedps520-svg.github.io/Saloon-Alkhayyal</span></div>
-          <div class="frame__vp"><iframe data-src="https://ahmedps520-svg.github.io/Saloon-Alkhayyal/" title="Live preview of the Alkhayyel barbershop website" scrolling="no" tabindex="-1" aria-hidden="true"></iframe></div>
-        </div>
-        <span class="frame__live"><i class="dot"></i><span data-en="Live preview — not a screenshot" data-ar="معاينة حية — وليست صورة">معاينة حية — وليست صورة</span></span>
-      </div>
-      </div>
-    </div>
-  </article>
-
-  <!-- PROJECT 06 -->
-  <article class="proj proj--fold pad rev" id="p06">
-    <button class="fold__head" type="button" aria-expanded="false" aria-controls="p06-body" data-cur="Open">
-      <span class="fold__idx">06</span>
-      <span class="fold__main">
-        <span class="fold__name">High End Care <span class="fold__ar">صالون العناية الرفيعة</span></span>
-        <span class="fold__sub" data-en="Barbershop — Ar Rawdah, Jeddah" data-ar="صالون حلاقة — الروضة، جدة">صالون حلاقة — الروضة، جدة</span>
-      </span>
-      <span class="fold__icon" aria-hidden="true"></span>
-    </button>
-    <div class="fold__body" id="p06-body" hidden>
-      <div class="fold__grid">
-      <div class="proj__meta">
-        <ul class="proj__specs">
-          <li><i data-en="Sector" data-ar="المجال">المجال</i><b data-en="Barbershop — Ar Rawdah, Jeddah" data-ar="صالون حلاقة — الروضة، جدة">صالون حلاقة — الروضة، جدة</b></li>
-          <li><i data-en="Direction" data-ar="الاتجاه">الاتجاه</i><b data-en="Turkish heritage — Iznik cobalt, coral and turquoise" data-ar="تراث تركي — أزرق إزنيق ومرجاني وفيروزي">تراث تركي — أزرق إزنيق ومرجاني وفيروزي</b></li>
-          <li><i data-en="Built with" data-ar="بُني بـ">بُني بـ</i><b>HTML · CSS · JavaScript</b></li>
-        </ul>
-        <p class="proj__note" data-en="Every image on the page is masked into a pointed Ottoman arch — not decoration, the real salon has one over every mirror station. The printed price list is transcribed as a live, searchable accordion instead of a photo."
-           data-ar="كل صورة في الصفحة مقصوصة على شكل قوس عثماني مدبب — وليس زخرفة، فالصالون الحقيقي لديه قوس فوق كل محطة مرآة. وقائمة الأسعار المطبوعة كُتبت كنصّ حيّ وقابل للبحث بدل صورة.">كل صورة في الصفحة مقصوصة على شكل قوس عثماني مدبب — وليس زخرفة، فالصالون الحقيقي لديه قوس فوق كل محطة مرآة. وقائمة الأسعار المطبوعة كُتبت كنصّ حيّ وقابل للبحث بدل صورة.</p>
-        <div class="chips">
-          <span data-en="Ottoman arch clip-path" data-ar="قصّ بشكل قوس عثماني">قصّ بشكل قوس عثماني</span>
-          <span data-en="Live price accordion" data-ar="قائمة أسعار تفاعلية">قائمة أسعار تفاعلية</span>
-          <span data-en="Pointer-tracked glow" data-ar="توهّج يتبع المؤشر">توهّج يتبع المؤشر</span>
-          <span data-en="Arabic-first + RTL" data-ar="عربي أولاً + RTL">عربي أولاً + RTL</span>
-        </div>
-        <div class="proj__go">
-          <a href="https://ahmedps520-svg.github.io/High-End-Care/" target="_blank" rel="noopener" class="lnk" data-cur="Open">
-            <span data-en="Visit live site" data-ar="زيارة الموقع">زيارة الموقع</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
-          </a>
-        </div>
-      </div>
-      <div class="proj__view">
-        <div class="frame" data-cur="Live">
-          <div class="frame__bar"><i></i><i></i><i></i><span>ahmedps520-svg.github.io/High-End-Care</span></div>
-          <div class="frame__vp"><iframe data-src="https://ahmedps520-svg.github.io/High-End-Care/" title="Live preview of the High End Care barbershop website" scrolling="no" tabindex="-1" aria-hidden="true"></iframe></div>
-        </div>
-        <span class="frame__live"><i class="dot"></i><span data-en="Live preview — not a screenshot" data-ar="معاينة حية — وليست صورة">معاينة حية — وليست صورة</span></span>
-      </div>
-      </div>
-    </div>
-  </article>
-
-  <!-- PROJECT 07 -->
-  <article class="proj proj--fold pad rev" id="p07">
-    <button class="fold__head" type="button" aria-expanded="false" aria-controls="p07-body" data-cur="Open">
-      <span class="fold__idx">07</span>
-      <span class="fold__main">
-        <span class="fold__name">Yazan Car Wash <span class="fold__ar">مغسلة يزن للسيارات</span></span>
-        <span class="fold__sub" data-en="Car wash — Al Rehab, Jeddah" data-ar="مغسلة سيارات — الرحاب، جدة">مغسلة سيارات — الرحاب، جدة</span>
-      </span>
-      <span class="fold__spec" data-en="Spec" data-ar="تجريبي">تجريبي</span>
-      <span class="fold__icon" aria-hidden="true"></span>
-    </button>
-    <div class="fold__body" id="p07-body" hidden>
-      <div class="fold__grid">
-      <div class="proj__meta">
-        <ul class="proj__specs">
-          <li><i data-en="Sector" data-ar="المجال">المجال</i><b data-en="Car wash — Al Rehab, Jeddah" data-ar="مغسلة سيارات — الرحاب، جدة">مغسلة سيارات — الرحاب، جدة</b></li>
-          <li><i data-en="Direction" data-ar="الاتجاه">الاتجاه</i><b data-en="Water and light — electric cyan on deep navy" data-ar="ماء وضوء — سماوي ساطع على كحلي عميق">ماء وضوء — سماوي ساطع على كحلي عميق</b></li>
-          <li><i data-en="Built with" data-ar="بُني بـ">بُني بـ</i><b>HTML · CSS · JavaScript</b></li>
-        </ul>
-        <p class="proj__note" data-en="The busiest business I found in Jeddah — 3,707 Google reviews, and no website at all. The whole page is built around that one number, which counts up as you reach it. Diagonal cuts slice between sections like a sheet of water."
-           data-ar="أكثر نشاط ازدحاماً وجدته في جدة — ٣٬٧٠٧ تقييمات على جوجل، وبلا موقع إطلاقاً. الصفحة كلها مبنية حول هذا الرقم وحده، وهو يعدّ تصاعدياً حين تصل إليه. وقطوع مائلة تفصل بين الأقسام كصفيحة ماء.">أكثر نشاط ازدحاماً وجدته في جدة — ٣٬٧٠٧ تقييمات على جوجل، وبلا موقع إطلاقاً. الصفحة كلها مبنية حول هذا الرقم وحده، وهو يعدّ تصاعدياً حين تصل إليه. وقطوع مائلة تفصل بين الأقسام كصفيحة ماء.</p>
-        <div class="chips">
-          <span class="spec" data-en="Spec build" data-ar="نموذج تجريبي">نموذج تجريبي</span>
-          <span data-en="Scroll-driven counter" data-ar="عدّاد يتفاعل مع التمرير">عدّاد يتفاعل مع التمرير</span>
-          <span data-en="Diagonal section cuts" data-ar="قطوع مائلة بين الأقسام">قطوع مائلة بين الأقسام</span>
-          <span data-en="Review ticker" data-ar="شريط تقييمات متحرك">شريط تقييمات متحرك</span>
-          <span data-en="Arabic-first + RTL" data-ar="عربي أولاً + RTL">عربي أولاً + RTL</span>
-        </div>
-        <div class="proj__go">
-          <a href="https://ahmedps520-svg.github.io/YAZAN-Car-Wash/" target="_blank" rel="noopener" class="lnk" data-cur="Open">
-            <span data-en="Visit live site" data-ar="زيارة الموقع">زيارة الموقع</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
-          </a>
-        </div>
-      </div>
-      <div class="proj__view">
-        <div class="frame" data-cur="Live">
-          <div class="frame__bar"><i></i><i></i><i></i><span>ahmedps520-svg.github.io/YAZAN-Car-Wash</span></div>
-          <div class="frame__vp"><iframe data-src="https://ahmedps520-svg.github.io/YAZAN-Car-Wash/" title="Live preview of the Yazan Car Wash website" scrolling="no" tabindex="-1" aria-hidden="true"></iframe></div>
-        </div>
-        <span class="frame__live"><i class="dot"></i><span data-en="Live preview — not a screenshot" data-ar="معاينة حية — وليست صورة">معاينة حية — وليست صورة</span></span>
-      </div>
-      </div>
-    </div>
-  </article>
-
-  <!-- PROJECT 08 -->
-  <article class="proj proj--fold pad rev" id="p08">
-    <button class="fold__head" type="button" aria-expanded="false" aria-controls="p08-body" data-cur="Open">
-      <span class="fold__idx">08</span>
-      <span class="fold__main">
-        <span class="fold__name">Majed Barbershop <span class="fold__ar">صالون ماجد للحلاقة</span></span>
-        <span class="fold__sub" data-en="Barbershop — Al Nahdah, Jeddah" data-ar="صالون حلاقة — النهضة، جدة">صالون حلاقة — النهضة، جدة</span>
-      </span>
-      <span class="fold__spec" data-en="Spec" data-ar="تجريبي">تجريبي</span>
-      <span class="fold__icon" aria-hidden="true"></span>
-    </button>
-    <div class="fold__body" id="p08-body" hidden>
-      <div class="fold__grid">
-      <div class="proj__meta">
-        <ul class="proj__specs">
-          <li><i data-en="Sector" data-ar="المجال">المجال</i><b data-en="Barbershop — Al Nahdah, Jeddah" data-ar="صالون حلاقة — النهضة، جدة">صالون حلاقة — النهضة، جدة</b></li>
-          <li><i data-en="Direction" data-ar="الاتجاه">الاتجاه</i><b data-en="Warm paper — sand, espresso and clay" data-ar="ورق دافئ — رملي وبنّي داكن وطيني">ورق دافئ — رملي وبنّي داكن وطيني</b></li>
-          <li><i data-en="Built with" data-ar="بُني بـ">بُني بـ</i><b>HTML · CSS · JavaScript</b></li>
-        </ul>
-        <p class="proj__note" data-en="Google sorts reviews by what they talk about, and on this salon's listing 358 of its 665 reviews mention skin — not hair. So the site leads with facials instead of haircuts, and cites where that number came from. Services are laid out as a printed ledger rather than cards."
-           data-ar="تُرتّب جوجل التقييمات حسب ما تتحدث عنه، وعلى صفحة هذا الصالون ذكر ٣٥٨ من أصل ٦٦٥ تقييماً البشرة — لا الشعر. لذلك يبدأ الموقع بتنظيف البشرة بدل الحلاقة، ويذكر مصدر هذا الرقم. والخدمات مرتّبة كسجلّ مطبوع لا كبطاقات.">تُرتّب جوجل التقييمات حسب ما تتحدث عنه، وعلى صفحة هذا الصالون ذكر ٣٥٨ من أصل ٦٦٥ تقييماً البشرة — لا الشعر. لذلك يبدأ الموقع بتنظيف البشرة بدل الحلاقة، ويذكر مصدر هذا الرقم. والخدمات مرتّبة كسجلّ مطبوع لا كبطاقات.</p>
-        <div class="chips">
-          <span class="spec" data-en="Spec build" data-ar="نموذج تجريبي">نموذج تجريبي</span>
-          <span data-en="Rotating SVG seal" data-ar="ختم دوّار بصيغة SVG">ختم دوّار بصيغة SVG</span>
-          <span data-en="Editorial service ledger" data-ar="سجلّ خدمات تحريري">سجلّ خدمات تحريري</span>
-          <span data-en="Paper grain texture" data-ar="ملمس حبيبات ورقية">ملمس حبيبات ورقية</span>
-          <span data-en="Arabic-first + RTL" data-ar="عربي أولاً + RTL">عربي أولاً + RTL</span>
-        </div>
-        <div class="proj__go">
-          <a href="https://ahmedps520-svg.github.io/Majed-Barbershop/" target="_blank" rel="noopener" class="lnk" data-cur="Open">
-            <span data-en="Visit live site" data-ar="زيارة الموقع">زيارة الموقع</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
-          </a>
-        </div>
-      </div>
-      <div class="proj__view">
-        <div class="frame" data-cur="Live">
-          <div class="frame__bar"><i></i><i></i><i></i><span>ahmedps520-svg.github.io/Majed-Barbershop</span></div>
-          <div class="frame__vp"><iframe data-src="https://ahmedps520-svg.github.io/Majed-Barbershop/" title="Live preview of the Majed Barbershop website" scrolling="no" tabindex="-1" aria-hidden="true"></iframe></div>
-        </div>
-        <span class="frame__live"><i class="dot"></i><span data-en="Live preview — not a screenshot" data-ar="معاينة حية — وليست صورة">معاينة حية — وليست صورة</span></span>
-      </div>
-      </div>
-    </div>
-  </article>
-
-  <!-- PROJECT 09 -->
-  <article class="proj proj--fold pad rev" id="p09">
-    <button class="fold__head" type="button" aria-expanded="false" aria-controls="p09-body" data-cur="Open">
-      <span class="fold__idx">09</span>
-      <span class="fold__main">
-        <span class="fold__name">H Alami <span class="fold__ar">اتش العالمي</span></span>
-        <span class="fold__sub" data-en="Barbershop — Al Mohammadiyyah, Jeddah" data-ar="صالون حلاقة — المحمدية، جدة">صالون حلاقة — المحمدية، جدة</span>
-      </span>
-      <span class="fold__spec" data-en="Spec" data-ar="تجريبي">تجريبي</span>
-      <span class="fold__icon" aria-hidden="true"></span>
-    </button>
-    <div class="fold__body" id="p09-body" hidden>
-      <div class="fold__grid">
-      <div class="proj__meta">
-        <ul class="proj__specs">
-          <li><i data-en="Sector" data-ar="المجال">المجال</i><b data-en="Barbershop — Al Mohammadiyyah, Jeddah" data-ar="صالون حلاقة — المحمدية، جدة">صالون حلاقة — المحمدية، جدة</b></li>
-          <li><i data-en="Direction" data-ar="الاتجاه">الاتجاه</i><b data-en="Near-black and bone — serif against grain" data-ar="أسود عميق وعظمي — خط مرقّش على حبيبات">أسود عميق وعظمي — خط مرقّش على حبيبات</b></li>
-          <li><i data-en="Built with" data-ar="بُني بـ">بُني بـ</i><b>HTML · CSS · JavaScript</b></li>
-        </ul>
-        <p class="proj__note" data-en="Booking goes to the shop's own Fresha page, not to a form that lands nowhere, and WhatsApp is kept for questions rather than appointments — because that is how the shop already works. Nothing on the page was invented: no prices, no barber names, no history, and only reviews they actually received."
-           data-ar="الحجز يذهب إلى صفحتهم في Fresha، لا إلى نموذج لا يصل إلى أحد، وواتساب للاستفسار لا للمواعيد — لأن هذا هو أسلوب عملهم أصلاً. ولم يُختلق في الصفحة شيء: لا أسعار، ولا أسماء حلاقين، ولا تاريخ، ولا تقييمات غير التي وصلتهم فعلاً.">الحجز يذهب إلى صفحتهم في Fresha، لا إلى نموذج لا يصل إلى أحد، وواتساب للاستفسار لا للمواعيد — لأن هذا هو أسلوب عملهم أصلاً. ولم يُختلق في الصفحة شيء: لا أسعار، ولا أسماء حلاقين، ولا تاريخ، ولا تقييمات غير التي وصلتهم فعلاً.</p>
-        <div class="chips">
-          <span class="spec" data-en="Spec build" data-ar="نموذج تجريبي">نموذج تجريبي</span>
-          <span data-en="Fresha booking" data-ar="حجز عبر Fresha">حجز عبر Fresha</span>
-          <span data-en="Official TikTok" data-ar="تيك توك الرسمي">تيك توك الرسمي</span>
-          <span data-en="Scroll-reveal animation" data-ar="حركات تتفاعل مع التمرير">حركات تتفاعل مع التمرير</span>
-          <span data-en="Arabic-first + RTL" data-ar="عربي أولاً + RTL">عربي أولاً + RTL</span>
-        </div>
-        <div class="proj__go">
-          <a href="https://ahmedps520-svg.github.io/H-alami/" target="_blank" rel="noopener" class="lnk" data-cur="Open">
-            <span data-en="Visit live site" data-ar="زيارة الموقع">زيارة الموقع</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
-          </a>
-        </div>
-      </div>
-      <div class="proj__view">
-        <div class="frame" data-cur="Live">
-          <div class="frame__bar"><i></i><i></i><i></i><span>ahmedps520-svg.github.io/H-alami</span></div>
-          <div class="frame__vp"><iframe data-src="https://ahmedps520-svg.github.io/H-alami/" title="Live preview of the H Alami website" scrolling="no" tabindex="-1" aria-hidden="true"></iframe></div>
-        </div>
-        <span class="frame__live"><i class="dot"></i><span data-en="Live preview — not a screenshot" data-ar="معاينة حية — وليست صورة">معاينة حية — وليست صورة</span></span>
-      </div>
-      </div>
-    </div>
-  </article>
-
-  <!-- PROJECT 10 -->
-  <article class="proj proj--fold pad rev" id="p10">
-    <button class="fold__head" type="button" aria-expanded="false" aria-controls="p10-body" data-cur="Open">
-      <span class="fold__idx">10</span>
-      <span class="fold__main">
-        <span class="fold__name">Club Wash <span class="fold__ar">مغسلة كلوب واش</span></span>
-        <span class="fold__sub" data-en="Car wash — Mishrifah, Jeddah" data-ar="مغسلة سيارات — مشرفة، جدة">مغسلة سيارات — مشرفة، جدة</span>
-      </span>
-      <span class="fold__spec" data-en="Spec" data-ar="تجريبي">تجريبي</span>
-      <span class="fold__icon" aria-hidden="true"></span>
-    </button>
-    <div class="fold__body" id="p10-body" hidden>
-      <div class="fold__grid">
-      <div class="proj__meta">
-        <ul class="proj__specs">
-          <li><i data-en="Sector" data-ar="المجال">المجال</i><b data-en="Car wash — Mishrifah, Jeddah" data-ar="مغسلة سيارات — مشرفة، جدة">مغسلة سيارات — مشرفة، جدة</b></li>
-          <li><i data-en="Direction" data-ar="الاتجاه">الاتجاه</i><b data-en="Neon after dark — magenta and lime" data-ar="نيون بعد الغروب — أرجواني وليموني">نيون بعد الغروب — أرجواني وليموني</b></li>
-          <li><i data-en="Built with" data-ar="بُني بـ">بُني بـ</i><b>HTML · CSS · JavaScript</b></li>
-        </ul>
-        <p class="proj__note" data-en="The magenta and lime are not a palette I chose — they are the colours of the neon sign on their own shopfront, measured off a photo of it. The site opens at night because that is when the place looks like itself, and the real photograph gets its own showcase at full ratio rather than being cropped into a banner."
-           data-ar="الأرجواني والليموني ليسا لوناً اخترته — بل لونا لوحة النيون على واجهة محلهم نفسها، مأخوذان من صورة لها. ويبدأ الموقع ليلاً لأن المكان حينها يشبه نفسه، وللصورة الحقيقية مساحة خاصة بنسبتها الكاملة بدل أن تُقصّ في شريط.">الأرجواني والليموني ليسا لوناً اخترته — بل لونا لوحة النيون على واجهة محلهم نفسها، مأخوذان من صورة لها. ويبدأ الموقع ليلاً لأن المكان حينها يشبه نفسه، وللصورة الحقيقية مساحة خاصة بنسبتها الكاملة بدل أن تُقصّ في شريط.</p>
-        <div class="chips">
-          <span class="spec" data-en="Spec build" data-ar="نموذج تجريبي">نموذج تجريبي</span>
-          <span data-en="Colour sampled from their sign" data-ar="لون مأخوذ من لوحتهم">لون مأخوذ من لوحتهم</span>
-          <span data-en="Open 24 hours" data-ar="مفتوح ٢٤ ساعة">مفتوح ٢٤ ساعة</span>
-          <span data-en="Call · WhatsApp · Directions" data-ar="اتصال · واتساب · الطريق">اتصال · واتساب · الطريق</span>
-          <span data-en="Arabic-first + RTL" data-ar="عربي أولاً + RTL">عربي أولاً + RTL</span>
-        </div>
-        <div class="proj__go">
-          <a href="https://ahmedps520-svg.github.io/CLUB-WASH/" target="_blank" rel="noopener" class="lnk" data-cur="Open">
-            <span data-en="Visit live site" data-ar="زيارة الموقع">زيارة الموقع</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
-          </a>
-        </div>
-      </div>
-      <div class="proj__view">
-        <div class="frame" data-cur="Live">
-          <div class="frame__bar"><i></i><i></i><i></i><span>ahmedps520-svg.github.io/CLUB-WASH</span></div>
-          <div class="frame__vp"><iframe data-src="https://ahmedps520-svg.github.io/CLUB-WASH/" title="Live preview of the Club Wash website" scrolling="no" tabindex="-1" aria-hidden="true"></iframe></div>
-        </div>
-        <span class="frame__live"><i class="dot"></i><span data-en="Live preview — not a screenshot" data-ar="معاينة حية — وليست صورة">معاينة حية — وليست صورة</span></span>
-      </div>
-      </div>
-    </div>
-  </article>
-
-  <!-- PROJECT 11 -->
-  <article class="proj proj--fold pad rev" id="p11">
-    <button class="fold__head" type="button" aria-expanded="false" aria-controls="p11-body" data-cur="Open">
-      <span class="fold__idx">11</span>
-      <span class="fold__main">
-        <span class="fold__name">Jeddah Kart <span class="fold__ar">جدة كارت</span></span>
-        <span class="fold__sub" data-en="Karting track — Al Mohammadiyyah, Jeddah" data-ar="حلبة كارتينج — المحمدية، جدة">حلبة كارتينج — المحمدية، جدة</span>
-      </span>
-      <span class="fold__spec" data-en="Spec" data-ar="تجريبي">تجريبي</span>
-      <span class="fold__icon" aria-hidden="true"></span>
-    </button>
-    <div class="fold__body" id="p11-body" hidden>
-      <div class="fold__grid">
-      <div class="proj__meta">
-        <ul class="proj__specs">
-          <li><i data-en="Sector" data-ar="المجال">المجال</i><b data-en="Karting track — Al Mohammadiyyah, Jeddah" data-ar="حلبة كارتينج — المحمدية، جدة">حلبة كارتينج — المحمدية، جدة</b></li>
-          <li><i data-en="Direction" data-ar="الاتجاه">الاتجاه</i><b data-en="Tarmac and hi-vis — red, yellow and asphalt" data-ar="إسفلت وألوان تحذيرية — أحمر وأصفر ورمادي">إسفلت وألوان تحذيرية — أحمر وأصفر ورمادي</b></li>
-          <li><i data-en="Built with" data-ar="بُني بـ">بُني بـ</i><b>HTML · CSS · JavaScript</b></li>
-        </ul>
-        <p class="proj__note" data-en="The page does not open until five red start lights have lit in sequence and gone out — the site begins the way a race does. Their Google rating sits at 3.8, so it is nowhere on the page; the quoted reviews are the five-star ones, verbatim, with any that thank a staff member by name left out, since people move on."
-           data-ar="لا تبدأ الصفحة حتى تُضاء خمسة أضواء حمراء تِباعاً ثم تنطفئ — فالموقع ينطلق كما ينطلق السباق. وتقييمهم على جوجل ٣٫٨، فلا أثر له في الصفحة؛ والتقييمات المقتبسة هي ذوات الخمس نجوم بنصّها، مع استبعاد ما يشكر موظفاً بالاسم، لأن الناس ترحل.">لا تبدأ الصفحة حتى تُضاء خمسة أضواء حمراء تِباعاً ثم تنطفئ — فالموقع ينطلق كما ينطلق السباق. وتقييمهم على جوجل ٣٫٨، فلا أثر له في الصفحة؛ والتقييمات المقتبسة هي ذوات الخمس نجوم بنصّها، مع استبعاد ما يشكر موظفاً بالاسم، لأن الناس ترحل.</p>
-        <div class="chips">
-          <span class="spec" data-en="Spec build" data-ar="نموذج تجريبي">نموذج تجريبي</span>
-          <span data-en="Start-light sequence" data-ar="تسلسل أضواء الانطلاق">تسلسل أضواء الانطلاق</span>
-          <span data-en="Five-star reviews only" data-ar="تقييمات الخمس نجوم فقط">تقييمات الخمس نجوم فقط</span>
-          <span data-en="Scroll-snap carousel" data-ar="عرض بالتمرير المتوقف">عرض بالتمرير المتوقف</span>
-          <span data-en="Arabic-first + RTL" data-ar="عربي أولاً + RTL">عربي أولاً + RTL</span>
-        </div>
-        <div class="proj__go">
-          <a href="https://ahmedps520-svg.github.io/jeddah-kart/" target="_blank" rel="noopener" class="lnk" data-cur="Open">
-            <span data-en="Visit live site" data-ar="زيارة الموقع">زيارة الموقع</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
-          </a>
-        </div>
-      </div>
-      <div class="proj__view">
-        <div class="frame" data-cur="Live">
-          <div class="frame__bar"><i></i><i></i><i></i><span>ahmedps520-svg.github.io/jeddah-kart</span></div>
-          <div class="frame__vp"><iframe data-src="https://ahmedps520-svg.github.io/jeddah-kart/" title="Live preview of the Jeddah Kart website" scrolling="no" tabindex="-1" aria-hidden="true"></iframe></div>
-        </div>
-        <span class="frame__live"><i class="dot"></i><span data-en="Live preview — not a screenshot" data-ar="معاينة حية — وليست صورة">معاينة حية — وليست صورة</span></span>
-      </div>
-      </div>
-    </div>
-  </article>
-
-  <div class="pad">
-    <p class="next rev" data-en="Your business could be 12." data-ar="نشاطك التجاري يمكن أن يكون رقم ١٢.">نشاطك التجاري يمكن أن يكون رقم ١٢.</p>
+    <p class="work__next rv">نشاطك يمكن أن يكون رقم 12.</p>
   </div>
 </section>
-
-<!-- ═════════ WHAT YOU GET ═════════ -->
-<section class="sec sec--line" id="build">
-  <div class="pad">
-    <header class="sh rev">
-      <span class="tag">02 — <span data-en="What you get" data-ar="ما ستحصل عليه">ما ستحصل عليه</span></span>
-      <h2 data-en="Everything below is standard. Not an upsell." data-ar="كل ما يلي أساسي. وليس إضافة مدفوعة.">كل ما يلي أساسي. وليس إضافة مدفوعة.</h2>
-    </header>
-
-    <div class="rows">
-      <div class="row rev">
-        <span class="row__n">01</span>
-        <h3 data-en="Arabic and English, properly" data-ar="عربي وإنجليزي… كما يجب">عربي وإنجليزي… كما يجب</h3>
-        <p data-en="Not Google Translate bolted on. Real right-to-left layout, Arabic typefaces chosen for Arabic, and the language your customers actually read served first."
-           data-ar="ليست ترجمة آلية مضافة. بل تخطيط حقيقي من اليمين لليسار، وخطوط عربية مختارة للعربية، واللغة التي يقرأها عملاؤك تُعرض أولاً.">ليست ترجمة آلية مضافة. بل تخطيط حقيقي من اليمين لليسار، وخطوط عربية مختارة للعربية، واللغة التي يقرأها عملاؤك تُعرض أولاً.</p>
-      </div>
-      <div class="row rev">
-        <span class="row__n">02</span>
-        <h3 data-en="Built for the phone first" data-ar="مصمّم للجوال أولاً">مصمّم للجوال أولاً</h3>
-        <p data-en="Almost everyone will find you on a phone, often on mobile data. Every page is tested at 375px wide and kept light enough to open quickly."
-           data-ar="معظم من سيجدك سيكون على جواله، وغالباً على بيانات الجوال. كل صفحة تُختبر بعرض ٣٧٥ بكسل وتبقى خفيفة لتفتح بسرعة.">معظم من سيجدك سيكون على جواله، وغالباً على بيانات الجوال. كل صفحة تُختبر بعرض ٣٧٥ بكسل وتبقى خفيفة لتفتح بسرعة.</p>
-      </div>
-      <div class="row rev">
-        <span class="row__n">03</span>
-        <h3 data-en="Found on Google" data-ar="ظاهر على جوجل">ظاهر على جوجل</h3>
-        <p data-en="Structured data for your address, opening hours and rating, so your business can show up properly in local search instead of as a bare blue link."
-           data-ar="بيانات منظمة لعنوانك وساعات عملك وتقييمك، ليظهر نشاطك بشكل صحيح في البحث المحلي بدل رابط أزرق مجرّد.">بيانات منظمة لعنوانك وساعات عملك وتقييمك، ليظهر نشاطك بشكل صحيح في البحث المحلي بدل رابط أزرق مجرّد.</p>
-      </div>
-      <div class="row rev">
-        <span class="row__n">04</span>
-        <h3 data-en="Yours to keep" data-ar="ملكك أنت">ملكك أنت</h3>
-        <p data-en="Plain HTML, CSS and JavaScript in a folder you own. No monthly platform fee, no licence that expires, and nothing that breaks when a plugin stops being maintained."
-           data-ar="ملفات HTML و CSS و JavaScript في مجلد تملكه أنت. بلا رسوم شهرية لمنصة، وبلا ترخيص ينتهي، وبلا إضافات تتوقف فيتعطل موقعك.">ملفات HTML و CSS و JavaScript في مجلد تملكه أنت. بلا رسوم شهرية لمنصة، وبلا ترخيص ينتهي، وبلا إضافات تتوقف فيتعطل موقعك.</p>
-      </div>
-      <div class="row rev">
-        <span class="row__n">05</span>
-        <h3 data-en="Written to be readable" data-ar="مكتوب ليكون مفهوماً">مكتوب ليكون مفهوماً</h3>
-        <p data-en="Commented, organised code. If you ever hand it to another developer, they'll be able to pick it up without starting over."
-           data-ar="كود منظّم وموثّق. وإن سلّمته يوماً لمطوّر آخر، سيتمكن من متابعته دون أن يبدأ من الصفر.">كود منظّم وموثّق. وإن سلّمته يوماً لمطوّر آخر، سيتمكن من متابعته دون أن يبدأ من الصفر.</p>
-      </div>
+<section class="stack" aria-label="نبني بـ">
+  <p class="stack__lbl">نبني بـ</p>
+  <div class="marquee"><div class="marquee__track"><span>Claude by Anthropic</span><span>Supabase</span><span>WhatsApp Business Platform</span><span>Stripe</span><span>Moyasar</span><span>Next.js</span><span>React</span><span>GitHub</span><span>Resend</span><span>OpenStreetMap</span><span>Web Push</span><span aria-hidden="true">Claude by Anthropic</span><span aria-hidden="true">Supabase</span><span aria-hidden="true">WhatsApp Business Platform</span><span aria-hidden="true">Stripe</span><span aria-hidden="true">Moyasar</span><span aria-hidden="true">Next.js</span><span aria-hidden="true">React</span><span aria-hidden="true">GitHub</span><span aria-hidden="true">Resend</span><span aria-hidden="true">OpenStreetMap</span><span aria-hidden="true">Web Push</span></div></div>
+</section>
+<section class="wrap qwrap"><div class="qban rv">
+  <div class="qban__txt"><span class="badge badge--acc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>اختبار مجاني</span><h3>ما تعرف من وين تبدأ؟</h3><p>أربعة أسئلة، ثلاثون ثانية. نقول لك ما الذي سيفرق مع نشاطك أولاً، ولماذا.</p></div>
+  <div class="qban__go"><button class="btn btn--ink btn--lg" type="button" data-quiz-start><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>ابدأ الاختبار</span></button><small>بلا تسجيل · النتيجة فوراً</small></div>
+</div></section>
+<section class="sec" id="why">
+  <div class="wrap why">
+    <div class="why__intro"><header class="sh rv">
+  <span class="lbl"><i></i>لماذا ممر</span>
+  <h2>ليس قالباً معدّلاً. <em>موقع مكتوب لنشاطك أنت.</em></h2>
+  <p>القوالب الجاهزة تتشابه، وتثقل الصفحة، وتجعل العربية فكرة لاحقة. نبدأ من الصفر في كل مرة — ولهذا لا يتشابه موقعان من أعمالنا.</p>
+</header></div>
+    <div class="why__grid"><article class="wy rv" style="--d:0s"><span class="wy__n">01</span><div class="art art--code"><span>&lt;/&gt;</span><i></i><i></i><i></i></div><h3>مكتوب يدوياً</h3><p>كل سطر مكتوب لنشاطك — بلا منشئ صفحات ولا إضافات تتعطل.</p></article><article class="wy rv" style="--d:0.07s"><span class="wy__n">02</span><div class="art art--rtl"><b>ع</b><i></i><i></i><i></i><em><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M5 12h14M13 6l6 6-6 6"/></svg></em></div><h3>العربية أولاً</h3><p>تخطيط حقيقي من اليمين لليسار، وخطوط عربية مختارة للعربية.</p></article><article class="wy rv" style="--d:0.14s"><span class="wy__n">03</span><div class="art art--fast"><i></i><i></i><i></i><i></i><i></i></div><h3>سريع على الجوال</h3><p>كل صفحة تُختبر بعرض 375 بكسل وتبقى خفيفة لتفتح بسرعة على بيانات الجوال.</p></article><article class="wy rv" style="--d:0.21000000000000002s"><span class="wy__n">04</span><div class="art art--own"><span class="fold"></span><span class="key"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div><h3>ملكك بالكامل</h3><p>ملفات تملكها أنت. لا رسوم منصة، ولا ترخيص ينتهي.</p></article></div>
+  </div>
+</section>
+<section class="sec" id="compare">
+  <div class="wrap">
+    <header class="sh rv">
+  <span class="lbl"><i></i>المقارنة</span>
+  <h2>الفرق ليس في الشكل فقط.</h2>
+  <p>هذا ما يتغير حين يُكتب موقعك لك، بدل قالب يستخدمه الآلاف غيرك.</p>
+</header>
+    <div class="cmp rv" role="table" aria-label="مقارنة بين القالب الجاهز وممر">
+      <div class="cmp__row cmp__hd" role="row"><span role="columnheader"></span><span role="columnheader">قالب جاهز</span><span role="columnheader" class="m"><svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><path d="M4 30V13a13 13 0 0 1 26 0v17M11 30V13.5a6 6 0 0 1 12 0V30"/></svg>ممر</span></div>
+      <div class="cmp__row" role="row"><span role="rowheader">التصميم</span><span role="cell" class="x">شكل يتكرر عند الآلاف</span><span role="cell" class="m"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>مصمّم حول هويتك ومكانك</span></div>
+      <div class="cmp__row" role="row"><span role="rowheader">العربية</span><span role="cell" class="x">ترجمة تُضاف لاحقاً</span><span role="cell" class="m"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>العربية أولاً بتخطيط حقيقي</span></div>
+      <div class="cmp__row" role="row"><span role="rowheader">السرعة</span><span role="cell" class="x">صفحات تثقلها الإضافات</span><span role="cell" class="m"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>كود خفيف مكتوب يدوياً</span></div>
+      <div class="cmp__row" role="row"><span role="rowheader">الملكية</span><span role="cell" class="x">اشتراك شهري للمنصة</span><span role="cell" class="m"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>ملفات تملكها بلا رسوم</span></div>
+      <div class="cmp__row" role="row"><span role="rowheader">الحجز</span><span role="cell" class="x">تطبيق منفصل بألوانه هو</span><span role="cell" class="m"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>حجز داخل موقعك وبألوانك</span></div>
+      <div class="cmp__row" role="row"><span role="rowheader">الدعم</span><span role="cell" class="x">تذكرة تنتظر في طابور</span><span role="cell" class="m"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>واتساب مباشرة لمن بنى موقعك</span></div>
     </div>
   </div>
 </section>
-
-<!-- ═════════ BOOKING ═════════ -->
-<section class="sec sec--line" id="booking">
-  <div class="pad">
-    <header class="sh rev">
-      <span class="tag">03 — <span data-en="Online booking" data-ar="الحجز الإلكتروني">الحجز الإلكتروني</span></span>
-      <h2 data-en="A booking system that feels like your own." data-ar="نظام حجز يبدو وكأنه صُنع لك وحدك.">نظام حجز يبدو وكأنه صُنع لك وحدك.</h2>
-      <p data-en="Your customers book from your website, your Instagram bio or Google Maps in under a minute, in Arabic or English. You run it from an app on your phone: today's bookings, walk-ins, closed hours, and prices or offers you change once and see on your site straight away."
-         data-ar="يحجز عملاؤك من موقعك أو من رابط حسابك في إنستغرام أو من خرائط جوجل في أقل من دقيقة، بالعربية أو الإنجليزية. وتديره أنت من تطبيق على جوالك: حجوزات اليوم، والحضور المباشر، والأوقات المغلقة، والأسعار والعروض التي تعدّلها مرة فتظهر على موقعك فوراً.">يحجز عملاؤك من موقعك أو من رابط حسابك في إنستغرام أو من خرائط جوجل في أقل من دقيقة، بالعربية أو الإنجليزية. وتديره أنت من تطبيق على جوالك: حجوزات اليوم، والحضور المباشر، والأوقات المغلقة، والأسعار والعروض التي تعدّلها مرة فتظهر على موقعك فوراً.</p>
-    </header>
-
-    <ul class="bk__chips rev">
-      <li data-en="Arabic &amp; English" data-ar="عربي وإنجليزي">عربي وإنجليزي</li>
-      <li data-en="Pauses at prayer times" data-ar="إيقاف وقت الصلاة">إيقاف وقت الصلاة</li>
-      <li data-en="Hijri dates" data-ar="التاريخ الهجري">التاريخ الهجري</li>
-      <li data-en="Live prices &amp; offers" data-ar="أسعار وعروض مباشرة">أسعار وعروض مباشرة</li>
-      <li data-en="No double bookings" data-ar="لا حجز مكرر أبداً">لا حجز مكرر أبداً</li>
-      <li data-en="Owner app" data-ar="تطبيق للمالك">تطبيق للمالك</li>
-    </ul>
-
-    <div class="bk__grid">
-      <a class="bk__demo rev" href="/demo/barber/" data-cur="Try it">
-        <span class="bk__kind" data-en="Barbershop" data-ar="صالون حلاقة">صالون حلاقة</span>
-        <b data-en="Ward Barbers" data-ar="ورد للحلاقة">ورد للحلاقة</b>
-        <span class="bk__note" data-en="Pick a chair or the first one free, then a time." data-ar="اختر الكرسي أو أول كرسي متاح، ثم الوقت.">اختر الكرسي أو أول كرسي متاح، ثم الوقت.</span>
-        <span class="bk__go"><span data-en="Try the demo" data-ar="جرّب العرض">جرّب العرض</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-      <a class="bk__demo rev" href="/demo/carwash/" data-cur="Try it" style="--d:.08s">
-        <span class="bk__kind" data-en="Car wash" data-ar="مغسلة سيارات">مغسلة سيارات</span>
-        <b data-en="Lamaa Car Spa" data-ar="لمعة لغسيل السيارات">لمعة لغسيل السيارات</b>
-        <span class="bk__note" data-en="Shared wash bays, a mobile team that comes to you, in the business's own colours." data-ar="مغاسل مشتركة، وفريق متنقل يأتيك، وبألوان النشاط نفسه.">مغاسل مشتركة، وفريق متنقل يأتيك، وبألوان النشاط نفسه.</span>
-        <span class="bk__go"><span data-en="Try the demo" data-ar="جرّب العرض">جرّب العرض</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-      <a class="bk__demo rev" href="/demo/karting/" data-cur="Try it" style="--d:.16s">
-        <span class="bk__kind" data-en="Activity" data-ar="نشاط ترفيهي">نشاط ترفيهي</span>
-        <b data-en="Sura Karting" data-ar="سرعة كارتنق">سرعة كارتنق</b>
-        <span class="bk__note" data-en="Races with seats, groups of friends, a price per person." data-ar="سباقات بعدد مقاعد، وحجز للمجموعات، وسعر للشخص.">سباقات بعدد مقاعد، وحجز للمجموعات، وسعر للشخص.</span>
-        <span class="bk__go"><span data-en="Try the demo" data-ar="جرّب العرض">جرّب العرض</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
+<section class="sec" id="booking">
+  <div class="wrap bk">
+    <div class="bk__txt">
+      <header class="sh rv">
+  <span class="lbl"><i></i>نظام حجز ممر</span>
+  <h2>نظام حجز يبدو وكأنه <em>صُنع لك وحدك.</em></h2>
+  <p>يحجز عملاؤك من موقعك أو من رابط حسابك في إنستغرام أو من خرائط جوجل في أقل من دقيقة. وتديره أنت من تطبيق على جوالك.</p>
+</header>
+      <ul class="bk__chips rv"><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>عربي وإنجليزي</li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>إيقاف وقت الصلاة</li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>التاريخ الهجري</li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>أسعار وعروض مباشرة</li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>لا حجز مكرر</li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>تطبيق للمالك</li></ul>
+      <div class="bk__cta rv"><a class="btn btn--acc btn--lg" href="/start/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>صمّم نظامك واعرف السعر</span></a><a class="btn btn--ghost btn--lg" href="/services/booking/"><span>كل التفاصيل</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      <p class="bk__fine rv">التأسيس يبدأ من 3,999 ر.س ويتحدد السعر حسب اختياراتك · الباقة الشهرية اختيارية · مواقع العرض لأنشطة وهمية</p>
     </div>
-
-    <div class="bk__cta rev">
-      <a href="/start/" class="wa wa--big" data-cur="Build"><span data-en="Build yours and see the price" data-ar="صمّم نظامك واعرف السعر">صمّم نظامك واعرف السعر</span></a>
-      <a href="https://wa.me/966559797724" target="_blank" rel="noopener" class="mail bk__ask" data-cur="Message"><span data-en="Or just message me" data-ar="أو راسلني مباشرة">أو راسلني مباشرة</span></a>
+    <div class="bk__side">
+      <div class="bk__vis rv"><div class="v v-book" aria-hidden="true">
+  <div class="v-book__hd"><span class="v-book__logo">W</span><div><b>ورد للحلاقة</b><small>متى يناسبك؟</small></div><span class="v-book__demo">عرض تجريبي</span></div>
+  <div class="v-book__days"><span class=""><small>سبت</small><b>18</b></span><span class="on"><small>أحد</small><b>19</b></span><span class=""><small>اثنين</small><b>20</b></span><span class=""><small>ثلاثاء</small><b>21</b></span><span class=""><small>أربعاء</small><b>22</b></span></div>
+  <div class="v-book__slots"><span class=" gone" dir="ltr">4:00</span><span class="" dir="ltr">4:40</span><span class="pause">المغرب</span><span class=" gone" dir="ltr">6:00</span><span class="" dir="ltr">6:40</span><span class="pick" dir="ltr">7:20</span><span class="" dir="ltr">8:00</span><span class="" dir="ltr">8:40</span></div>
+  <div class="v-book__toast"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>تم الحجز · الأحد 7:20 م</span></div>
+</div></div>
+      <div class="bk__demos"><a class="demo rv" style="--d:0s" href="/demo/barber/"><span class="demo__k">صالون حلاقة</span><b>ورد للحلاقة</b><small>اختر الكرسي أو أول كرسي متاح، ثم الوقت.</small><span class="demo__go">جرّب العرض<svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a><a class="demo rv" style="--d:0.07s" href="/demo/carwash/"><span class="demo__k">مغسلة سيارات</span><b>لمعة لغسيل السيارات</b><small>مغاسل مشتركة، وفريق متنقل يأتيك، وبألوان النشاط نفسه.</small><span class="demo__go">جرّب العرض<svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a><a class="demo rv" style="--d:0.14s" href="/demo/karting/"><span class="demo__k">نشاط ترفيهي</span><b>سرعة كارتنق</b><small>سباقات بعدد مقاعد، وحجز للمجموعات، وسعر للشخص.</small><span class="demo__go">جرّب العرض<svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></div>
     </div>
-    <p class="bk__fine" data-en="Demo sites use made-up businesses · setup from 3,999 SAR, priced as you choose · monthly care is optional"
-       data-ar="مواقع العرض لأنشطة وهمية · التأسيس يبدأ من ٣٬٩٩٩ ر.س ويتحدد السعر حسب اختياراتك · الباقة الشهرية اختيارية">مواقع العرض لأنشطة وهمية · التأسيس يبدأ من ٣٬٩٩٩ ر.س ويتحدد السعر حسب اختياراتك · الباقة الشهرية اختيارية</p>
   </div>
 </section>
-
-<!-- ═════════ PROCESS ═════════ -->
-<section class="sec" id="how">
-  <div class="pad">
-    <header class="sh rev">
-      <span class="tag">04 — <span data-en="Process" data-ar="آلية العمل">آلية العمل</span></span>
-      <h2 data-en="How a site actually gets made" data-ar="كيف يُصنع الموقع فعلياً">كيف يُصنع الموقع فعلياً</h2>
-    </header>
-
-    <ol class="steps">
-      <li class="step rev">
-        <span class="step__n">01</span>
-        <h3 data-en="You talk, I ask a lot of questions" data-ar="تتحدث، وأسأل كثيراً">تتحدث، وأسأل كثيراً</h3>
-        <p data-en="What you sell, who walks through the door, what you want the site to make happen. I'd rather ask twenty questions now than guess and rebuild later."
-           data-ar="ماذا تقدّم، ومن يأتيك، وما الذي تريد أن يحققه الموقع. أن أسأل عشرين سؤالاً الآن أفضل من أن أخمّن وأعيد البناء لاحقاً.">ماذا تقدّم، ومن يأتيك، وما الذي تريد أن يحققه الموقع. أن أسأل عشرين سؤالاً الآن أفضل من أن أخمّن وأعيد البناء لاحقاً.</p>
-      </li>
-      <li class="step rev" style="--d:.08s">
-        <span class="step__n">02</span>
-        <h3 data-en="I design around your brand" data-ar="أصمّم انطلاقاً من هويتك">أصمّم انطلاقاً من هويتك</h3>
-        <p data-en="Your colours, your signage, your space. The sites above prove the point — same city, and in two cases the same trade, yet nothing shared."
-           data-ar="ألوانك، ولوحتك، ومكانك. والمواقع أعلاه خير دليل — نفس المدينة، وفي حالتين نفس المجال، ولا شيء مشترك بينها.">ألوانك، ولوحتك، ومكانك. والمواقع أعلاه خير دليل — نفس المدينة، وفي حالتين نفس المجال، ولا شيء مشترك بينها.</p>
-      </li>
-      <li class="step rev" style="--d:.16s">
-        <span class="step__n">03</span>
-        <h3 data-en="I build it and test it properly" data-ar="أبنيه وأختبره كما ينبغي">أبنيه وأختبره كما ينبغي</h3>
-        <p data-en="Written by hand, then checked on desktop and phone, in both languages, with the layout verified rather than eyeballed."
-           data-ar="يُكتب يدوياً، ثم يُفحص على الحاسب والجوال، وباللغتين، مع التحقق من التخطيط بالقياس لا بالنظر فقط.">يُكتب يدوياً، ثم يُفحص على الحاسب والجوال، وباللغتين، مع التحقق من التخطيط بالقياس لا بالنظر فقط.</p>
-      </li>
-      <li class="step rev" style="--d:.24s">
-        <span class="step__n">04</span>
-        <h3 data-en="It goes live, and it's yours" data-ar="يُنشر، ويصبح ملكك">يُنشر، ويصبح ملكك</h3>
-        <p data-en="Deployed to a real domain with the files handed over. Want changes later? Message me. Want to take it elsewhere? Take it."
-           data-ar="يُنشر على نطاق حقيقي وتُسلَّم لك الملفات. تريد تعديلاً لاحقاً؟ راسلني. تريد نقله لجهة أخرى؟ خذه.">يُنشر على نطاق حقيقي وتُسلَّم لك الملفات. تريد تعديلاً لاحقاً؟ راسلني. تريد نقله لجهة أخرى؟ خذه.</p>
-      </li>
-    </ol>
+<section class="sec" id="process">
+  <div class="wrap">
+    <header class="sh rv">
+  <span class="lbl"><i></i>آلية العمل</span>
+  <h2>أربع خطوات. وتعرف أين وصلنا في كل واحدة.</h2>
+  
+</header>
+    <ol class="steps"><li class="step rv" style="--d:0s"><span class="step__n">01</span><h3>نسمع ونسأل</h3><p>ماذا تقدّم، ومن يأتيك، وما الذي تريد أن يحققه الموقع. عشرون سؤالاً الآن أفضل من إعادة البناء لاحقاً.</p></li><li class="step rv" style="--d:0.08s"><span class="step__n">02</span><h3>نصمّم حول هويتك</h3><p>ألوانك ولوحتك ومكانك. لهذا لا يتشابه موقعان من أعمالنا — حتى في نفس المجال.</p></li><li class="step rv" style="--d:0.16s"><span class="step__n">03</span><h3>نبني ونختبر</h3><p>يُكتب يدوياً، ثم يُفحص على الحاسب والجوال وباللغتين — بالقياس لا بالنظر فقط.</p></li><li class="step rv" style="--d:0.24s"><span class="step__n">04</span><h3>يُنشر ويصبح ملكك</h3><p>على نطاق حقيقي مع تسليم الملفات. تريد تعديلاً؟ راسلنا. تريد نقله؟ خذه.</p></li></ol>
   </div>
 </section>
-
-<!-- ═════════ CONTACT ═════════ -->
-<section class="talk" id="talk">
-  <span class="talk__arch" aria-hidden="true"></span>
-  <div class="pad talk__in rev">
-    <span class="tag">05 — <span data-en="Contact" data-ar="تواصل">تواصل</span></span>
-    <h2>
-      <span data-en="Tell me about" data-ar="حدّثني عن">حدّثني عن</span>
-      <em class="it" data-en="your business." data-ar="نشاطك التجاري.">نشاطك التجاري.</em>
-    </h2>
-    <p data-en="Send a message on WhatsApp — a photo of your shop and a sentence about what you do is enough to start. I'll tell you honestly whether a website will help you, and what it would look like."
-       data-ar="راسلني على واتساب — صورة لمحلك وجملة عمّا تقدّمه تكفي للبداية. وسأخبرك بصراحة إن كان الموقع سيفيدك فعلاً، وكيف سيبدو.">راسلني على واتساب — صورة لمحلك وجملة عمّا تقدّمه تكفي للبداية. وسأخبرك بصراحة إن كان الموقع سيفيدك فعلاً، وكيف سيبدو.</p>
-
-    <div class="talk__ways">
-      <a href="https://wa.me/966559797724" target="_blank" rel="noopener" class="wa wa--big" data-cur="Message">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-3.1-.7a11 11 0 0 1-4.6-4c-.3-.5-1.1-1.7-1.1-3.2s.8-2.2 1.1-2.5a1 1 0 0 1 .8-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2 0 .4-.1.5l-.4.5c-.1.2-.3.3-.1.6a8 8 0 0 0 3.6 3.1c.3.2.5.1.6 0l.8-.9c.2-.2.3-.2.6-.1l1.9.9c.2.1.4.2.4.3z"/></svg>
-        <span>055 979 7724</span>
-      </a>
-      <span class="talk__or" data-en="or" data-ar="أو">أو</span>
-      <a href="mailto:contact@mamar.site" class="mail" data-cur="Email">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="M3 7l9 6 9-6"/></svg>
-        <span>contact@mamar.site</span>
-      </a>
+<section class="sec sec--tight">
+  <div class="wrap"><figure class="mani rv">
+    <div class="mani__bar"><span class="dots"><i></i><i></i><i></i></span><span dir="ltr">mamar — about.txt</span></div>
+    <div class="mani__body">
+      <p class="mani__cmd" dir="ltr">$ cat about.txt</p>
+      <blockquote class="mani__txt" data-type><span>ممر — بالعربية: الطريق.</span><span>نحن الطريق بين نشاطك وموقع يعمل لأجله فعلاً:</span><span>موقع يعرّف بك، ويستقبل حجوزاتك، ويرد على عملائك وأنت مشغول.</span></blockquote>
+      <p class="mani__sig">— ممر</p>
+      <p class="mani__cmd" dir="ltr">$ <i class="caret"></i></p>
     </div>
-    <p class="talk__fine" data-en="WhatsApp messages only — no calls. Email replies within a day."
-       data-ar="رسائل واتساب فقط — بلا مكالمات. والرد على البريد خلال يوم.">رسائل واتساب فقط — بلا مكالمات. والرد على البريد خلال يوم.</p>
+  </figure></div>
+</section>
+<section class="sec" id="faq">
+  <div class="wrap faq">
+    <header class="sh rv">
+  <span class="lbl"><i></i>أسئلة شائعة</span>
+  <h2>أسئلة نسمعها كثيراً.</h2>
+  
+</header>
+    <div class="faq__list"><details class="qa rv" open><summary><span>هل الموقع ملكي فعلاً؟</span><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 5v14M5 12h14"/></svg></i></summary><p>نعم. تحصل على ملفات الموقع كاملة، ولا توجد رسوم منصة شهرية. وإن أردت نقله لجهة أخرى يوماً، فهو لك.</p></details><details class="qa rv"><summary><span>هل أحتاج اشتراكاً شهرياً؟</span><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 5v14M5 12h14"/></svg></i></summary><p>لا. باقة العناية اختيارية: 499 ر.س شهرياً أو 5,000 ر.س سنوياً، وتشمل الاستضافة والتحديثات والصيانة.</p></details><details class="qa rv"><summary><span>كم سعر نظام الحجز؟</span><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 5v14M5 12h14"/></svg></i></summary><p>التأسيس يبدأ من 3,999 ر.س للباقة الأساسية، ويتحدد السعر النهائي حسب ما تختاره. صمّم نظامك على mamar.site/start وسترى السعر يتغير مع كل خيار.</p></details><details class="qa rv"><summary><span>هل يدعم الموقع العربية والإنجليزية؟</span><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 5v14M5 12h14"/></svg></i></summary><p>نعم، وبشكل صحيح: تخطيط حقيقي من اليمين لليسار، وخطوط عربية مختارة للعربية، واللغة التي يقرأها عملاؤك تظهر أولاً.</p></details><details class="qa rv"><summary><span>هل يمكن لعملائي الحجز من إنستغرام أو خرائط جوجل؟</span><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 5v14M5 12h14"/></svg></i></summary><p>نعم. يحصل نشاطك على رابط حجز خاص مثل mamar.site/b/اسم-نشاطك تضعه في حسابك على إنستغرام أو في خرائط جوجل.</p></details><details class="qa rv"><summary><span>هل يخرج المساعد الذكي عن موضوع نشاطي؟</span><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 5v14M5 12h14"/></svg></i></summary><p>لا. يجيب فقط عن نشاطك وخدماتك وأسعارك، ويعتذر بلطف عن غير ذلك، ويحوّل العميل إليك حين يطلب التحدث مع شخص.</p></details><details class="qa rv"><summary><span>كيف نبدأ؟</span><i><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 5v14M5 12h14"/></svg></i></summary><p>أرسل رسالة على واتساب — صورة لمحلك وجملة عمّا تقدّمه تكفي. وسنخبرك بصراحة إن كان الموقع سيفيدك فعلاً، وكيف سيبدو.</p></details></div>
   </div>
 </section>
-
+<section class="sec cta" id="contact">
+  <div class="wrap cta__in">
+    <div class="cta__txt">
+      <span class="lbl rv"><i></i>تواصل</span>
+      <h2 class="rv">خطوتك القادمة <em>تبدأ برسالة.</em></h2>
+      <p class="rv">صورة لمحلك وجملة عمّا تقدّمه تكفي للبداية. وسنخبرك بصراحة إن كان الموقع سيفيدك فعلاً.</p>
+      <ul class="ticks rv"><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>بلا التزام</li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>رأي صريح قبل أي شيء</li><li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>رد على البريد خلال يوم</li></ul>
+      <div class="cta__ways rv">
+        <a class="btn btn--acc btn--lg" href="https://wa.me/966559797724?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%B9%D9%86%D8%AF%D9%8A%20%D9%86%D8%B4%D8%A7%D8%B7%20%D9%88%D8%A3%D8%A8%D8%BA%D9%89%20%D8%A3%D8%A8%D8%AF%D8%A3%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20%D9%85%D8%B9%20%D9%85%D9%85%D8%B1." target="_blank" rel="noopener"><svg class="i i--fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-3.1-.7a11 11 0 0 1-4.6-4c-.3-.5-1.1-1.7-1.1-3.2s.8-2.2 1.1-2.5a1 1 0 0 1 .8-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2 0 .4-.1.5l-.4.5c-.1.2-.3.3-.1.6a8 8 0 0 0 3.6 3.1c.3.2.5.1.6 0l.8-.9c.2-.2.3-.2.6-.1l1.9.9c.2.1.4.2.4.3z"/></svg><span dir="ltr">055 979 7724</span></a>
+        <a class="btn btn--ghost btn--lg" href="mailto:contact@mamar.site"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="M3 7l9 6 9-6"/></svg><span>contact@mamar.site</span></a>
+      </div>
+      <p class="cta__fine rv">رسائل واتساب فقط — بلا مكالمات.</p>
+    </div>
+    <form class="compose rv" data-compose>
+      <div class="compose__hd"><span class="compose__av"><svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><path d="M4 30V13a13 13 0 0 1 26 0v17M11 30V13.5a6 6 0 0 1 12 0V30"/></svg></span><div><b>ممر</b><small><i class="live live--ok"></i>يرد عادة خلال اليوم</small></div></div>
+      <label class="compose__lbl" for="composeTx">رسالتك الأولى</label>
+      <textarea id="composeTx" rows="4" maxlength="600" placeholder="السلام عليكم، عندي…"></textarea>
+      <div class="compose__quick"><button type="button" data-fill="عندي صالون وأبغى نظام حجز">عندي صالون وأبغى نظام حجز</button><button type="button" data-fill="أبغى موقع لنشاطي">أبغى موقع لنشاطي</button><button type="button" data-fill="أبغى مساعد ذكي يرد على العملاء">أبغى مساعد ذكي يرد على العملاء</button><button type="button" data-fill="عندي فكرة تطبيق">عندي فكرة تطبيق</button></div>
+      <button class="btn btn--wa btn--lg compose__send" type="submit"><svg class="i i--fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-3.1-.7a11 11 0 0 1-4.6-4c-.3-.5-1.1-1.7-1.1-3.2s.8-2.2 1.1-2.5a1 1 0 0 1 .8-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2 0 .4-.1.5l-.4.5c-.1.2-.3.3-.1.6a8 8 0 0 0 3.6 3.1c.3.2.5.1.6 0l.8-.9c.2-.2.3-.2.6-.1l1.9.9c.2.1.4.2.4.3z"/></svg><span>أرسل على واتساب</span></button>
+      <p class="compose__fine">يفتح واتساب ورسالتك جاهزة — لا نحفظ شيئاً هنا.</p>
+    </form>
+  </div>
+</section>
 </main>
-
-<!-- ═════════ FOOTER ═════════ -->
-<footer class="foot">
-  <div class="pad foot__in">
-    <div class="foot__brand">
-      <a href="#top" class="mark mark--f">
-        <svg viewBox="0 0 34 34" aria-hidden="true"><path d="M4 30V13a13 13 0 0 1 26 0v17M11 30V13.5a6 6 0 0 1 12 0V30"/></svg>
-        <span class="mark__t">mamar<b>.</b></span>
-      </a>
-      <p data-en="Mamar — ‘passage’ in Arabic. The route from a business to a website that actually works for it."
-         data-ar="ممر — الطريق من نشاطك التجاري إلى موقع يعمل لأجله فعلاً.">ممر — الطريق من نشاطك التجاري إلى موقع يعمل لأجله فعلاً.</p>
+<footer class="ft">
+  <div class="wrap ft__in">
+    <div class="ft__brand">
+      <a class="logo" href="/"><svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><path d="M4 30V13a13 13 0 0 1 26 0v17M11 30V13.5a6 6 0 0 1 12 0V30"/></svg><span class="logo__t">mamar<b>.</b></span><span class="logo__ar">ممر</span></a>
+      <p>ممر — بالعربية: الطريق. الطريق من نشاطك إلى موقع يعمل لأجله فعلاً. استوديو مواقع وأنظمة في جدة.</p>
     </div>
-    <div class="foot__nav">
-      <h4 data-en="Index" data-ar="الفهرس">الفهرس</h4>
-      <a href="#work" data-en="Work" data-ar="الأعمال">الأعمال</a>
-      <a href="#build" data-en="What you get" data-ar="ما ستحصل عليه">ما ستحصل عليه</a>
-      <a href="#booking" data-en="Booking" data-ar="الحجز">الحجز</a>
-      <a href="#how" data-en="Process" data-ar="آلية العمل">آلية العمل</a>
-      <a href="#talk" data-en="Contact" data-ar="تواصل">تواصل</a>
-    </div>
-    <div class="foot__nav">
-      <h4 data-en="Live sites" data-ar="مواقع منشورة">مواقع منشورة</h4>
-      <a href="https://ahmedps520-svg.github.io/kleza/" target="_blank" rel="noopener">Kleza Car Wash ↗</a>
-      <a href="https://ahmedps520-svg.github.io/ecocarwash/" target="_blank" rel="noopener">Eco Car Wash ↗</a>
-      <a href="https://ahmedps520-svg.github.io/Saloon-Alkhayyal/" target="_blank" rel="noopener">Alkhayyel ↗</a>
-      <a href="https://ahmedps520-svg.github.io/High-End-Care/" target="_blank" rel="noopener">High End Care ↗</a>
-    </div>
-    <div class="foot__nav">
-      <h4 data-en="Say hello" data-ar="تواصل معنا">تواصل معنا</h4>
-      <a href="https://wa.me/966559797724" target="_blank" rel="noopener" class="foot__wa">055 979 7724</a>
-      <a href="mailto:contact@mamar.site" class="foot__mail">contact@mamar.site</a>
-      <span class="foot__x" data-en="WhatsApp messages only — no calls" data-ar="رسائل واتساب فقط — بلا مكالمات">رسائل واتساب فقط — بلا مكالمات</span>
+    <div class="ft__col"><h3>الصفحة</h3><a href="#services">الخدمات</a><a href="#work">الأعمال</a><a href="#booking">نظام الحجز</a><a href="#process">آلية العمل</a><a href="#faq">الأسئلة</a></div>
+    <div class="ft__col"><h3>الخدمات</h3><a href="/services/websites/">مواقع إلكترونية</a><a href="/services/booking/">نظام الحجز</a><a href="/services/web-apps/">تطبيقات ويب</a><a href="/services/ai-assistant/">مساعد ذكي</a><a href="/services/promo-videos/">فيديوهات إعلانية</a><a href="/services/care/">الرعاية الشهرية</a><a href="/start/">صمّم نظام حجزك</a></div>
+    <div class="ft__col"><h3>تواصل</h3>
+      <a class="ft__ico" href="https://wa.me/966559797724?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A3%D8%A8%D8%BA%D9%89%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D9%85%D9%85%D8%B1." target="_blank" rel="noopener"><svg class="i i--fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-3.1-.7a11 11 0 0 1-4.6-4c-.3-.5-1.1-1.7-1.1-3.2s.8-2.2 1.1-2.5a1 1 0 0 1 .8-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2 0 .4-.1.5l-.4.5c-.1.2-.3.3-.1.6a8 8 0 0 0 3.6 3.1c.3.2.5.1.6 0l.8-.9c.2-.2.3-.2.6-.1l1.9.9c.2.1.4.2.4.3z"/></svg><span dir="ltr">055 979 7724</span></a>
+      <a class="ft__ico" href="mailto:contact@mamar.site"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="M3 7l9 6 9-6"/></svg><span>contact@mamar.site</span></a>
+      <span class="ft__ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>جدة، السعودية</span></span>
+      <small>رسائل واتساب فقط — بلا مكالمات.</small>
     </div>
   </div>
-  <div class="pad foot__base">
-    <span>© <span id="yr">2026</span> Mamar · ممر</span>
-    <span data-en="Designed and hand-built in Jeddah" data-ar="صُمّم وبُني يدوياً في جدة">صُمّم وبُني يدوياً في جدة</span>
+  <div class="wrap ft__base">
+    <span>© <span data-year>2026</span> Mamar · ممر</span>
+    <span>صُمّم وبُني يدوياً في جدة</span>
+    <div class="ft__tools">
+      <div class="seg seg--sm" role="group" aria-label="اللغة"><a href="/" hreflang="ar" lang="ar" data-lang="ar" aria-current="true">ع</a><a href="/en/" hreflang="en" lang="en" data-lang="en">EN</a></div>
+      <button class="ibtn ibtn--sm" type="button" data-theme-toggle aria-label="تبديل الوضع الفاتح والداكن"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-sun><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-moon><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    </div>
   </div>
 </footer>
-
-<a href="https://wa.me/966559797724" target="_blank" rel="noopener" class="dock" aria-label="Message on WhatsApp">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-3.1-.7a11 11 0 0 1-4.6-4c-.3-.5-1.1-1.7-1.1-3.2s.8-2.2 1.1-2.5a1 1 0 0 1 .8-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2 0 .4-.1.5l-.4.5c-.1.2-.3.3-.1.6a8 8 0 0 0 3.6 3.1c.3.2.5.1.6 0l.8-.9c.2-.2.3-.2.6-.1l1.9.9c.2.1.4.2.4.3z"/></svg>
-  <span data-en="Message me" data-ar="راسلني">راسلني</span>
-</a>
-
-<script src="assets/js/main.js"></script>
-<script type="module" src="assets/js/chat.js"></script>
+<a class="fab-wa" href="https://wa.me/966559797724?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A3%D8%A8%D8%BA%D9%89%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D9%85%D9%85%D8%B1." target="_blank" rel="noopener" aria-label="راسلنا على واتساب"><svg class="i i--fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-3.1-.7a11 11 0 0 1-4.6-4c-.3-.5-1.1-1.7-1.1-3.2s.8-2.2 1.1-2.5a1 1 0 0 1 .8-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2 0 .4-.1.5l-.4.5c-.1.2-.3.3-.1.6a8 8 0 0 0 3.6 3.1c.3.2.5.1.6 0l.8-.9c.2-.2.3-.2.6-.1l1.9.9c.2.1.4.2.4.3z"/></svg></a><dialog class="quiz" id="quiz" aria-labelledby="quizTitle">
+  <div class="quiz__card">
+    <div class="quiz__hd">
+      <span class="quiz__mk"><svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><path d="M4 30V13a13 13 0 0 1 26 0v17M11 30V13.5a6 6 0 0 1 12 0V30"/></svg></span>
+      <div class="quiz__ti"><b id="quizTitle">اختبار ممر</b><small><i class="live"></i>4 أسئلة · 30 ثانية</small></div>
+      <button class="ibtn" type="button" data-quiz-close aria-label="إغلاق"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="quiz__bar"><i id="quizBar"></i></div>
+    <div class="quiz__body" id="quizBody" aria-live="polite"></div>
+  </div>
+</dialog>
+<script type="application/json" id="quizData">{"lang":"ar","wa":"966559797724","q":[{"q":"ما نوع نشاطك؟","key":"kind","opts":[{"t":"صالون أو حلاقة","s":{"booking":3,"websites":1}},{"t":"مغسلة أو عناية بالسيارات","s":{"booking":3,"websites":1}},{"t":"مطعم أو مقهى","s":{"websites":2,"promo-videos":2}},{"t":"عيادة أو مركز خدمات","s":{"booking":2,"ai-assistant":2}},{"t":"متجر أو منتج","s":{"websites":2,"web-apps":2}},{"t":"شيء آخر","s":{"websites":2}}]},{"q":"ما أكثر ما يعيقك اليوم؟","key":"pain","opts":[{"t":"العملاء لا يجدوننا على الإنترنت","s":{"websites":3,"promo-videos":1}},{"t":"الحجز بالاتصال والواتساب يأخذ وقتي","s":{"booking":4}},{"t":"نفس الأسئلة تتكرر كل يوم","s":{"ai-assistant":4}},{"t":"أحتاج نظاماً أو تطبيقاً خاصاً","s":{"web-apps":4}}]},{"q":"هل لديك موقع اليوم؟","key":"site","opts":[{"t":"لا","s":{"websites":3}},{"t":"نعم، لكنه قديم أو لا يعجبني","s":{"websites":2}},{"t":"نعم، وأنا راضٍ عنه","s":{"websites":-3,"care":1}}]},{"q":"ما الذي تريده أولاً؟","key":"goal","opts":[{"t":"مظهر احترافي يثق به العميل","s":{"websites":3}},{"t":"حجوزات أكثر وأسهل","s":{"booking":3}},{"t":"رد على العملاء على مدار الساعة","s":{"ai-assistant":3}},{"t":"ظهور على تيك توك وإنستغرام","s":{"promo-videos":3}}]}],"services":{"websites":{"name":"مواقع إلكترونية","lede":"واجهة نشاطك على الإنترنت: سريعة، بلغتين، ومصمّمة حول هويتك.","url":"/services/websites/","svg":"\u003csvg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" >\u003crect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2.5\"/>\u003cpath d=\"M3 9h18M6.5 6.5h.01M9 6.5h.01\"/>\u003c/svg>"},"booking":{"name":"نظام الحجز","lede":"عملاؤك يحجزون في أقل من دقيقة، وأنت تدير كل شيء من جوالك.","url":"/services/booking/","svg":"\u003csvg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" >\u003crect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2.5\"/>\u003cpath d=\"M3.5 10h17M8 3v4M16 3v4\"/>\u003c/svg>"},"web-apps":{"name":"تطبيقات ويب","lede":"منتجات كاملة بتسجيل دخول ولوحات تحكم ودفع — مثل إنفيترا.","url":"/services/web-apps/","svg":"\u003csvg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" >\u003cpath d=\"M12 3l9 5-9 5-9-5z\"/>\u003cpath d=\"M3 13l9 5 9-5\"/>\u003c/svg>"},"ai-assistant":{"name":"مساعد ذكي","lede":"يرد على أسئلة عملائك بالعربية والإنجليزية، ليلاً ونهاراً.","url":"/services/ai-assistant/","svg":"\u003csvg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" >\u003cpath d=\"M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z\"/>\u003c/svg>"},"promo-videos":{"name":"فيديوهات إعلانية","lede":"إعلانات قصيرة لتيك توك وإنستغرام تشرح نشاطك في ثوانٍ.","url":"/services/promo-videos/","svg":"\u003csvg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" >\u003cpath d=\"M8 5.5v13l11-6.5z\"/>\u003c/svg>"},"care":{"name":"الرعاية الشهرية","lede":"موقعك ونظامك يعملان بلا توقف، وأنت مطمئن.","url":"/services/care/","svg":"\u003csvg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" >\u003cpath d=\"M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z\"/>\u003cpath d=\"M8.5 12.2l2.4 2.4 4.6-4.6\"/>\u003c/svg>"}},"t":{"of":"من","back":"رجوع","result":"نقترح أن تبدأ بـ","then":"ثم أضف","send":"أرسل النتيجة على واتساب","more":"اعرف أكثر","build":"صمّم نظامك واعرف السعر","again":"أعد الاختبار","msg":"السلام عليكم، جربت اختبار ممر:","k":{"kind":"نشاطي","pain":"التحدي","site":"الموقع الحالي","goal":"أبغى أولاً"},"rec":"النتيجة"}}</script><script src="/assets/js/site.js" defer></script>
+<script type="module" src="/assets/js/chat.js"></script>
 </body>
 </html>

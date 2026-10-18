@@ -268,6 +268,8 @@ function close() {
   launcher.focus({ preventScroll: true });
 }
 launcher.addEventListener('click', open);
+window.mamarChat = { open };                       // the site's “try the assistant” buttons call this
+document.dispatchEvent(new Event('mamar-chat-ready'));
 $('.mc__x').addEventListener('click', close);
 $('.mc__reset').addEventListener('click', () => { if (busy) return; msgs = []; save(); paintStatic(); paintLog(); box.focus(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) close(); });

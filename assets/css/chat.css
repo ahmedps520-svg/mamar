@@ -1,8 +1,8 @@
-/* The Mamar assistant — launcher + chat window. Uses the site's tokens (style.css :root). */
+/* The Mamar assistant — launcher + chat window. Uses the site's tokens (site.css :root), so it follows light and dark. */
 
-.mc-launch{ position:fixed; z-index:950; bottom:22px; inset-inline-end:22px; width:62px; height:62px; padding:0;
+.mc-launch{ position:fixed; z-index:950; bottom:calc(18px + env(safe-area-inset-bottom)); left:18px; width:58px; height:58px; padding:0;
   display:grid; place-items:center; border:1px solid var(--line-2); border-radius:50%; cursor:pointer;
-  background:radial-gradient(circle at 50% 35%, #1D2025, #0E1013); color:var(--ink);
+  background:radial-gradient(circle at 50% 35%, var(--surface-3), var(--surface)); color:var(--ink);
   box-shadow:0 18px 40px -14px rgba(0,0,0,.85);
   transition:transform .45s var(--e), opacity .3s, border-color .3s, box-shadow .3s; }
 .mc-launch__bot{ font-size:30px; line-height:1; font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;
@@ -21,13 +21,12 @@
 @keyframes mcBreath{ 0%,100%{ box-shadow:0 0 0 2px rgba(255,74,43,.35), 0 0 18px rgba(255,74,43,.4), 0 18px 40px -14px rgba(0,0,0,.85); }
   50%{ box-shadow:0 0 0 3px rgba(255,74,43,.55), 0 0 34px rgba(255,74,43,.75), 0 18px 40px -14px rgba(0,0,0,.85); } }
 
-.mc{ position:fixed; z-index:960; bottom:22px; inset-inline-end:22px; width:392px; height:min(640px, calc(100dvh - 44px));
+.mc{ position:fixed; z-index:960; bottom:calc(18px + env(safe-area-inset-bottom)); left:18px; width:392px; height:min(640px, calc(100dvh - 44px));
   display:flex; flex-direction:column; border:1px solid var(--line-2); border-radius:26px; overflow:hidden;
-  background:linear-gradient(180deg, #111316, #0B0C0F); color:var(--ink); font-family:var(--ff-b);
+  background:var(--card); color:var(--ink); font-family:var(--ff-b);
   box-shadow:0 40px 90px -20px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.03) inset;
-  opacity:0; transform:translateY(18px) scale(.97); transform-origin:100% 100%;
+  opacity:0; transform:translateY(18px) scale(.97); transform-origin:0 100%;
   transition:opacity .3s var(--e), transform .45s var(--e); }
-.mc[dir="rtl"]{ transform-origin:0 100%; }
 .mc.on{ opacity:1; transform:none; }
 .mc[hidden]{ display:none; }
 .mc::before{ content:''; position:absolute; inset:0 0 auto; height:3px; background:var(--red); }
@@ -50,7 +49,7 @@ html[lang="ar"] .mc__ti small{ font-family:var(--ff-b); letter-spacing:0; text-t
 .mc__log::-webkit-scrollbar{ width:6px; } .mc__log::-webkit-scrollbar-thumb{ background:var(--line-2); border-radius:3px; }
 .mc__b{ max-width:86%; padding:11px 14px; border-radius:18px; font-size:14.5px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
 html[lang="ar"] .mc__b{ font-size:14px; line-height:1.85; }
-.mc__b--bot{ align-self:flex-start; background:#191C21; border:1px solid var(--line); border-end-start-radius:6px; color:var(--ink); }
+.mc__b--bot{ align-self:flex-start; background:var(--surface-3); border:1px solid var(--line); border-end-start-radius:6px; color:var(--ink); }
 .mc__b--me{ align-self:flex-end; background:var(--red); color:#fff; border-end-end-radius:6px; }
 .mc__b a{ color:inherit; text-decoration:underline; text-decoration-color:rgba(255,74,43,.7); text-underline-offset:3px; }
 .mc__b--me a{ text-decoration-color:rgba(255,255,255,.7); }
@@ -64,7 +63,7 @@ html[lang="ar"] .mc__b{ font-size:14px; line-height:1.85; }
 .mc__chip{ border:1px solid var(--line-2); background:none; color:var(--ink); border-radius:100px; padding:8px 12px; font:500 13px/1.2 var(--ff-b); cursor:pointer; transition:border-color .2s, background .2s; }
 .mc__chip:hover{ border-color:var(--red); background:rgba(255,74,43,.08); }
 
-.mc__in{ display:flex; align-items:flex-end; gap:8px; margin:0 12px; padding:6px 6px 6px 14px; border:1px solid var(--line-2); border-radius:22px; background:#0D0F12; transition:border-color .2s; }
+.mc__in{ display:flex; align-items:flex-end; gap:8px; margin:0 12px; padding:6px 6px 6px 14px; border:1px solid var(--line-2); border-radius:22px; background:var(--surface); transition:border-color .2s; }
 .mc[dir="rtl"] .mc__in{ padding:6px 14px 6px 6px; }
 .mc__in:focus-within{ border-color:rgba(255,74,43,.7); }
 .mc__in textarea{ flex:1; resize:none; border:0; outline:0; background:none; color:var(--ink); font:400 15px/1.45 var(--ff-b); padding:8px 0; max-height:120px; }
@@ -79,7 +78,6 @@ html[lang="ar"] .mc__b{ font-size:14px; line-height:1.85; }
 
 /* phones: the launcher sits above the WhatsApp bar; the window becomes a full-height sheet */
 @media (max-width:900px){
-  .mc-launch{ bottom:86px; inset-inline-end:16px; width:58px; height:58px; }
   .mc-launch__bot{ font-size:28px; }
 }
 @media (max-width:560px){
@@ -97,12 +95,12 @@ html[lang="ar"] .mc__b{ font-size:14px; line-height:1.85; }
 .mc__leave{ border:0; background:none; padding:0; color:var(--ink-2); font:inherit; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
 .mc__leave:hover, .mc__fine a:hover{ color:var(--ink); }
 .mc__form{ align-self:stretch; display:flex; flex-direction:column; gap:10px; padding:16px; border-radius:18px;
-  background:#15120F; border:1px solid rgba(255,74,43,.45); box-shadow:0 0 0 4px rgba(255,74,43,.06); }
+  background:var(--surface-2); border:1px solid var(--acc-line); box-shadow:0 0 0 4px var(--acc-soft); }
 .mc__ft{ margin:0; font:400 22px/1.1 var(--ff-d); color:var(--ink); }
 html[lang="ar"] .mc__ft{ font-size:17px; font-weight:600; line-height:1.5; }
 .mc__fs{ margin:-4px 0 2px; font-size:12.5px; color:var(--ink-2); }
 .mc__form label{ display:flex; flex-direction:column; gap:5px; font-size:12px; font-weight:500; color:var(--ink-2); }
-.mc__form input, .mc__form textarea{ width:100%; box-sizing:border-box; border:1px solid var(--line-2); border-radius:12px; background:#0D0F12;
+.mc__form input, .mc__form textarea{ width:100%; box-sizing:border-box; border:1px solid var(--line-2); border-radius:12px; background:var(--surface);
   color:var(--ink); font:400 15px/1.4 var(--ff-b); padding:10px 12px; outline:0; resize:none; transition:border-color .2s; }
 .mc__form input[dir="ltr"]{ text-align:left; font-family:var(--ff-m); font-size:14.5px; }
 .mc__form input:focus, .mc__form textarea:focus{ border-color:rgba(255,74,43,.75); }
@@ -116,5 +114,5 @@ html[lang="ar"] .mc__ft{ font-size:17px; font-weight:600; line-height:1.5; }
 .mc__fsend:disabled{ opacity:.55; cursor:default; }
 .mc__fx{ height:44px; padding:0 16px; border:1px solid var(--line-2); border-radius:100px; background:none; color:var(--ink-2); font:500 13.5px/1 var(--ff-b); cursor:pointer; }
 .mc__ffine{ margin:0; font-size:11.5px; color:var(--mut); }
-.mc__b--ok{ border-color:rgba(95,196,139,.45); background:#101A14; }
+.mc__b--ok{ border-color:rgba(61,220,151,.45); background:rgba(61,220,151,.08); }
 @media (max-width:560px){ .mc__form input, .mc__form textarea{ font-size:16px; } }

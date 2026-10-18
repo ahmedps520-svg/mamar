@@ -1,0 +1,601 @@
+[
+ {
+  "idx": "01",
+  "name": "INVTRA",
+  "ar": "إنفيترا",
+  "spec": false,
+  "url": "https://invtra.store/",
+  "sub": null,
+  "specs": [
+   {
+    "k": "Sector",
+    "en": "Product — digital event invitations",
+    "ar": "منتج رقمي — دعوات المناسبات"
+   },
+   {
+    "k": "Direction",
+    "en": "Fine stationery — cream, ink and gold",
+    "ar": "قرطاسية فاخرة — كريمي وحبري وذهبي"
+   },
+   {
+    "k": "Built with",
+    "en": "Next.js · React · Stripe",
+    "ar": "Next.js · React · Stripe"
+   }
+  ],
+  "note": {
+   "en": "Not a brochure site — a working product. Hosts build an invitation, send it to every guest over the official WhatsApp Business Platform, and each guest who accepts gets their own invitation and their own QR code, scanned at the door. Arabic and English are equal from the ground up, down to whether dates are set in Arabic or Latin numerals.",
+   "ar": "ليس موقعاً تعريفياً — بل منتج يعمل. يصمّم صاحب المناسبة دعوته، ثم تُرسل إلى كل مدعو عبر منصة واتساب للأعمال الرسمية، ومن يقبل منهم ينال دعوته الخاصة ورمز QR خاصاً به يُمسح عند الباب. والعربية والإنجليزية متساويتان من الأساس، حتى في اختيار الأرقام العربية أو اللاتينية في التواريخ."
+  },
+  "chips": [
+   {
+    "en": "Flagship",
+    "ar": "العمل الرئيسي"
+   },
+   {
+    "en": "WhatsApp Business Platform",
+    "ar": "منصة واتساب للأعمال"
+   },
+   {
+    "en": "A QR code per guest",
+    "ar": "رمز QR لكل مدعو"
+   },
+   {
+    "en": "RSVP dashboard &amp; door check-in",
+    "ar": "لوحة ردود وتسجيل دخول عند الباب"
+   },
+   {
+    "en": "Arabic &amp; English",
+    "ar": "عربي وإنجليزي"
+   },
+   {
+    "en": "Ten more sites",
+    "ar": "عشرة مواقع أخرى"
+   }
+  ]
+ },
+ {
+  "idx": "02",
+  "name": "Haircube Salon",
+  "ar": "صالون هيركيوب",
+  "spec": true,
+  "url": "https://ahmedps520-svg.github.io/haircube/",
+  "sub": {
+   "en": "Barbershop — Al Naeem, Jeddah · with online booking",
+   "ar": "صالون حلاقة — النعيم، جدة · مع حجز إلكتروني"
+  },
+  "specs": [
+   {
+    "k": "Sector",
+    "en": "Barbershop — Al Naeem, Jeddah",
+    "ar": "صالون حلاقة — النعيم، جدة"
+   },
+   {
+    "k": "Direction",
+    "en": "Their logo’s own cream on black — their video inside a cube",
+    "ar": "ألوان شعارهم: كريمي على أسود — وفيديو الصالون داخل مكعّب"
+   },
+   {
+    "k": "Built with",
+    "en": "HTML · CSS · JavaScript · Mamar Booking",
+    "ar": "HTML · CSS · JavaScript · Mamar Booking"
+   }
+  ],
+  "note": {
+   "en": "The first site with Mamar Booking built in: pick a barber or the first one free, a service, and a time that’s really free — and the prices on the page come live from the booking system. The name gave the idea: their own video sits inside a cube that tilts as you scroll.",
+   "ar": "أول موقع بنظام حجز ممر مدمجاً فيه: اختر حلاقك أو أول حلاق متاح، ثم الخدمة ووقتاً متاحاً فعلاً — والأسعار في الصفحة تأتي مباشرة من نظام الحجز. والاسم أعطى الفكرة: فيديو الصالون نفسه داخل مكعّب يميل مع التمرير."
+  },
+  "chips": [
+   {
+    "en": "Barbershop — Al Naeem, Jeddah · with online booking",
+    "ar": "صالون حلاقة — النعيم، جدة · مع حجز إلكتروني"
+   },
+   {
+    "en": "Mamar Booking built in",
+    "ar": "نظام حجز ممر مدمج"
+   },
+   {
+    "en": "Live prices",
+    "ar": "أسعار مباشرة"
+   },
+   {
+    "en": "Scroll-tilted video cube",
+    "ar": "مكعّب فيديو يميل مع التمرير"
+   },
+   {
+    "en": "Arabic-first + RTL",
+    "ar": "عربي أولاً + RTL"
+   }
+  ]
+ },
+ {
+  "idx": "03",
+  "name": "Kleza Car Wash",
+  "ar": "مغسلة كليزا",
+  "spec": false,
+  "url": "https://ahmedps520-svg.github.io/kleza/",
+  "sub": {
+   "en": "Car wash — Al Sharafeyah, Jeddah",
+   "ar": "مغسلة سيارات — الشرفية، جدة"
+  },
+  "specs": [
+   {
+    "k": "Sector",
+    "en": "Car wash — Al Sharafeyah, Jeddah",
+    "ar": "مغسلة سيارات — الشرفية، جدة"
+   },
+   {
+    "k": "Direction",
+    "en": "Dark luxury — black, gold and chrome",
+    "ar": "فخامة داكنة — أسود وذهبي وكروم"
+   },
+   {
+    "k": "Built with",
+    "en": "HTML · CSS · JavaScript",
+    "ar": "HTML · CSS · JavaScript"
+   }
+  ],
+  "note": {
+   "en": "The hexagon motif running through the site is lifted from the honeycomb LED ceiling in their actual wash bay. Arabic ships in the markup so it never flashes English first.",
+   "ar": "النمط السداسي في الموقع مأخوذ من إضاءة السقف السداسية في مغسلتهم نفسها. والعربية مكتوبة في الصفحة مباشرة، فلا تظهر الإنجليزية للحظة قبلها."
+  },
+  "chips": [
+   {
+    "en": "Car wash — Al Sharafeyah, Jeddah",
+    "ar": "مغسلة سيارات — الشرفية، جدة"
+   },
+   {
+    "en": "Arabic-first + RTL",
+    "ar": "عربي أولاً + RTL"
+   },
+   {
+    "en": "Review carousel",
+    "ar": "عرض التقييمات"
+   },
+   {
+    "en": "Lightbox gallery",
+    "ar": "معرض صور"
+   },
+   {
+    "en": "Schema markup",
+    "ar": "بيانات منظمة"
+   }
+  ]
+ },
+ {
+  "idx": "04",
+  "name": "Eco Car Wash",
+  "ar": "ايكو مغسلة سيارات",
+  "spec": false,
+  "url": "https://ahmedps520-svg.github.io/ecocarwash/",
+  "sub": {
+   "en": "Car wash — Mishrifah, Jeddah",
+   "ar": "مغسلة سيارات — مشرفة، جدة"
+  },
+  "specs": [
+   {
+    "k": "Sector",
+    "en": "Car wash — Mishrifah, Jeddah",
+    "ar": "مغسلة سيارات — مشرفة، جدة"
+   },
+   {
+    "k": "Direction",
+    "en": "Light and open — brand gradient, chevron geometry",
+    "ar": "فاتح ومنفتح — تدرّج الهوية وأشكال السهام"
+   },
+   {
+    "k": "Built with",
+    "en": "HTML · CSS · JavaScript",
+    "ar": "HTML · CSS · JavaScript"
+   }
+  ],
+  "note": {
+   "en": "Colour pulled straight from their logo, chevrons from the LED strips on their bay wall. Services stack as you scroll and the process section turns sideways and moves horizontally.",
+   "ar": "الألوان مأخوذة مباشرة من شعارهم، والأسهم من إضاءة جدار المغسلة. الخدمات تتراكم أثناء التمرير، وقسم آلية العمل يتحرك أفقياً."
+  },
+  "chips": [
+   {
+    "en": "Car wash — Mishrifah, Jeddah",
+    "ar": "مغسلة سيارات — مشرفة، جدة"
+   },
+   {
+    "en": "Pinned horizontal scroll",
+    "ar": "تمرير أفقي مثبّت"
+   },
+   {
+    "en": "Stacking cards",
+    "ar": "بطاقات متراكمة"
+   },
+   {
+    "en": "Magnetic buttons",
+    "ar": "أزرار مغناطيسية"
+   },
+   {
+    "en": "Bilingual",
+    "ar": "ثنائي اللغة"
+   }
+  ]
+ },
+ {
+  "idx": "05",
+  "name": "Alkhayyel",
+  "ar": "صالون الخيّال",
+  "spec": false,
+  "url": "https://ahmedps520-svg.github.io/Saloon-Alkhayyal/",
+  "sub": {
+   "en": "Barbershop — Al Zahra, Jeddah",
+   "ar": "صالون حلاقة — الزهراء، جدة"
+  },
+  "specs": [
+   {
+    "k": "Sector",
+    "en": "Barbershop — Al Zahra, Jeddah",
+    "ar": "صالون حلاقة — الزهراء، جدة"
+   },
+   {
+    "k": "Direction",
+    "en": "Quiet luxury — espresso, caramel, concrete and oak",
+    "ar": "فخامة هادئة — بنّي داكن وكراميل وإسمنت وخشب"
+   },
+   {
+    "k": "Built with",
+    "en": "HTML · CSS · JavaScript",
+    "ar": "HTML · CSS · JavaScript"
+   }
+  ],
+  "note": {
+   "en": "Colour and material taken from the shop itself — polished concrete, warm oak, black leather. The printed price list is transcribed as live text, so it is searchable and readable on a phone instead of a photo nobody can zoom into.",
+   "ar": "اللون والخامة مأخوذان من الصالون نفسه — إسمنت مصقول وخشب دافئ وجلد أسود. وقائمة الأسعار المطبوعة كُتبت كنصّ حيّ، فأصبحت قابلة للبحث والقراءة على الجوال بدل صورة لا يمكن تكبيرها."
+  },
+  "chips": [
+   {
+    "en": "Barbershop — Al Zahra, Jeddah",
+    "ar": "صالون حلاقة — الزهراء، جدة"
+   },
+   {
+    "en": "Live price list",
+    "ar": "قائمة أسعار حيّة"
+   },
+   {
+    "en": "Cursor-follow previews",
+    "ar": "معاينة تتبع المؤشر"
+   },
+   {
+    "en": "Drag gallery",
+    "ar": "معرض بالسحب"
+   },
+   {
+    "en": "Arabic-first + RTL",
+    "ar": "عربي أولاً + RTL"
+   }
+  ]
+ },
+ {
+  "idx": "06",
+  "name": "High End Care",
+  "ar": "صالون العناية الرفيعة",
+  "spec": false,
+  "url": "https://ahmedps520-svg.github.io/High-End-Care/",
+  "sub": {
+   "en": "Barbershop — Ar Rawdah, Jeddah",
+   "ar": "صالون حلاقة — الروضة، جدة"
+  },
+  "specs": [
+   {
+    "k": "Sector",
+    "en": "Barbershop — Ar Rawdah, Jeddah",
+    "ar": "صالون حلاقة — الروضة، جدة"
+   },
+   {
+    "k": "Direction",
+    "en": "Turkish heritage — Iznik cobalt, coral and turquoise",
+    "ar": "تراث تركي — أزرق إزنيق ومرجاني وفيروزي"
+   },
+   {
+    "k": "Built with",
+    "en": "HTML · CSS · JavaScript",
+    "ar": "HTML · CSS · JavaScript"
+   }
+  ],
+  "note": {
+   "en": "Every image on the page is masked into a pointed Ottoman arch — not decoration, the real salon has one over every mirror station. The printed price list is transcribed as a live, searchable accordion instead of a photo.",
+   "ar": "كل صورة في الصفحة مقصوصة على شكل قوس عثماني مدبب — وليس زخرفة، فالصالون الحقيقي لديه قوس فوق كل محطة مرآة. وقائمة الأسعار المطبوعة كُتبت كنصّ حيّ وقابل للبحث بدل صورة."
+  },
+  "chips": [
+   {
+    "en": "Barbershop — Ar Rawdah, Jeddah",
+    "ar": "صالون حلاقة — الروضة، جدة"
+   },
+   {
+    "en": "Ottoman arch clip-path",
+    "ar": "قصّ بشكل قوس عثماني"
+   },
+   {
+    "en": "Live price accordion",
+    "ar": "قائمة أسعار تفاعلية"
+   },
+   {
+    "en": "Pointer-tracked glow",
+    "ar": "توهّج يتبع المؤشر"
+   },
+   {
+    "en": "Arabic-first + RTL",
+    "ar": "عربي أولاً + RTL"
+   }
+  ]
+ },
+ {
+  "idx": "07",
+  "name": "Yazan Car Wash",
+  "ar": "مغسلة يزن للسيارات",
+  "spec": true,
+  "url": "https://ahmedps520-svg.github.io/YAZAN-Car-Wash/",
+  "sub": {
+   "en": "Car wash — Al Rehab, Jeddah",
+   "ar": "مغسلة سيارات — الرحاب، جدة"
+  },
+  "specs": [
+   {
+    "k": "Sector",
+    "en": "Car wash — Al Rehab, Jeddah",
+    "ar": "مغسلة سيارات — الرحاب، جدة"
+   },
+   {
+    "k": "Direction",
+    "en": "Water and light — electric cyan on deep navy",
+    "ar": "ماء وضوء — سماوي ساطع على كحلي عميق"
+   },
+   {
+    "k": "Built with",
+    "en": "HTML · CSS · JavaScript",
+    "ar": "HTML · CSS · JavaScript"
+   }
+  ],
+  "note": {
+   "en": "The busiest business I found in Jeddah — 3,707 Google reviews, and no website at all. The whole page is built around that one number, which counts up as you reach it. Diagonal cuts slice between sections like a sheet of water.",
+   "ar": "أكثر نشاط ازدحاماً وجدته في جدة — ٣٬٧٠٧ تقييمات على جوجل، وبلا موقع إطلاقاً. الصفحة كلها مبنية حول هذا الرقم وحده، وهو يعدّ تصاعدياً حين تصل إليه. وقطوع مائلة تفصل بين الأقسام كصفيحة ماء."
+  },
+  "chips": [
+   {
+    "en": "Car wash — Al Rehab, Jeddah",
+    "ar": "مغسلة سيارات — الرحاب، جدة"
+   },
+   {
+    "en": "Scroll-driven counter",
+    "ar": "عدّاد يتفاعل مع التمرير"
+   },
+   {
+    "en": "Diagonal section cuts",
+    "ar": "قطوع مائلة بين الأقسام"
+   },
+   {
+    "en": "Review ticker",
+    "ar": "شريط تقييمات متحرك"
+   },
+   {
+    "en": "Arabic-first + RTL",
+    "ar": "عربي أولاً + RTL"
+   }
+  ]
+ },
+ {
+  "idx": "08",
+  "name": "Majed Barbershop",
+  "ar": "صالون ماجد للحلاقة",
+  "spec": true,
+  "url": "https://ahmedps520-svg.github.io/Majed-Barbershop/",
+  "sub": {
+   "en": "Barbershop — Al Nahdah, Jeddah",
+   "ar": "صالون حلاقة — النهضة، جدة"
+  },
+  "specs": [
+   {
+    "k": "Sector",
+    "en": "Barbershop — Al Nahdah, Jeddah",
+    "ar": "صالون حلاقة — النهضة، جدة"
+   },
+   {
+    "k": "Direction",
+    "en": "Warm paper — sand, espresso and clay",
+    "ar": "ورق دافئ — رملي وبنّي داكن وطيني"
+   },
+   {
+    "k": "Built with",
+    "en": "HTML · CSS · JavaScript",
+    "ar": "HTML · CSS · JavaScript"
+   }
+  ],
+  "note": {
+   "en": "Google sorts reviews by what they talk about, and on this salon's listing 358 of its 665 reviews mention skin — not hair. So the site leads with facials instead of haircuts, and cites where that number came from. Services are laid out as a printed ledger rather than cards.",
+   "ar": "تُرتّب جوجل التقييمات حسب ما تتحدث عنه، وعلى صفحة هذا الصالون ذكر ٣٥٨ من أصل ٦٦٥ تقييماً البشرة — لا الشعر. لذلك يبدأ الموقع بتنظيف البشرة بدل الحلاقة، ويذكر مصدر هذا الرقم. والخدمات مرتّبة كسجلّ مطبوع لا كبطاقات."
+  },
+  "chips": [
+   {
+    "en": "Barbershop — Al Nahdah, Jeddah",
+    "ar": "صالون حلاقة — النهضة، جدة"
+   },
+   {
+    "en": "Rotating SVG seal",
+    "ar": "ختم دوّار بصيغة SVG"
+   },
+   {
+    "en": "Editorial service ledger",
+    "ar": "سجلّ خدمات تحريري"
+   },
+   {
+    "en": "Paper grain texture",
+    "ar": "ملمس حبيبات ورقية"
+   },
+   {
+    "en": "Arabic-first + RTL",
+    "ar": "عربي أولاً + RTL"
+   }
+  ]
+ },
+ {
+  "idx": "09",
+  "name": "H Alami",
+  "ar": "اتش العالمي",
+  "spec": true,
+  "url": "https://ahmedps520-svg.github.io/H-alami/",
+  "sub": {
+   "en": "Barbershop — Al Mohammadiyyah, Jeddah",
+   "ar": "صالون حلاقة — المحمدية، جدة"
+  },
+  "specs": [
+   {
+    "k": "Sector",
+    "en": "Barbershop — Al Mohammadiyyah, Jeddah",
+    "ar": "صالون حلاقة — المحمدية، جدة"
+   },
+   {
+    "k": "Direction",
+    "en": "Near-black and bone — serif against grain",
+    "ar": "أسود عميق وعظمي — خط مرقّش على حبيبات"
+   },
+   {
+    "k": "Built with",
+    "en": "HTML · CSS · JavaScript",
+    "ar": "HTML · CSS · JavaScript"
+   }
+  ],
+  "note": {
+   "en": "Booking goes to the shop's own Fresha page, not to a form that lands nowhere, and WhatsApp is kept for questions rather than appointments — because that is how the shop already works. Nothing on the page was invented: no prices, no barber names, no history, and only reviews they actually received.",
+   "ar": "الحجز يذهب إلى صفحتهم في Fresha، لا إلى نموذج لا يصل إلى أحد، وواتساب للاستفسار لا للمواعيد — لأن هذا هو أسلوب عملهم أصلاً. ولم يُختلق في الصفحة شيء: لا أسعار، ولا أسماء حلاقين، ولا تاريخ، ولا تقييمات غير التي وصلتهم فعلاً."
+  },
+  "chips": [
+   {
+    "en": "Barbershop — Al Mohammadiyyah, Jeddah",
+    "ar": "صالون حلاقة — المحمدية، جدة"
+   },
+   {
+    "en": "Fresha booking",
+    "ar": "حجز عبر Fresha"
+   },
+   {
+    "en": "Official TikTok",
+    "ar": "تيك توك الرسمي"
+   },
+   {
+    "en": "Scroll-reveal animation",
+    "ar": "حركات تتفاعل مع التمرير"
+   },
+   {
+    "en": "Arabic-first + RTL",
+    "ar": "عربي أولاً + RTL"
+   }
+  ]
+ },
+ {
+  "idx": "10",
+  "name": "Club Wash",
+  "ar": "مغسلة كلوب واش",
+  "spec": true,
+  "url": "https://ahmedps520-svg.github.io/CLUB-WASH/",
+  "sub": {
+   "en": "Car wash — Mishrifah, Jeddah",
+   "ar": "مغسلة سيارات — مشرفة، جدة"
+  },
+  "specs": [
+   {
+    "k": "Sector",
+    "en": "Car wash — Mishrifah, Jeddah",
+    "ar": "مغسلة سيارات — مشرفة، جدة"
+   },
+   {
+    "k": "Direction",
+    "en": "Neon after dark — magenta and lime",
+    "ar": "نيون بعد الغروب — أرجواني وليموني"
+   },
+   {
+    "k": "Built with",
+    "en": "HTML · CSS · JavaScript",
+    "ar": "HTML · CSS · JavaScript"
+   }
+  ],
+  "note": {
+   "en": "The magenta and lime are not a palette I chose — they are the colours of the neon sign on their own shopfront, measured off a photo of it. The site opens at night because that is when the place looks like itself, and the real photograph gets its own showcase at full ratio rather than being cropped into a banner.",
+   "ar": "الأرجواني والليموني ليسا لوناً اخترته — بل لونا لوحة النيون على واجهة محلهم نفسها، مأخوذان من صورة لها. ويبدأ الموقع ليلاً لأن المكان حينها يشبه نفسه، وللصورة الحقيقية مساحة خاصة بنسبتها الكاملة بدل أن تُقصّ في شريط."
+  },
+  "chips": [
+   {
+    "en": "Car wash — Mishrifah, Jeddah",
+    "ar": "مغسلة سيارات — مشرفة، جدة"
+   },
+   {
+    "en": "Colour sampled from their sign",
+    "ar": "لون مأخوذ من لوحتهم"
+   },
+   {
+    "en": "Open 24 hours",
+    "ar": "مفتوح ٢٤ ساعة"
+   },
+   {
+    "en": "Call · WhatsApp · Directions",
+    "ar": "اتصال · واتساب · الطريق"
+   },
+   {
+    "en": "Arabic-first + RTL",
+    "ar": "عربي أولاً + RTL"
+   }
+  ]
+ },
+ {
+  "idx": "11",
+  "name": "Jeddah Kart",
+  "ar": "جدة كارت",
+  "spec": true,
+  "url": "https://ahmedps520-svg.github.io/jeddah-kart/",
+  "sub": {
+   "en": "Karting track — Al Mohammadiyyah, Jeddah",
+   "ar": "حلبة كارتينج — المحمدية، جدة"
+  },
+  "specs": [
+   {
+    "k": "Sector",
+    "en": "Karting track — Al Mohammadiyyah, Jeddah",
+    "ar": "حلبة كارتينج — المحمدية، جدة"
+   },
+   {
+    "k": "Direction",
+    "en": "Tarmac and hi-vis — red, yellow and asphalt",
+    "ar": "إسفلت وألوان تحذيرية — أحمر وأصفر ورمادي"
+   },
+   {
+    "k": "Built with",
+    "en": "HTML · CSS · JavaScript",
+    "ar": "HTML · CSS · JavaScript"
+   }
+  ],
+  "note": {
+   "en": "The page does not open until five red start lights have lit in sequence and gone out — the site begins the way a race does. Their Google rating sits at 3.8, so it is nowhere on the page; the quoted reviews are the five-star ones, verbatim, with any that thank a staff member by name left out, since people move on.",
+   "ar": "لا تبدأ الصفحة حتى تُضاء خمسة أضواء حمراء تِباعاً ثم تنطفئ — فالموقع ينطلق كما ينطلق السباق. وتقييمهم على جوجل ٣٫٨، فلا أثر له في الصفحة؛ والتقييمات المقتبسة هي ذوات الخمس نجوم بنصّها، مع استبعاد ما يشكر موظفاً بالاسم، لأن الناس ترحل."
+  },
+  "chips": [
+   {
+    "en": "Karting track — Al Mohammadiyyah, Jeddah",
+    "ar": "حلبة كارتينج — المحمدية، جدة"
+   },
+   {
+    "en": "Start-light sequence",
+    "ar": "تسلسل أضواء الانطلاق"
+   },
+   {
+    "en": "Five-star reviews only",
+    "ar": "تقييمات الخمس نجوم فقط"
+   },
+   {
+    "en": "Scroll-snap carousel",
+    "ar": "عرض بالتمرير المتوقف"
+   },
+   {
+    "en": "Arabic-first + RTL",
+    "ar": "عربي أولاً + RTL"
+   },
+   {
+    "en": "What you get",
+    "ar": "ما ستحصل عليه"
+   }
+  ]
+ }
+]

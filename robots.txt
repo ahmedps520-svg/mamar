@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /manage/
+Disallow: /dev/
+
+Sitemap: https://mamar.site/sitemap.xml
