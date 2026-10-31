@@ -8,10 +8,11 @@ import fs from 'node:fs';
 const proj = JSON.parse(fs.readFileSync(new URL('../../platform/forgebase/project.json', import.meta.url), 'utf8'));
 const [url = proj.url, key = proj.anon_key, service = '5d000000-0000-4000-8000-000000000021', startArg] = process.argv.slice(2);
 
+// A dropped connection (the tunnel refusing a burst of new TLS handshakes) counts as 'network', not as a booking result.
 const call = (name, p) => fetch(`${url}/functions/v1/api/rpc/${name}`, {
   method: 'POST', headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' },
   body: JSON.stringify(p),
-}).then(async (r) => ({ ok: r.ok, body: await r.json() }));
+}).then(async (r) => ({ ok: r.ok, body: await r.json() }), (e) => ({ ok: false, network: true, body: { code: 'NETWORK', detail: e.cause?.code || e.message } }));
 
 let start = startArg;
 if (!start) {
@@ -25,8 +26,9 @@ const results = await Promise.all(Array.from({ length: 30 }, (_, i) => call('pub
 })));
 const ok = results.filter((r) => r.ok);
 const taken = results.filter((r) => !r.ok && r.body?.code === 'SLOT_TAKEN').length;
-console.log(`succeeded ${ok.length} · SLOT_TAKEN ${taken} · other ${30 - ok.length - taken}`);
-for (const r of results.filter((x) => !x.ok && x.body?.code !== 'SLOT_TAKEN')) console.log('  other:', JSON.stringify(r.body));
+const net = results.filter((r) => r.network).length;
+console.log(`succeeded ${ok.length} · SLOT_TAKEN ${taken} · dropped connections ${net} · other ${30 - ok.length - taken - net}`);
+for (const r of results.filter((x) => !x.ok && !x.network && x.body?.code !== 'SLOT_TAKEN')) console.log('  other:', JSON.stringify(r.body));
 // Tidy up: the demo karting business lets customers cancel with their manage token.
 let cancelled = 0;
 for (const r of ok) if ((await call('pub_cancel', { token: r.body.token, reason: 'race test' })).ok) cancelled++;
