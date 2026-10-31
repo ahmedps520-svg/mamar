@@ -1,23 +1,17 @@
 # Mamar Booking
 
-## It's live (set up 13 Oct 2026)
+## Where it runs (moved to ForgeBase, Oct 2026)
 
-- **Site:** https://mamar.site/start/ · /b/<name> · /demo/ · /manage/ · /admin/
-- **Supabase project:** `mamar-booking` (org "calnow", Free plan, Frankfurt), at https://yhtcciquttbasylejhre.supabase.co
-- **Database:** `all.sql`, the demo businesses and 400 days of Jeddah prayer times are loaded. Real parallel load was tested: 30 people booking 10 karts gave exactly 10 bookings, and 30 people booking 3 chairs gave exactly 3.
+- **Site:** https://mamar.site/start/ · /b/<name> · /demo/ · /manage/ · /admin/ (GitHub Pages, as before)
+- **Backend:** Mamar's own ForgeBase on Ahmed's PC, in the project **Mamar**, reached through Tailscale Funnel. [forgebase/README.md](forgebase/README.md) covers how it fits together, how to redeploy, and what must stay true (the PC stays on).
 - **Sign-in:** a link emailed to you. Nobody has a password.
   - You become admin automatically the first time you sign in with ahmedps520@gmail.com or contact@mamar.site.
   - Owners get invited by email from the admin and sign in the same way.
-- **Notifications:** the `notify` Edge Function is deployed with Verify JWT off. It made its own push keys, and the database calls it on every new request (tested: 200 OK).
-  - Turn them on in admin → More on your phone.
-  - Email alerts need a Resend key added later as a function secret (`RESEND_API_KEY`, `NOTIFY_EMAIL`).
-- **Keep-alive:** `.github/workflows/keep-supabase-awake.yml` pings the database every two days, so the free project never pauses.
+- **Notifications:** the `api` function sends Web Push (it generates its own keys) and an email for every new request or chat message. Turn push on in admin → More on your phone.
 - **Not set up yet:**
-  - the Moyasar function, needed only when a client buys deposits
+  - Moyasar payments, only when a client buys deposits
   - the GitHub token for link-preview pages (links already work through 404.html)
-  - pg_cron (unpaid holds are released lazily anyway)
-
-The manual steps below describe how this was done, in case you ever need a second project.
+- The old Supabase project `mamar-booking` is no longer used. Its SQL is in git history, before the ForgeBase commit.
 
 Mamar Booking is one booking platform that every Mamar client plugs into. All of it lives in this repo, so it deploys to **mamar.site** with your normal `git push`.
 
@@ -28,7 +22,7 @@ Mamar Booking is one booking platform that every Mamar client plugs into. All of
 | Owner dashboard | `mamar.site/manage/` | Business owners (they add it to the home screen) |
 | Admin | `mamar.site/admin/` | You: requests, businesses, prices, notifications |
 
-The pages are static files on GitHub Pages. The data (bookings, prices, logins) lives in **one free Supabase project** that every business shares. Each business is walled off from the others by the database.
+The pages are static files on GitHub Pages. The data (bookings, prices, logins) lives in **one ForgeBase project** that every business shares. The API walls each business off from the others.
 
 ## Running it on this computer (no accounts needed)
 
@@ -40,86 +34,41 @@ npm start
 
 Open **http://localhost:5600**:
 
-- **The database:** real Postgres running inside Node (PGlite), using the same SQL files as Supabase. Its data lives in `%LOCALAPPDATA%\mamar-pglite`, outside OneDrive on purpose.
+- **The database:** a local SQLite file running the exact API code ForgeBase runs (`platform/forgebase/api`). It lives in `%LOCALAPPDATA%\mamar-local`, outside OneDrive on purpose.
 - **Logins:** the local test logins are in `dev/seed-users.json`. They are for this computer only.
-- **Notifications:** they really push to your browser. Each email is written to `%LOCALAPPDATA%\mamar-pglite\outbox`.
+- **Notifications:** they really push to your browser. Each email is written to `%LOCALAPPDATA%\mamar-local\outbox`.
 - **Payments:** a clearly labelled **demo payment** sheet stands in for Moyasar.
-- **Tests:** run `npm test` in `mamar/dev`. They cover double bookings, capacity, prayer pauses, payments and owner isolation.
-- **Fresh start:** stop the server and delete `%LOCALAPPDATA%\mamar-pglite\db`.
+- **Tests:** run `npm test` in `mamar/dev`. They cover double bookings, capacity, prayer pauses, payments, owner isolation and the configurator total.
+- **Fresh start:** stop the server and delete `%LOCALAPPDATA%\mamar-local\mamar.db`.
 
-## Going live
+## Going live and redeploying
 
-You only do this once.
+It's one script: `node platform/forgebase/setup.mjs`. The details are in [forgebase/README.md](forgebase/README.md). Then push to GitHub.
 
-1. **Create the project.** Go to supabase.com → New project. Pick the region **eu-central-1 (Frankfurt)**, the closest to Jeddah. Save the database password somewhere safe.
-
-2. **Create the database.** Open **SQL Editor**, paste **`platform/supabase/all.sql`** and run it. It holds everything, in order:
-   1. `migrations/001_core.sql` → `005_config.sql`
-   2. `999_grants.sql` (always last)
-   3. `supabase_only.sql`
-
-   `all.sql` is generated by `node dev/scripts/bundle-sql.mjs`, so edit the source files, not it. Optional, for the demo sites: also run `platform/supabase/seed/demo.sql`.
-
-3. **Make yourself admin.**
-   1. In **Authentication → Users → Add user**, create your login with **Auto Confirm** ticked.
-   2. In the SQL Editor, run:
-      ```sql
-      insert into public.admins (user_id) select id from auth.users where email = 'YOUR EMAIL';
-      ```
-
-4. **Connect the site.** In **Project Settings → API**, copy the *Project URL* and the *anon public* key into `platform/config.js` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`). The anon key is public by design. The **service_role** key must never go in the repo.
-
-5. **Set up notifications.**
-   1. Run `npx web-push generate-vapid-keys` once.
-   2. Put the **public** key in `platform/config.js` → `VAPID_PUBLIC_KEY`.
-   3. In **Edge Functions → Deploy a new function → Via editor**, name it `notify` and paste `platform/supabase/functions/notify/index.ts`.
-   4. Add these secrets:
-      - `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`
-      - `WEBHOOK_SECRET` (any long random text)
-      - optional: `RESEND_API_KEY` and `NOTIFY_EMAIL` (a free resend.com account sends the emails)
-   5. Add a webhook in **Database → Webhooks → Create**:
-      - Table: `notifications`
-      - Event: Insert
-      - Type: Supabase Edge Function → `notify`
-      - Header: `x-webhook-secret: <the same random text>`
-
-6. **Turn on payments** (only for businesses that buy deposits or prepayment). Deploy a second function named `moyasar` from `platform/supabase/functions/moyasar/index.ts`. Each business needs **its own** Moyasar account. In the admin, open the business → Payments, then paste its `pk_…` and `sk_…`. The secret key is stored server-side only. Test with Moyasar's test keys first, then make one real small payment before going live.
-
-7. **Publish booking links.** Create a fine-grained GitHub token:
-   - GitHub → Settings → Developer settings → Fine-grained tokens
-   - Repository access: **only** `ahmedps520-svg/mamar`
-   - Permissions: **Contents: Read and write**
-
-   Paste it in the admin's Settings. It stays in your browser only. Booking links already work without it; the token only adds the page that gives WhatsApp and Instagram previews the business's name.
-
-8. **Install the admin on your phone.**
-   1. Open `mamar.site/admin/`.
-   2. On iPhone, tap Share → **Add to Home Screen** (iOS 16.4 or newer). Android is the same idea.
-   3. Open it from the icon and turn on notifications.
-   4. Press "Send a test notification".
-
-9. **Push to GitHub.** That's it.
+Install the admin on your phone once:
+1. Open `mamar.site/admin/`.
+2. On iPhone, tap Share → **Add to Home Screen** (iOS 16.4 or newer).
+3. Open it from the icon, turn on notifications, and press "Send a test notification".
 
 ## Day-to-day
 
-- **New request:** your phone buzzes, plus an email and a live card in the admin.
+- **New request:** your phone buzzes, and you also get an email and a live card in the admin.
   1. Open it.
   2. Press **Create business**.
-  3. Create the owner's login in Supabase (Authentication → Add user), then attach it in the admin.
-  4. Send them the details yourself.
+  3. Attach the owner by email in the admin. They sign in at mamar.site/manage with an emailed link.
 - **Paid:** set the business to **Active**. Its link `mamar.site/b/<name>` works immediately. Give them the one-line embed code shown in the admin.
-- **A client who can't do the questions themselves:** use **New system for a client** in the admin. You fill in the same flow for them.
-
-## Running costs
-
-- **Free tier limits:** the free Supabase tier pauses after about 7 days without any activity and keeps no backups. Once the first client pays, move to **Pro** ($25 a month); the care plans cover it.
-- **Supabase changes:** projects created since mid-2026 need explicit grants. `999_grants.sql` handles that; run it again whenever you add a function.
+- **A client who can't do the questions themselves:** use **New system for a client** in the admin, and fill in the same flow for them.
+- **Payments for a business:** each business needs its own Moyasar account.
+  1. In the admin, open the business → Payments.
+  2. Paste its `pk_…` and `sk_…`.
+  3. Test with Moyasar's test keys first, then make one real small payment.
+- **Booking links with previews:** create a fine-grained GitHub token for `ahmedps520-svg/mamar` only (Contents: Read and write) and paste it in the admin's Settings.
 
 ## Files
 
 ```
-platform/            shared code for every page (api, live updates, i18n, formatting, prayer times, UI kit)
-platform/supabase/   the database (migrations), seed data, Edge Functions
+platform/            shared code for every page (api client, live updates, i18n, formatting, prayer times, UI kit)
+platform/forgebase/  the backend: schema, API (the ForgeBase edge function), seed data, setup
 start/ book/ manage/ admin/ demo/   the pages
 dev/                 local server + tests (never needed on mamar.site)
 ```

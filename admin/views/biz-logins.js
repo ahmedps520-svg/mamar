@@ -1,5 +1,5 @@
-// Business → Owner logins. Local: create the login here (dev server). Cloud: Supabase dashboard,
-// then attach by email. Credentials are shown once, with copy buttons and a WhatsApp prefill.
+// Business → Owner logins. Local: create the login here (dev server). Cloud (ForgeBase): invite by
+// email; the owner signs in with an emailed link. Credentials are shown once, with copy buttons and a WhatsApp prefill.
 import { h, sheet, confirmDialog, toast } from '../../platform/ui/kit.js';
 import { t } from '../../platform/i18n.js';
 import { rpc, mode, adminCreateUser, toEmail } from '../../platform/api.js';

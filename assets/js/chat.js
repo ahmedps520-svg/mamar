@@ -1,9 +1,10 @@
 // The Mamar assistant on mamar.site: a small chat that only talks about Mamar.
-// Answers come from the `chat` Edge Function (Claude Haiku behind it); this file is just the window.
+// Answers come from Mamar's ForgeBase (the api function's /chat, Claude Haiku behind it); this file is just the window.
 // The conversation lives in sessionStorage for this tab only; nothing about the visitor is stored here.
-import { SUPABASE_URL } from '/platform/config.js';
+import { API, FORGEBASE_ANON_KEY } from '/platform/config.js';
 
-const ENDPOINT = `${SUPABASE_URL}/functions/v1/chat`;
+const ENDPOINT = `${API}/chat`;
+const HEADERS = { 'content-type': 'application/json', apikey: FORGEBASE_ANON_KEY, authorization: `Bearer ${FORGEBASE_ANON_KEY}` };
 const WA = 'https://wa.me/966559797724';
 const MAX = 600;
 const KEY = 'mamar-chat';
@@ -153,7 +154,7 @@ async function ask(text) {
   try {
     const r = await fetch(ENDPOINT, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: HEADERS,
       body: JSON.stringify({ messages: msgs.slice(-10), lang: lang() }),
     });
     if (!r.ok || !(r.headers.get('content-type') || '').startsWith('text/plain') || !r.body) {
@@ -221,7 +222,7 @@ function contactForm() {
     const btn = q('.mc__fsend'); btn.disabled = true;
     try {
       const r = await fetch(ENDPOINT, {
-        method: 'POST', headers: { 'content-type': 'application/json' },
+        method: 'POST', headers: HEADERS,
         body: JSON.stringify({ action: 'contact', name, phone, message: q('[name=message]').value.trim(), lang: lang(),
           transcript: msgs.slice(-8), website: q('[name=website]').value }),
       });

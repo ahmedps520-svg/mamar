@@ -1,11 +1,11 @@
-// Supabase Edge Function "chat" (deploy with "Verify JWT" OFF — any visitor on mamar.site can ask).
+// The website assistant ("اسأل ممر / Ask Mamar" on mamar.site), served by the api function at POST /api/chat.
 //
-// The Mamar assistant: answers questions about Mamar's websites and Mamar Booking, and politely declines
-// everything else. Built to cost very little:
-//   • Claude Haiku 5.5, low effort, thinking off, answers capped at a few short paragraphs
-//   • the system prompt is cached, so repeat questions pay ~10% for it
-//   • only the last few turns are sent, and long messages are refused
-//   • per-visitor and site-wide daily caps, counted in public.chat_usage (svc_chat_take)
+// Answers questions about Mamar's websites and Mamar Booking, and politely declines everything else. Built to
+// cost very little:
+//   · Claude Haiku 5.5, low effort, thinking off, answers capped at a few short paragraphs
+//   · the system prompt is cached, so repeat questions pay ~10% for it
+//   · only the last few turns are sent, and long messages are refused
+//   · per-visitor and site-wide daily caps, counted in chat_usage (svc_chat_take)
 //
 // POST { messages: [{ role: 'user'|'assistant', content: string }], lang: 'ar'|'en' }
 //   → 200 text/plain, the answer streamed as it is written (ends with [[contact]] when the form should open)
@@ -13,37 +13,13 @@
 // POST { action: 'contact', name, phone, message, lang, transcript, website }   (the "talk to a person" form)
 //   → 200 { ok: true } · 400 BAD_INPUT · 429 LIMIT — stored by svc_chat_contact, which notifies Ahmed
 //
-// Secret: ANTHROPIC_API_KEY (Edge Function secrets). Optional: CHAT_PER_VISITOR (default 25 a day),
-// CHAT_PER_DAY (default 600 a day for the whole site). SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are automatic.
-import Anthropic from 'npm:@anthropic-ai/sdk@0.135.0';
+// Environment: ANTHROPIC_API_KEY (secret). Optional: CHAT_PER_VISITOR (default 25 a day), CHAT_PER_DAY (600).
+import Anthropic from '@anthropic-ai/sdk';
 
-const SB_URL = Deno.env.get('SUPABASE_URL')!;
-const SB_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const MODEL = 'claude-haiku-5-5';
-const PER_VISITOR = Number(Deno.env.get('CHAT_PER_VISITOR') || 25);
-const PER_DAY = Number(Deno.env.get('CHAT_PER_DAY') || 600);
 const MAX_TURNS = 10, MAX_USER_CHARS = 600, MAX_TURN_CHARS = 1500;
-
+// Browsers always say where they come from; only mamar.site (and local development) may use the assistant.
 const ORIGINS = [/^https:\/\/(www\.)?mamar\.site$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
-function cors(req: Request) {
-  const o = req.headers.get('origin') || '';
-  return {
-    'access-control-allow-origin': ORIGINS.some((r) => r.test(o)) ? o : 'https://mamar.site',
-    'access-control-allow-headers': 'content-type, authorization, apikey',
-    'access-control-allow-methods': 'POST, OPTIONS',
-    vary: 'origin',
-  };
-}
-
-async function rpc(name: string, p: unknown) {
-  const r = await fetch(`${SB_URL}/rest/v1/rpc/${name}`, {
-    method: 'POST',
-    headers: { apikey: SB_KEY, authorization: `Bearer ${SB_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ p }),
-  });
-  if (!r.ok) throw new Error(`${name}: ${r.status} ${await r.text()}`);
-  return r.json();
-}
 
 /* ───────── what the assistant knows ───────── */
 
@@ -103,80 +79,75 @@ Mamar Booking (online booking system, the Booking section on the homepage, and h
 Mamar Booking price sheet (setup is paid once; options add to the Standard package):`;
 
 let sheet = { text: '', at: 0 };
-async function priceSheet() {
+function priceSheet(call) {
   if (sheet.text && Date.now() - sheet.at < 15 * 60_000) return sheet.text;
   try {
-    const s = await rpc('pub_price_sheet', {});
-    const sar = (h: number) => `${Math.round(h / 100).toLocaleString('en-US')} SAR`;
-    const items = (s.items || []).map((i: any) => {
+    const s = call('pub_price_sheet', {});
+    const sar = (h) => `${Math.round(h / 100).toLocaleString('en-US')} SAR`;
+    const items = (s.items || []).map((i) => {
       const price = i.amount_halalas == null ? 'custom quote' : i.amount_halalas === 0 ? 'included'
         : i.key === 'base_standard' ? `from ${sar(i.amount_halalas)}` : `+ ${sar(i.amount_halalas)}${i.per_unit ? ' each' : ''}`;
       return `- ${i.label_en} (${i.label_ar}): ${price}. ${i.desc_en}`;
     }).join('\n');
-    const plans = (s.plans || []).map((p: any) =>
+    const plans = (s.plans || []).map((p) =>
       `- ${p.name_en} (${p.name_ar}): ${sar(p.monthly_halalas)} a month, or ${sar(p.yearly_halalas)} a year (saves ${sar(p.yearly_saving_halalas)}). ${p.desc_en}`).join('\n');
     sheet = { text: `${items}\n\nOptional plans after launch (or no plan at all — setup only):\n${plans}`, at: Date.now() };
-  } catch (_) { /* keep the last good copy */ }
+  } catch { /* keep the last good copy */ }
   return sheet.text;
 }
 
 /* ───────── the request ───────── */
 
-const anthropic = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') });
+let anthropic = null;
 
-async function visitorHash(req: Request) {
-  const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || req.headers.get('cf-connecting-ip') || 'unknown';
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`mamar-chat:${ip}`));
-  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
-}
-
-function clean(raw: unknown) {
+function clean(raw) {
   if (!Array.isArray(raw)) return null;
-  const msgs = raw.slice(-MAX_TURNS).map((m: any) => ({
-    role: m?.role === 'assistant' ? 'assistant' as const : 'user' as const,
+  const msgs = raw.slice(-MAX_TURNS).map((m) => ({
+    role: m?.role === 'assistant' ? 'assistant' : 'user',
     content: String(m?.content ?? '').trim().slice(0, MAX_TURN_CHARS),
   })).filter((m) => m.content);
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();           // the API wants a user turn first
   const last = msgs[msgs.length - 1];
   if (!last || last.role !== 'user' || last.content.length > MAX_USER_CHARS) return null;
   // merge accidental same-role neighbours so turns alternate
-  const out: { role: 'user' | 'assistant'; content: string }[] = [];
+  const out = [];
   for (const m of msgs) { const p = out[out.length - 1]; if (p && p.role === m.role) p.content += '\n' + m.content; else out.push({ ...m }); }
   return out;
 }
 
-Deno.serve(async (req) => {
-  const H = cors(req);
-  if (req.method === 'OPTIONS') return new Response(null, { headers: H });
-  const fail = (error: string, status: number) => Response.json({ error }, { status, headers: H });
-  if (req.method !== 'POST') return fail('BAD_INPUT', 405);
+/** opts = { env, visitor (hashed address), call(name, p) → result, run as the server } */
+export async function chat(req, { env, visitor, call }) {
+  const fail = (error, status) => Response.json({ error }, { status, headers: { 'cache-control': 'no-store' } });
+  const origin = req.headers.get('origin');
+  if (origin && !ORIGINS.some((r) => r.test(origin))) return fail('BAD_INPUT', 403);
   const body = await req.json().catch(() => null);
 
   // "Talk to a person": no model call, just store it and let the notifications pipeline tell Ahmed.
   if (body?.action === 'contact') {
-    if (body.website) return Response.json({ ok: true }, { headers: H });            // honeypot: pretend, store nothing
+    if (body.website) return Response.json({ ok: true });            // honeypot: pretend, store nothing
     try {
-      await rpc('svc_chat_contact', {
-        who: await visitorHash(req), name: body.name, phone: body.phone, message: body.message,
+      call('svc_chat_contact', {
+        who: visitor, name: body.name, phone: body.phone, message: body.message,
         lang: body.lang === 'en' ? 'en' : 'ar', transcript: Array.isArray(body.transcript) ? body.transcript.slice(-8) : [],
       });
-      return Response.json({ ok: true }, { headers: H });
+      return Response.json({ ok: true });
     } catch (e) {
-      const m = String((e as Error)?.message || e);
+      const m = String(e?.code || e?.message || e);
       return m.includes('RATE_LIMITED') ? fail('LIMIT', 429) : m.includes('BAD_INPUT') ? fail('BAD_INPUT', 400) : fail('UNAVAILABLE', 503);
     }
   }
 
-  if (!Deno.env.get('ANTHROPIC_API_KEY')) return fail('UNAVAILABLE', 503);
+  if (!env.ANTHROPIC_API_KEY) return fail('UNAVAILABLE', 503);
   const messages = clean(body?.messages);
   if (!messages) return fail('BAD_INPUT', 400);
 
   try {
-    const take = await rpc('svc_chat_take', { who: await visitorHash(req), per_visitor: PER_VISITOR, per_day: PER_DAY });
+    const take = call('svc_chat_take', { who: visitor, per_visitor: Number(env.CHAT_PER_VISITOR || 25), per_day: Number(env.CHAT_PER_DAY || 600) });
     if (!take.ok) return fail('LIMIT', 429);
-  } catch (_) { return fail('UNAVAILABLE', 503); }
+  } catch { return fail('UNAVAILABLE', 503); }
 
-  const system = `${RULES}\n${await priceSheet()}`;
+  if (!anthropic) anthropic = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  const system = `${RULES}\n${priceSheet(call)}`;
   const stream = anthropic.messages.stream({
     model: MODEL,
     max_tokens: 700,                                     // a short answer, deliberately capped
@@ -222,5 +193,5 @@ Deno.serve(async (req) => {
       ctrl.close();
     },
   });
-  return new Response(out, { headers: { ...H, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
-});
+  return new Response(out, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
+}

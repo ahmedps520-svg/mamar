@@ -4,7 +4,7 @@
 // One source for every email Mamar sends:
 //   • the `notify` Edge Function imports this file (pinned to a commit) for request / plan / test emails
 //   • dev/server.js imports it for the local outbox
-//   • authTemplate() produces the Supabase Auth templates (sign-in link), pasted into the dashboard
+//   • authTemplate() produces the sign-in email; platform/forgebase/setup.mjs installs it in ForgeBase Auth
 // Pure functions, no DOM, no dependencies.
 
 export const BRAND = {
@@ -292,14 +292,13 @@ export function testEmail(whenText = '') {
   };
 }
 
-/* ───────── Supabase Auth: the sign-in email owners and Ahmed receive ───────── */
+/* ───────── Sign-in: the email owners and Ahmed receive ───────── */
 
 /**
- * HTML for Supabase → Authentication → Emails → Templates ("Confirm signup" and "Magic Link").
- * Arabic first, English below, one big button. {{ .ConfirmationURL }} is filled in by Supabase.
+ * HTML for the sign-in email (ForgeBase → Authentication → email templates; setup.mjs installs it).
+ * Arabic first, English below, one big button. ForgeBase fills in {{link}}.
  */
-export function authTemplate() {
-  const url = '{{ .ConfirmationURL }}';
+export function authTemplate(url = '{{link}}') {
   const content = [
     `<tr><td class="px" style="padding:36px 32px 6px" dir="rtl" align="right">
       <p style="margin:0 0 14px;font-family:${F.ar};font-size:13px;color:${BRAND.red}">تسجيل الدخول</p>
@@ -324,3 +323,6 @@ export function authTemplate() {
   return shell({ title: 'رابط الدخول · Sign in', preheader: 'رابط دخولك إلى ممر · Your Mamar sign-in link', content });
 }
 export const AUTH_SUBJECT = 'رابط الدخول إلى ممر · Your Mamar sign-in link';
+
+/** The plain-text part of the same email. */
+export const AUTH_TEXT = 'رابط دخولك إلى ممر (صالح لساعة واحدة):\n{{link}}\n\nYour Mamar sign-in link (works once, expires in an hour):\n{{link}}\n\nلم تطلب هذا؟ تجاهل الرسالة. · Didn’t ask for this? Ignore this email.';

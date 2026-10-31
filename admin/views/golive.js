@@ -1,16 +1,12 @@
-// Go-live checklist: platform/README.md "Going live", step by step, with what this browser can detect.
+// Go-live checklist: platform/forgebase/README.md, step by step, with what this browser can detect.
 import { h } from '../../platform/ui/kit.js';
 import { t } from '../../platform/i18n.js';
 import { mode, githubToken } from '../../platform/api.js';
-import { cloudReady, VAPID_PUBLIC_KEY, GITHUB_REPO } from '../../platform/config.js';
+import { cloudReady, GITHUB_REPO } from '../../platform/config.js';
 import { ic, num, pageHead, section, copyRow, badge, ltr } from '../ui.js';
 import * as device from '../device.js';
 
 const KEY = 'mamar-admin-golive';
-const SQL_FILES = [
-  'platform/supabase/migrations/001_core.sql', '002_booking.sql', '003_owner.sql', '004_admin.sql', '005_config.sql',
-  '999_grants.sql', 'platform/supabase/supabase_only.sql', 'platform/supabase/seed/demo.sql',
-];
 
 const done = {
   all() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } },
@@ -21,22 +17,21 @@ export default async function golive({ app, root }) {
   const pushOn = (await device.pushState().catch(() => 'off')) === 'on';
   const detect = {
     4: cloudReady(),
-    5: !!VAPID_PUBLIC_KEY,
-    7: !!githubToken.get(),
-    8: device.isStandalone() && pushOn,
+    8: !!githubToken.get(),
+    9: device.isStandalone() && pushOn,
   };
-  const email = app.me?.email || 'YOUR EMAIL';
 
   const steps = [
     { n: 1, body: [h('p', null, t('gl.1'))] },
-    { n: 2, body: [h('p', null, t('gl.2')), h('ol', { class: 'adm-files' }, SQL_FILES.map((f, i) => h('li', null, h('code', { dir: 'ltr' }, f), i === 7 && h('span', { class: 'adm-quiet' }, ` · ${t('optional')}`), i === 5 && h('span', { class: 'adm-quiet' }, ` · ${t('gl.always_last')}`))))] },
-    { n: 3, body: [h('p', null, t('gl.3')), copyRow('SQL', `insert into public.admins (user_id) select id from auth.users where email = '${email.replace(/'/g, "''")}';`, { multiline: true })] },
+    { n: 2, body: [h('p', null, t('gl.2')), copyRow(t('gl.cmd'), 'tailscale funnel --bg 7701'), h('p', { class: 'adm-quiet' }, t('gl.2b'))] },
+    { n: 3, body: [h('p', null, t('gl.3')), copyRow(t('gl.cmd'), 'node platform/forgebase/setup.mjs'), h('p', { class: 'adm-quiet' }, t('gl.3b'))] },
     { n: 4, body: [h('p', null, t('gl.4')), h('p', { class: 'adm-quiet' }, t('gl.4b'))] },
-    { n: 5, body: [h('p', null, t('gl.5')), copyRow(t('gl.cmd'), 'npx web-push generate-vapid-keys'), h('ul', { class: 'adm-bullets' }, ['gl.5a', 'gl.5b', 'gl.5c', 'gl.5d'].map((k) => h('li', null, t(k))))] },
+    { n: 5, body: [h('p', null, t('gl.5'))] },
     { n: 6, body: [h('p', null, t('gl.6'))] },
-    { n: 7, body: [h('p', null, t('gl.7', { repo: ltr(GITHUB_REPO) })), h('a', { class: 'adm-inlinelink', href: '#/more' }, t('gl.7_link'), ic('forward'))] },
-    { n: 8, body: [h('p', null, t('gl.8')), h('a', { class: 'adm-inlinelink', href: '#/more' }, t('gl.8_link'), ic('forward'))] },
-    { n: 9, body: [h('p', null, t('gl.9'))] },
+    { n: 7, body: [h('p', null, t('gl.7'))] },
+    { n: 8, body: [h('p', null, t('gl.8', { repo: ltr(GITHUB_REPO) })), h('a', { class: 'adm-inlinelink', href: '#/more' }, t('gl.8_link'), ic('forward'))] },
+    { n: 9, body: [h('p', null, t('gl.9')), h('a', { class: 'adm-inlinelink', href: '#/more' }, t('gl.9_link'), ic('forward'))] },
+    { n: 10, body: [h('p', null, t('gl.10'))] },
   ];
 
   const progress = h('div', { class: 'b-progress' }, h('div', { class: 'b-progress__bar' }));

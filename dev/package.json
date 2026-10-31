@@ -2,14 +2,12 @@
   "name": "mamar-booking-dev",
   "private": true,
   "type": "module",
-  "description": "Local server for Mamar Booking: serves mamar/ and runs the same SQL as Supabase in PGlite.",
+  "description": "Local server for Mamar: serves mamar/ and runs the same API code as ForgeBase (platform/forgebase/api) over a local SQLite file.",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test",
-    "reset": "node scripts/reset.mjs"
+    "test": "node --test"
   },
   "dependencies": {
-    "@electric-sql/pglite": "0.5.9",
     "web-push": "3.6.7"
   }
 }

@@ -1,8 +1,9 @@
-// The configurator's browser total (platform/estimate.js) must equal the server's (_estimate in SQL).
+// The configurator's browser total (platform/estimate.js) must equal the server's (estimate() in the api function).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb, rpc } from '../db.js';
 import { estimate, deltaFor } from '../../platform/estimate.js';
+import { serverEstimate } from '../../platform/forgebase/api/rpc/admin.js';
 
 let db, sheet;
 before(async () => { db = await openDb({ demo: false }); sheet = await rpc(db, 'pub_price_sheet', {}); });
@@ -32,8 +33,7 @@ function* answerSets(n) {
 
 test('browser estimate == server estimate on 300 random configurations', async () => {
   for (const a of answerSets(300)) {
-    const server = await db.query(`select public._estimate($1::jsonb) as e`, [JSON.stringify(a)]);
-    const s = server.rows[0].e;
+    const s = serverEstimate({ db: db.sqlite, now: Date.now(), nowIso: new Date().toISOString() }, a);
     const c = estimate(sheet, a);
     assert.equal(c.setup_halalas, s.setup_halalas, JSON.stringify(a));
     assert.equal(c.has_quote, s.has_quote);

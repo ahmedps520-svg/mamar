@@ -1,5 +1,5 @@
-// SQL behaviour tests — the same migrations Supabase runs, in PGlite (memory).
-// node --test test/sql.test.mjs
+// API behaviour tests — the same code ForgeBase runs (platform/forgebase/api), on an in-memory SQLite.
+// node --test test/api.test.mjs
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb, rpc, ensureUser } from '../db.js';
@@ -81,13 +81,14 @@ describe('capacity mode', () => {
   test('peak usage, not the sum of overlapping bookings', async () => {
     // A test business: one resource with capacity 2, a 60-minute service on a 30-minute grid.
     await db.exec(`
-      insert into public.businesses (id, slug, status, kind, name_en, entitlements)
+      insert into businesses (id, slug, status, kind, name_en, entitlements)
         values ('c0000000-0000-4000-8000-000000000001', 'cap-test', 'active', 'carwash', 'Cap test', '{}');
-      insert into public.sections (id, business_id, name_en) values ('c1000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000001', 'Main');
-      insert into public.hours (business_id, section_id, weekday, open_min, close_min)
-        select 'c0000000-0000-4000-8000-000000000001', 'c1000000-0000-4000-8000-000000000001', d, 480, 1320 from generate_series(0,6) d;
-      insert into public.resources (id, business_id, label_en, capacity) values ('c2000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000001', 'Bays', 2);
-      insert into public.services (id, business_id, name_en, duration_min, step_min, mode, resource_id, price_halalas)
+      insert into sections (id, business_id, name_en) values ('c1000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000001', 'Main');
+      insert into hours (business_id, section_id, weekday, open_min, close_min)
+        with recursive d(n) as (select 0 union all select n + 1 from d where n < 6)
+        select 'c0000000-0000-4000-8000-000000000001', 'c1000000-0000-4000-8000-000000000001', n, 480, 1320 from d;
+      insert into resources (id, business_id, label_en, capacity) values ('c2000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000001', 'Bays', 2);
+      insert into services (id, business_id, name_en, duration_min, step_min, mode, resource_id, price_halalas)
         values ('c3000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000001', 'Wash', 60, 30, 'capacity', 'c2000000-0000-4000-8000-000000000001', 5000);`);
     const svc = 'c3000000-0000-4000-8000-000000000001';
     const day = nextDow(1, 4);
@@ -143,6 +144,7 @@ describe('hours', () => {
     assert.ok(!hasSlot(sl.slots, at(day, '15:00')));
     assert.ok(hasSlot(sl.slots, at(day, '20:00')));
     assert.ok(hasSlot(sl.slots, at(addDays(day, 1), '01:00')));
+    await db.exec("delete from special_hours where label_en = 'Ramadan'");   // later tests may land on the same day
   });
 
   test('notice and horizon', async () => {
@@ -168,7 +170,7 @@ describe('prayer pauses', () => {
     const mon = nextDow(1, 8);
     const fri = nextDow(5, 8);
     for (const d of [mon, fri]) {
-      await db.query(`insert into public.prayer_times values ('jeddah', $1, '05:00', '12:00', '15:20', '17:50', '19:20')
+      await db.query(`insert into prayer_times values ('jeddah', ?, '05:00', '12:00', '15:20', '17:50', '19:20')
                       on conflict (city, day) do update set dhuhr = '12:00', asr = '15:20', maghrib = '17:50', isha = '19:20'`, [d]);
     }
     let sl = await anon('pub_slots', { service_id: '5d000000-0000-4000-8000-000000000003', day: mon });   // 30-min beard
@@ -187,6 +189,7 @@ describe('prayer pauses', () => {
     const r = await asOwner('own_booking_create', { business_id: WARD, service_id: '5d000000-0000-4000-8000-000000000003',
       start: at(mon, '12:00'), name: 'Walk-in' });
     assert.equal(r.status, 'confirmed');
+    await db.exec('delete from prayer_times');   // later tests may land on the same days
   });
 });
 
@@ -210,7 +213,7 @@ describe('payments', () => {
     assert.equal(ok2.already, true);
     // hold runs out → slot frees → late payment still confirms while free
     const r3 = await book(S.fullWash, at(day, '18:00'));
-    await db.query(`update public.bookings set hold_until = now() - interval '1 minute' where id = $1`, [r3.booking_id]);
+    await db.query(`update bookings set hold_until = strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 minute') where id = ?`, [r3.booking_id]);
     const late = await asSvc('svc_confirm_payment', { booking_id: r3.booking_id, moyasar_id: 'pay_late123', status: 'paid', amount_halalas: r3.due_now_halalas });
     assert.equal(late.status, 'confirmed');
   });
@@ -228,10 +231,10 @@ describe('offers and prices', () => {
     assert.equal(a.discount_halalas, 2200);
     const b = await book(S.cutBeard, at(mon, '11:30'));
     assert.equal(b.discount_halalas, 0);
-    await db.exec(`update public.offers set active = false where business_id = '${WARD}'`);
+    await db.exec(`update offers set active = 0 where business_id = '${WARD}'`);
     const view = await anon('pub_booking', { token: a.token });
     assert.equal(view.booking.total_halalas, 8800);
-    await db.exec(`update public.offers set active = true where business_id = '${WARD}'`);
+    await db.exec(`update offers set active = 1 where business_id = '${WARD}'`);
   });
 
   test('owner price change is live for the next customer', async () => {
@@ -254,8 +257,9 @@ describe('self-serve manage link', () => {
     assert.equal(c.booking.status, 'cancelled');
     // inside the 3-hour cutoff: create one 2 hours out by moving it with SQL
     const r2 = await book(S.haircut, at(day, '15:00'));
-    await db.query(`update public.bookings set starts_at = now() + interval '2 hours', ends_at = now() + interval '165 minutes',
-                    busy = tstzrange(now() + interval '2 hours', now() + interval '175 minutes', '[)') where ref = $1`, [r2.ref]);
+    const ts = (m) => new Date(Date.now() + m * 60e3).toISOString();
+    await db.query(`update bookings set starts_at = ?, ends_at = ?, busy_from = ?, busy_to = ? where ref = ?`,
+      [ts(120), ts(165), ts(120), ts(175), r2.ref]);
     await rejects(anon('pub_cancel', { token: r2.token }), 'TOO_LATE');
     await rejects(anon('pub_cancel', { token: 'nope' }), 'NOT_FOUND');
   });
@@ -267,10 +271,10 @@ describe('abuse limits', () => {
     const p = '0551112233';
     for (const t of ['10:00', '11:00', '12:30']) await anon('pub_book', { service_id: S.haircut, start: at(day, t), name: 'Spam Test', phone: p });
     await rejects(anon('pub_book', { service_id: S.haircut, start: at(day, '14:00'), name: 'Spam Test', phone: p }), 'RATE_LIMITED');
-    const before = (await db.query(`select count(*)::int n from public.bookings`)).rows[0].n;
+    const before = (await db.query(`select count(*) as n from bookings`)).rows[0].n;
     const fake = await anon('pub_book', { service_id: S.haircut, start: at(day, '15:00'), name: 'Bot', phone: '0550000000', website: 'x' });
     assert.ok(fake.ref);
-    assert.equal((await db.query(`select count(*)::int n from public.bookings`)).rows[0].n, before);
+    assert.equal((await db.query(`select count(*) as n from bookings`)).rows[0].n, before);
     await rejects(book(S.haircut, at(day, '16:00'), { phone: '12345' }), 'BAD_PHONE');
   });
 });
@@ -289,37 +293,23 @@ describe('isolation and grants', () => {
     assert.deepEqual(me.businesses.map((b) => b.slug), ['ward-barber']);
   });
 
-  test('anon cannot read tables directly', async () => {
-    await assert.rejects(db.transaction(async (tx) => {
-      await tx.exec('set local role anon');
-      await tx.query('select * from public.bookings');
-    }), /permission denied/);
-    const r = await db.transaction(async (tx) => {
-      await tx.exec('set local role anon');
-      return tx.query('select count(*)::int n from public.live_pings');
-    });
-    assert.ok(r.rows[0].n >= 0);
+  test('only prefixed functions are reachable, each by the right callers', async () => {
+    const names = db.api.names;
+    assert.ok(names.length > 60);
+    assert.ok(names.every((n) => /^(pub|own|adm|svc)_/.test(n)));
+    await rejects(anon('_slots', {}), 'NOT_FOUND');
+    for (const n of names.filter((x) => !x.startsWith('pub_'))) {
+      await assert.rejects(anon(n, {}), (e) => { assert.equal(e.code, 'NOT_ALLOWED', n); assert.equal(e.status, 403, n); return true; });
+    }
+    for (const n of names.filter((x) => x.startsWith('svc_'))) {
+      await assert.rejects(asOwner(n, {}), (e) => { assert.equal(e.code, 'NOT_ALLOWED', n); assert.equal(e.status, 403, n); return true; });
+    }
   });
 
-  test('grants follow the name prefix', async () => {
-    const r = await db.query(`
-      select p.proname as name,
-        has_function_privilege('anon', p.oid, 'execute') as anon,
-        has_function_privilege('authenticated', p.oid, 'execute') as auth,
-        has_function_privilege('service_role', p.oid, 'execute') as svc
-      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-      where n.nspname = 'public' and p.prokind = 'f'`);
-    const bad = [];
-    for (const f of r.rows) {
-      const want = f.name.startsWith('pub_') ? [true, true, true]
-        : (f.name.startsWith('own_') || f.name.startsWith('adm_')) ? [false, true, true]
-        : f.name.startsWith('svc_') ? [false, false, true]
-        : f.name === '_is_admin' ? [false, true, false]
-        : [false, false, false];
-      if (f.anon !== want[0] || f.auth !== want[1] || f.svc !== want[2]) bad.push(`${f.name} ${f.anon}/${f.auth}/${f.svc}`);
+  test('admin functions refuse owners', async () => {
+    for (const n of db.api.names.filter((x) => x.startsWith('adm_'))) {
+      await assert.rejects(asOwner(n, {}), (e) => { assert.equal(e.code, 'NOT_ALLOWED', n); return true; });
     }
-    assert.deepEqual(bad, []);
-    assert.ok(r.rows.length > 60);
   });
 });
 
@@ -332,9 +322,9 @@ describe('entitlements', () => {
   });
 
   test('service limit from the package', async () => {
-    await db.exec(`update public.businesses set entitlements = entitlements || '{"max_services": 6}' where id = '${WARD}'`);
+    await db.exec(`update businesses set entitlements = json_patch(entitlements, '{"max_services": 6}') where id = '${WARD}'`);
     await rejects(asOwner('own_service_upsert', { business_id: WARD, service: { name_en: 'Extra' } }), 'LIMIT_SERVICES');
-    await db.exec(`update public.businesses set entitlements = entitlements || '{"max_services": 15}' where id = '${WARD}'`);
+    await db.exec(`update businesses set entitlements = json_patch(entitlements, '{"max_services": 15}') where id = '${WARD}'`);
   });
 });
 
@@ -414,11 +404,11 @@ describe('selling Mamar', () => {
 
 describe('payment safety', () => {
   test('a real business with no Moyasar keys never asks customers to pay', async () => {
-    await db.exec(`update public.businesses set is_demo = false where id = '${LAMAA}'`);
+    await db.exec(`update businesses set is_demo = 0 where id = '${LAMAA}'`);
     const r = await book(S.fullWash, at(nextDow(3, 6), '17:00'));
     assert.equal(r.status, 'confirmed');
     assert.equal(r.due_now_halalas, 0);
-    await db.exec(`update public.businesses set is_demo = true where id = '${LAMAA}'`);
+    await db.exec(`update businesses set is_demo = 1 where id = '${LAMAA}'`);
   });
 
   test('closed days are marked; rescheduling sees its own slot as free', async () => {
@@ -454,9 +444,9 @@ describe('owner tools', () => {
     const svc = ov.services.find((s) => s.active);
     await asOwner('own_service_upsert', { business_id: WARD, service: { ...svc, active: false } });
     const n = (await asOwner('own_overview', { business_id: WARD })).services.filter((s) => s.active).length;
-    await db.exec(`update public.businesses set entitlements = entitlements || '{"max_services": ${n}}' where id = '${WARD}'`);
+    await db.exec(`update businesses set entitlements = json_patch(entitlements, '{"max_services": ${n}}') where id = '${WARD}'`);
     await rejects(asOwner('own_service_upsert', { business_id: WARD, service: { ...svc, active: true } }), 'LIMIT_SERVICES');
-    await db.exec(`update public.businesses set entitlements = entitlements || '{"max_services": 15}' where id = '${WARD}'`);
+    await db.exec(`update businesses set entitlements = json_patch(entitlements, '{"max_services": 15}') where id = '${WARD}'`);
     await asOwner('own_service_upsert', { business_id: WARD, service: { ...svc, active: true } });
   });
 
@@ -475,12 +465,12 @@ describe('email-link sign-in', () => {
     assert.equal(r.invited, true);
     const inv = await asAdmin('adm_invites', { business_id: SURA });
     assert.deepEqual(inv.items.map((x) => x.email), ['new.owner@example.com']);
-    const uid = await ensureUser(db, 'new.owner@example.com', 'x');          // = Supabase creating the user on first link sign-in
+    const uid = await ensureUser(db, 'new.owner@example.com', 'x');          // = ForgeBase creating the user on first link sign-in
     const me = await rpc(db, 'own_me', {}, { role: 'authenticated', sub: uid });
     assert.deepEqual(me.businesses.map((b) => b.slug), ['sura-karting']);
     assert.equal((await asAdmin('adm_invites', { business_id: SURA })).items.length, 0);
 
-    await db.query(`insert into public.admin_emails (email) values ('boss@example.com')`);
+    await db.query(`insert into admin_emails (email) values ('boss@example.com')`);
     const boss = await ensureUser(db, 'boss@example.com', 'x');
     assert.equal((await rpc(db, 'own_me', {}, { role: 'authenticated', sub: boss })).is_admin, true);
     const stranger = await ensureUser(db, 'stranger@example.com', 'x');

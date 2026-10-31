@@ -1,5 +1,5 @@
 // Mamar admin service worker: Web Push, notification taps, and a small offline shell.
-// API calls (/api/*, Supabase, GitHub) are never cached: data is always live.
+// API calls (/api/*, ForgeBase, GitHub) are never cached: data is always live.
 const VERSION = 'mamar-admin-v1';
 const SHELL = [
   '/admin/', '/admin/index.html', '/admin/admin.css', '/admin/app.js', '/admin/ui.js', '/admin/device.js', '/admin/i18n.js',
@@ -33,7 +33,7 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;                 // fonts, Supabase, GitHub: not ours
+  if (url.origin !== self.location.origin) return;                 // fonts, ForgeBase, GitHub: not ours
   if (url.pathname.startsWith('/api/')) return;                     // never cache data
   const shell = url.pathname.startsWith('/admin/') || url.pathname.startsWith('/platform/');
   if (!shell) return;

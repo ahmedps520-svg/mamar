@@ -1,6 +1,6 @@
 // Mamar Booking — one client for both backends. Every surface talks to the server only through
-// rpc(name, args); the same Postgres functions answer locally (dev server) and on Supabase.
-import { backend, cloudReady, PLATFORM_ORIGIN, SUPABASE_URL, SUPABASE_ANON_KEY, GITHUB_REPO } from './config.js';
+// rpc(name, args); the same API code (platform/forgebase/api) answers locally (dev server) and on ForgeBase.
+import { backend, cloudReady, PLATFORM_ORIGIN, FORGEBASE_URL, FORGEBASE_ANON_KEY, API, GITHUB_REPO } from './config.js';
 
 export class ApiError extends Error {
   constructor(code, detail = null, status = 0) {
@@ -11,7 +11,7 @@ export class ApiError extends Error {
   }
 }
 
-const SESSION_KEY = 'mamar-session';
+const SESSION_KEY = 'mamar-session-fb';      // new name on the move to ForgeBase: old Supabase sessions are ignored
 const store = {
   get() { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch { return null; } },
   set(v) { try { v ? localStorage.setItem(SESSION_KEY, JSON.stringify(v)) : localStorage.removeItem(SESSION_KEY); } catch { /* private mode */ } },
@@ -37,12 +37,10 @@ export async function rpc(name, args = {}, { retried = false } = {}) {
     } else {
       if (!cloudReady()) throw new ApiError('NOT_CONFIGURED');
       if (s?.refresh_token && s.expires_at && s.expires_at - 60 < Date.now() / 1000 && !retried) await refresh();
-      const tok = store.get()?.access_token;
-      res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+      res = await fetch(`${API}/rpc/${name}`, {
         method: 'POST',
-        // A publishable key is not a JWT: send it as apikey only, and Authorization only for a signed-in user.
-        headers: { 'content-type': 'application/json', apikey: SUPABASE_ANON_KEY, ...(tok ? { authorization: `Bearer ${tok}` } : {}) },
-        body: JSON.stringify({ p: args ?? {} }),
+        headers: { 'content-type': 'application/json', ...cloudHeaders() },
+        body: JSON.stringify(args ?? {}),
       });
     }
   } catch (e) {
@@ -54,22 +52,23 @@ export async function rpc(name, args = {}, { retried = false } = {}) {
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
   if (res.ok) return data;
 
-  // Expired session on Supabase → refresh once and retry.
-  if (backend() === 'cloud' && res.status === 401 && !retried && store.get()?.refresh_token) {
-    if (await refresh()) return rpc(name, args, { retried: true });
+  // Expired session on ForgeBase → refresh once and retry.
+  if (backend() === 'cloud' && res.status === 401 && !retried && store.get()?.access_token) {
+    // a dead session must not break public pages: refresh it, or carry on signed out
+    if (await refresh() || name.startsWith('pub_')) return rpc(name, args, { retried: true });
   }
   throw toError(res.status, data);
 }
 
+/** apikey for ForgeBase, plus the signed-in user's own token when there is one. */
+function cloudHeaders() {
+  const tok = store.get()?.access_token;
+  return { apikey: FORGEBASE_ANON_KEY, authorization: `Bearer ${tok || FORGEBASE_ANON_KEY}` };
+}
+
 function toError(status, data) {
   if (data && typeof data === 'object') {
-    if (data.code === 'P0001') {                     // our _err(): message is the stable code
-      let detail = data.details || null;
-      try { detail = detail ? JSON.parse(detail) : null; } catch { /* plain text */ }
-      return new ApiError(data.message, detail, status);
-    }
-    if (data.code === '42501' || status === 401 || status === 403) return new ApiError('NOT_ALLOWED', null, status);
-    if (data.code === 'PGRST202' || data.code === '42883') return new ApiError('NOT_FOUND', null, status);
+    if (status === 401 || status === 403) return new ApiError('NOT_ALLOWED', null, status);
     if (typeof data.code === 'string' && /^[A-Z_]+$/.test(data.code)) return new ApiError(data.code, data.detail ?? null, status);
   }
   return new ApiError(status >= 500 ? 'SERVER_ERROR' : 'BAD_INPUT', data, status);
@@ -98,8 +97,8 @@ export async function signIn(identifier, password) {
     s = { access_token: d.access_token, expires_at: d.expires_at, user: d.user };
   } else {
     if (!cloudReady()) throw new ApiError('NOT_CONFIGURED');
-    const r = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-      method: 'POST', headers: { 'content-type': 'application/json', apikey: SUPABASE_ANON_KEY },
+    const r = await fetch(`${FORGEBASE_URL}/auth/v1/token?grant_type=password`, {
+      method: 'POST', headers: { 'content-type': 'application/json', apikey: FORGEBASE_ANON_KEY },
       body: JSON.stringify({ email: toEmail(identifier), password }),
     });
     const d = await r.json().catch(() => ({}));
@@ -114,10 +113,10 @@ export async function signIn(identifier, password) {
 
 async function refresh() {
   const s = store.get();
-  if (!s?.refresh_token) return false;
+  if (!s?.refresh_token) { if (s) { store.set(null); emit(); } return false; }
   try {
-    const r = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
-      method: 'POST', headers: { 'content-type': 'application/json', apikey: SUPABASE_ANON_KEY },
+    const r = await fetch(`${FORGEBASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+      method: 'POST', headers: { 'content-type': 'application/json', apikey: FORGEBASE_ANON_KEY },
       body: JSON.stringify({ refresh_token: s.refresh_token }),
     });
     if (!r.ok) { store.set(null); emit(); return false; }
@@ -137,8 +136,8 @@ export async function sendMagicLink(email, returnPath) {
   if (backend() === 'local') throw new ApiError('LOCAL_PASSWORD');
   if (!cloudReady()) throw new ApiError('NOT_CONFIGURED');
   const back = new URL(returnPath || location.pathname, location.origin).href;
-  const r = await fetch(`${SUPABASE_URL}/auth/v1/otp?redirect_to=${encodeURIComponent(back)}`, {
-    method: 'POST', headers: { 'content-type': 'application/json', apikey: SUPABASE_ANON_KEY },
+  const r = await fetch(`${FORGEBASE_URL}/auth/v1/otp?redirect_to=${encodeURIComponent(back)}`, {
+    method: 'POST', headers: { 'content-type': 'application/json', apikey: FORGEBASE_ANON_KEY },
     body: JSON.stringify({ email: addr, create_user: true }),
   });
   if (r.status === 429) throw new ApiError('RATE_LIMITED', null, 429);
@@ -172,7 +171,7 @@ export let authRedirectError = null;
 export function signOut() {
   const s = store.get();
   if (backend() === 'cloud' && s?.access_token && cloudReady()) {
-    fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, authorization: `Bearer ${s.access_token}` } }).catch(() => {});
+    fetch(`${FORGEBASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: FORGEBASE_ANON_KEY, authorization: `Bearer ${s.access_token}` } }).catch(() => {});
   }
   store.set(null);
   emit();
@@ -190,9 +189,8 @@ export function onAuthChange(cb) { listeners.add(cb); return () => listeners.del
 // ───────────── admin helpers ─────────────
 
 /**
- * Create a login for an owner. Locally the dev server does it. On Supabase this must happen in
- * Dashboard → Authentication → Add user (needs the service key, which never reaches a browser);
- * the admin then calls rpc('adm_attach_owner', {business_id, email}).
+ * Create a login for an owner. Locally the dev server does it. On ForgeBase owners are invited by email
+ * instead: rpc('adm_attach_owner', {business_id, email}), and their first email link signs them in.
  */
 export async function adminCreateUser(email, password) {
   if (backend() !== 'local') throw new ApiError('USE_DASHBOARD');
@@ -215,15 +213,14 @@ export async function uploadLogo(file, businessId) {
     if (!r.ok) throw new ApiError(d.code || 'SERVER_ERROR', null, r.status);
     return new URL(d.url, PLATFORM_ORIGIN).href;
   }
-  const ext = ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/svg+xml': 'svg' })[file.type];
-  if (!ext) throw new ApiError('BAD_INPUT');
-  const key = `${businessId}/${Date.now()}.${ext}`;
-  const r = await fetch(`${SUPABASE_URL}/storage/v1/object/logos/${key}`, {
-    method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, authorization: `Bearer ${accessToken()}`, 'content-type': file.type, 'x-upsert': 'true' },
-    body: file,
+  if (!['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'].includes(file.type)) throw new ApiError('BAD_INPUT');
+  // The api function checks the caller is an admin, then stores it in ForgeBase's public logos bucket.
+  const r = await fetch(`${API}/upload?business_id=${encodeURIComponent(businessId || '')}`, {
+    method: 'POST', headers: { ...cloudHeaders(), 'content-type': file.type }, body: file,
   });
-  if (!r.ok) throw new ApiError('UPLOAD_FAILED', null, r.status);
-  return `${SUPABASE_URL}/storage/v1/object/public/logos/${key}`;
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new ApiError(d.code || 'UPLOAD_FAILED', null, r.status);
+  return d.url;
 }
 
 const GH_KEY = 'mamar-gh-token';
@@ -271,10 +268,10 @@ export async function demoPay(booking_id, token, outcome = 'paid') {
   return d;
 }
 
-/** Verify a real Moyasar payment through the `moyasar` Edge Function (cloud only). */
+/** Verify a real Moyasar payment through the api function (cloud only). */
 export async function verifyPayment(booking_id, token, moyasar_id) {
-  const r = await fetch(`${SUPABASE_URL}/functions/v1/moyasar`, {
-    method: 'POST', headers: { 'content-type': 'application/json', apikey: SUPABASE_ANON_KEY },
+  const r = await fetch(`${API}/moyasar`, {
+    method: 'POST', headers: { 'content-type': 'application/json', apikey: FORGEBASE_ANON_KEY, authorization: `Bearer ${FORGEBASE_ANON_KEY}` },
     body: JSON.stringify({ booking_id, token, moyasar_id }),
   });
   const d = await r.json().catch(() => ({}));
@@ -284,7 +281,7 @@ export async function verifyPayment(booking_id, token, moyasar_id) {
 
 /**
  * Admin only: send one test email right now to the NOTIFY_EMAIL address.
- * Resolves { ok, to, from, id } or rejects with ApiError('EMAIL_FAILED', resendMessage).
+ * Resolves { ok, to, from, id } or rejects with ApiError('EMAIL_FAILED', the email service's message).
  */
 export async function sendTestEmail() {
   let r;
@@ -293,11 +290,7 @@ export async function sendTestEmail() {
       method: 'POST', headers: { authorization: `Bearer ${accessToken()}` },
     });
   } else {
-    r = await fetch(`${SUPABASE_URL}/functions/v1/notify`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', apikey: SUPABASE_ANON_KEY, authorization: `Bearer ${accessToken()}` },
-      body: JSON.stringify({ action: 'test_email' }),
-    });
+    r = await fetch(`${API}/test-email`, { method: 'POST', headers: cloudHeaders() });
   }
   const d = await r.json().catch(() => ({}));
   if (r.status === 403) throw new ApiError('NOT_ALLOWED', null, 403);
@@ -311,7 +304,7 @@ export async function vapidPublicKey() {
     const r = await fetch(`${PLATFORM_ORIGIN}/api/config`);
     return (await r.json()).vapid_public;
   }
-  const r = await fetch(`${SUPABASE_URL}/functions/v1/notify?vapid=1`, { headers: { apikey: SUPABASE_ANON_KEY } });
+  const r = await fetch(`${API}/vapid`, { headers: { apikey: FORGEBASE_ANON_KEY, authorization: `Bearer ${FORGEBASE_ANON_KEY}` } });
   if (!r.ok) throw new ApiError('NOT_CONFIGURED', null, r.status);
   return (await r.json()).vapid_public;
 }

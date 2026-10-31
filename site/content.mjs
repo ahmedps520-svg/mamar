@@ -211,7 +211,7 @@ export const FILTERS = [
   { id: 'other', ar: 'أخرى', en: 'Other' },
 ];
 
-export const STACK = ['Claude by Anthropic', 'Supabase', 'WhatsApp Business Platform', 'Stripe', 'Moyasar', 'Next.js', 'React', 'GitHub', 'Resend', 'OpenStreetMap', 'Web Push'];
+export const STACK = ['Claude by Anthropic', 'ForgeBase', 'WhatsApp Business Platform', 'Stripe', 'Moyasar', 'Next.js', 'React', 'GitHub', 'Resend', 'OpenStreetMap', 'Web Push'];
 
 /* ───────────── FAQ (homepage shows the first seven; service pages pick by key) ───────────── */
 export const FAQ = {

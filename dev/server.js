@@ -1,7 +1,7 @@
 // Mamar Booking — local server. Runs the whole platform on this computer with no accounts:
 //   • serves mamar/ exactly like GitHub Pages does (including 404.html for /b/<name>)
-//   • /api/rpc/<fn>  the same Postgres functions Supabase runs, in PGlite
-//   • /api/auth/*    a tiny stand-in for Supabase Auth
+//   • /api/rpc/<fn>  the same API code ForgeBase runs (platform/forgebase/api), over a local SQLite file
+//   • /api/auth/*    a tiny stand-in for ForgeBase Auth
 //   • /api/live      server-sent events (the local version of Realtime)
 //   • real Web Push + an email outbox when someone finishes the setup flow
 //
@@ -20,7 +20,7 @@ const PORT = +(process.env.PORT || 5600);
 const HOST = process.env.HOST || '127.0.0.1';
 // Outside OneDrive on purpose: file sync locks break the database files.
 const DATA = process.env.MAMAR_DATA
-  || path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), '.local', 'share'), 'mamar-pglite');
+  || path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), '.local', 'share'), 'mamar-local');
 const SEED_USERS = path.join(path.dirname(fileURLToPath(import.meta.url)), 'seed-users.json');
 
 fs.mkdirSync(path.join(DATA, 'files'), { recursive: true });
@@ -39,21 +39,21 @@ const VAPID = keyFile('vapid.json', () => webpush.generateVAPIDKeys());
 webpush.setVapidDetails('mailto:contact@mamar.site', VAPID.publicKey, VAPID.privateKey);
 
 // ───────────── database ─────────────
-const db = await openDb({ dataDir: path.join(DATA, 'db'), log });
+const db = await openDb({ file: path.join(DATA, 'mamar.db'), log });
 
 const seedUsers = JSON.parse(fs.readFileSync(SEED_USERS, 'utf8'));
 for (const u of seedUsers.users) await ensureUser(db, u.email, u.password, u);
 
 {
-  const r = await db.query(`select coalesce(max(day) - (now() at time zone 'Asia/Riyadh')::date, -1) as left from public.prayer_times where city = 'jeddah'`);
-  if (r.rows[0].left < 90) {
+  const r = await db.query(`SELECT max(day) AS d FROM prayer_times WHERE city = 'jeddah'`);
+  const horizon = new Date(Date.now() + 90 * 864e5).toISOString().slice(0, 10);
+  if (!r.rows[0]?.d || r.rows[0].d < horizon) {
     const from = new Date(Date.now() + 3 * 3600e3 - 7 * 864e5).toISOString().slice(0, 10);
-    const n = await seedPrayerTimes(db, { fromISO: from, days: 400 });
-    log(n ? `prayer times: ${n} days from ${from}` : 'prayer times: platform/prayer.js not ready yet (pauses off until it is)');
+    log(`prayer times: ${await seedPrayerTimes(db, { fromISO: from, days: 400 })} days from ${from}`);
   }
 }
 
-// ───────────── tokens (HMAC-signed, the local stand-in for Supabase JWTs) ─────────────
+// ───────────── tokens (HMAC-signed, the local stand-in for ForgeBase JWTs) ─────────────
 const b64u = (b) => Buffer.from(b).toString('base64url');
 function signToken(payload) {
   const body = b64u(JSON.stringify(payload));
@@ -75,14 +75,23 @@ const ctxOf = (req) => {
 };
 
 // ───────────── live (SSE) ─────────────
+// SQLite has no LISTEN/NOTIFY: after every call, compare the live_pings counters and ring the changed ones.
 const clients = new Set();
-await db.listen('mamar_live', (payload) => {
-  for (const res of clients) res.write(`event: ping\ndata: ${payload}\n\n`);
-});
+const seen = new Map(db.sqlite.prepare('SELECT * FROM live_pings').all().map((r) => [r.business_id, r]));
+function ringChanges() {
+  for (const r of db.sqlite.prepare('SELECT * FROM live_pings').all()) {
+    const o = seen.get(r.business_id) || { catalog_v: 0, slots_v: 0, admin_v: 0 };
+    const kinds = [r.catalog_v !== o.catalog_v && 'catalog', r.slots_v !== o.slots_v && 'slots', r.admin_v !== o.admin_v && 'admin'].filter(Boolean);
+    seen.set(r.business_id, r);
+    for (const k of kinds) for (const res of clients) res.write(`event: ping\ndata: ${JSON.stringify({ b: r.business_id, k })}\n\n`);
+  }
+}
 setInterval(() => { for (const res of clients) res.write(': keep-alive\n\n'); }, 25000).unref();
 
 // ───────────── notifications: push + email outbox ─────────────
-await db.listen('mamar_notify', (id) => { notify(id).catch((e) => log('notify failed', e.message)); });
+db.onAfter = async (after) => {
+  for (const a of after) if (a.type === 'notify') await notify(a.id).catch((e) => log('notify failed', e.message));
+};
 
 async function notify(id) {
   const n = await rpc(db, 'svc_notification', { id }, { role: 'service_role' });
@@ -163,7 +172,9 @@ async function api(req, res, url) {
   if (p.startsWith('/api/rpc/') && req.method === 'POST') {
     const name = p.slice(9);
     if (name.startsWith('svc_')) throw new ApiError('NOT_ALLOWED', null, 403);
-    return send(res, 200, await rpc(db, name, await json(req), ctxOf(req)));
+    const out = await rpc(db, name, await json(req), ctxOf(req));
+    ringChanges();
+    return send(res, 200, out);
   }
 
   if (p === '/api/auth/login' && req.method === 'POST') {
@@ -180,7 +191,7 @@ async function api(req, res, url) {
     return send(res, 200, { user: { id: c.sub, email: c.email }, is_admin: await isAdmin(db, c.sub) });
   }
 
-  // Local stand-in for "Supabase Dashboard → Authentication → Add user".
+  // Local stand-in for "ForgeBase Studio → Authentication → Create user".
   if (p === '/api/admin/users' && req.method === 'POST') {
     await needAdmin(req);
     const { email, password } = await json(req);

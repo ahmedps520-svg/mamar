@@ -2,9 +2,9 @@
 // catalogue (prices, offers, services) or slots (bookings, blocks) change; listeners re-fetch.
 //   const stop = live(businessId, ({catalog, slots, admin}) => refresh())
 //   live('admin', …) listens to Ahmed's channel (new setup requests, notifications).
-// Local: one shared EventSource to the dev server. Cloud: Supabase Realtime on live_pings,
+// Local: one shared EventSource to the dev server. Cloud: ForgeBase Realtime on live_pings,
 // with a 30 s polling fallback and a refresh whenever the tab becomes visible again.
-import { backend, cloudReady, PLATFORM_ORIGIN, SUPABASE_URL, SUPABASE_ANON_KEY, VENDOR } from './config.js';
+import { backend, cloudReady, PLATFORM_ORIGIN, FORGEBASE_URL, FORGEBASE_ANON_KEY, VENDOR } from './config.js';
 import { rpc } from './api.js';
 
 export const ADMIN_CHANNEL = '00000000-0000-0000-0000-000000000000';
@@ -37,7 +37,7 @@ async function ensureCloud(id) {
   if (!cloudReady()) return;
   if (!sb) {
     const { createClient } = await import(VENDOR.supabase);
-    sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+    sb = createClient(FORGEBASE_URL, FORGEBASE_ANON_KEY, { auth: { persistSession: false } });
   }
   const last = { catalog: null, slots: null, admin: null };
   const ch = sb.channel(`live-${id}`)
