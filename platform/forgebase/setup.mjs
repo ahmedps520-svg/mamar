@@ -27,7 +27,7 @@ const ROOT = path.resolve(HERE, '..', '..');                         // mamar/
 const STUDIO = process.env.FORGEBASE_STUDIO_URL || 'http://localhost:7700';
 const NAME = 'Mamar';
 const TOKEN_FILE = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'mamar-forgebase', 'token.txt');
-const PUBLIC_URL = process.env.MAMAR_PUBLIC_URL || 'https://salmanalghamdi.tailaacd46.ts.net';
+const PUBLIC_URL = process.env.MAMAR_PUBLIC_URL || 'https://api.forgebase.art';
 const ADMIN_EMAILS = ['ahmedps520@gmail.com', 'contact@mamar.site'];
 const argv = process.argv.slice(2);
 const importFile = argv.includes('--import') ? argv[argv.indexOf('--import') + 1] : null;
@@ -73,12 +73,11 @@ if (!project) {
 const REF = project.ref;
 if (project.status && project.status !== 'running') { await admin('POST', `/projects/${REF}/start`); ok('project started'); }
 
-/* ---------- public address (the tunnel) ---------- */
+/* ---------- public address (the Cloudflare tunnel) ---------- */
+// The system-wide public URL is shared with the PC's other projects, so setup leaves it alone; Mamar's own
+// address reaches the function as the PUBLIC_URL variable below and the site through platform/config.js.
 const sys = await admin('GET', '/system');
-if (PUBLIC_URL && sys?.gateway?.public_url !== PUBLIC_URL) {
-  await admin('PATCH', '/system/network', { public_url: PUBLIC_URL });
-  ok('gateway public URL', PUBLIC_URL);
-} else ok('gateway public URL', sys?.gateway?.public_url || '(none)');
+ok('public address', PUBLIC_URL);
 const DATA_DIR = process.env.FORGEBASE_DATA_DIR || sys?.paths?.data_dir || sys?.data_dir || 'E:\\local database\\data';
 const DB_FILE = path.join(DATA_DIR, 'projects', REF, 'databases', 'main.db');
 const FN_DIR = path.join(DATA_DIR, 'projects', REF, 'functions');
@@ -133,7 +132,8 @@ if (!has('EMAIL_API_KEY')) {
   ok('env', 'EMAIL_API_KEY created');
 }
 for (const k of ['NOTIFY_EMAIL', 'FROM_EMAIL', 'ANTHROPIC_API_KEY']) if (!has(k)) console.log(`  todo ${k} is not set yet (Studio → Developer → Environment)`);
-ok('env', `MAMAR_DB, INTERNAL_URL`);
+await admin('PUT', `/projects/${REF}/env/PUBLIC_URL`, { value: `${PUBLIC_URL}/p/${REF}`, is_secret: false, description: "The project's internet address (Cloudflare tunnel); used for logo links" });
+ok('env', `MAMAR_DB, INTERNAL_URL, PUBLIC_URL`);
 
 /* ---------- the function's packages ---------- */
 fs.mkdirSync(FN_DIR, { recursive: true });

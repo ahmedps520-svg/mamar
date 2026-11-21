@@ -12,7 +12,7 @@ There is no Supabase any more.
 mamar.site, client sites (embed.js), the match page
         │  HTTPS
         ▼
-Tailscale Funnel  https://salmanalghamdi.tailaacd46.ts.net   (only the API; the Studio stays private)
+Cloudflare tunnel  https://api.forgebase.art   (only the API; the Studio stays private)
         │
         ▼
 ForgeBase gateway :7701  ─►  project "Mamar"
@@ -43,10 +43,12 @@ ForgeBase gateway :7701  ─►  project "Mamar"
 
 ## Needs to stay true
 
-- **The PC is the server.** Bookings, the assistant and the dashboards work only while this PC is on, ForgeBase is running and Tailscale is connected.
+- **The PC is the server.** Bookings, the assistant and the dashboards work only while this PC is on and ForgeBase (with its Cloudflare tunnel) is running.
   - Studio → System → Startup: start at Windows login.
   - Don't let the PC sleep.
-- **The public address** is Tailscale Funnel on the spare PC (`salmanalghamdi`, tailnet of newpc9072@…): `tailscale funnel --bg 7701`. If it ever changes, set `MAMAR_PUBLIC_URL` and re-run `setup.mjs`. It rewrites `platform/config.js`; the Sweatpants page has its own copy in `assets/js/main.js`.
+- **The public address** is ForgeBase's Cloudflare tunnel on the spare PC (`salmanalghamdi`): `https://api.forgebase.art/p/<ref>`. Visitors' IPs come from Cloudflare's `CF-Connecting-IP`.
+  - Until 20 Nov 2026 it was Tailscale Funnel (`salmanalghamdi.tailaacd46.ts.net`). When that went away, every Mamar page lost its backend.
+  - If the address changes again, update three places: `MAMAR_PUBLIC_URL` (then re-run `setup.mjs`, which rewrites `platform/config.js` and the function's `PUBLIC_URL`), and the Sweatpants page's own copy in `assets/js/main.js`.
 - **Secrets live only in ForgeBase**, under Studio → Mamar → Developer → Environment:
   - `ANTHROPIC_API_KEY`
   - `EMAIL_API_KEY` (made by setup)

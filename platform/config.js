@@ -3,7 +3,7 @@
 // the key can do is limited by ForgeBase). Secret keys never go in this repo.
 
 // Written by platform/forgebase/setup.mjs — re-run it if the project or its public address changes.
-export const FORGEBASE_URL = 'https://salmanalghamdi.tailaacd46.ts.net/p/rcqpmobndclconwzwbsw';
+export const FORGEBASE_URL = 'https://api.forgebase.art/p/rcqpmobndclconwzwbsw';
 export const FORGEBASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJmb3JnZWJhc2UiLCJyZWYiOiJyY3FwbW9ibmRjbGNvbnd6d2JzdyIsInJvbGUiOiJhbm9uIiwia2lkIjoiM2Y4ZTgxNmQtNDJiZS00MmE0LTg2ZjgtYjM3ODk5ZGNlYzFkIiwiaWF0IjoxNzkzNDUwNjM3fQ.Fsi-B6N0kaeq2AH45g3gL0PMCYtuK4aKaIEa7FuoseI';
 
 /** The `api` edge function: every booking, owner, admin and chat call goes through it. */

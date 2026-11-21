@@ -37,12 +37,22 @@ const fail = (e) => {
   return json({ code, detail: status >= 500 ? null : (e.detail ?? null) }, status);
 };
 
-/** The visitor's address: the hop the tunnel added, before ForgeBase's own 127.0.0.1. */
+const LOOPBACK = /^(127\.|::1$|::ffff:127\.)/;
+
+/** The visitor's address. Public traffic arrives through the Cloudflare tunnel (api.forgebase.art), which
+ *  sets CF-Connecting-IP itself (a visitor can't forge it); then ForgeBase's own idea of the client; last,
+ *  the Tailscale Funnel rule (the hop the tunnel added, before ForgeBase's own 127.0.0.1). */
 function clientIp(req, ctx) {
+  const cf = (req.headers.get('cf-connecting-ip') || '').trim();
+  if (cf) return cf;
+  if (ctx.client_ip && !LOOPBACK.test(ctx.client_ip)) return ctx.client_ip;
   const hops = (req.headers.get('x-forwarded-for') || '').split(',').map((s) => s.trim()).filter(Boolean);
   if (hops.length >= 2) return hops[hops.length - 2];
   return hops[0] || ctx.client_ip || null;
 }
+
+/** The project's address on the internet (logo links). PUBLIC_URL wins over ForgeBase's configured one. */
+const publicBase = (ctx) => (ctx.env.PUBLIC_URL || ctx.project.url).replace(/\/$/, '');
 
 /** Who is calling, in the shape backend.call() expects. */
 function authOf(ctx) {
@@ -151,7 +161,7 @@ async function uploadRoute(req, ctx, url) {
     method: 'POST', headers: { apikey: sk, authorization: `Bearer ${sk}`, 'content-type': type, 'x-upsert': 'true' }, body: buf,
   });
   if (!r.ok) throw new ApiError('UPLOAD_FAILED', await r.text().catch(() => null), 502);
-  return json({ url: `${ctx.project.url.replace(/\/$/, '')}/storage/v1/object/public/logos/${key}` });
+  return json({ url: `${publicBase(ctx)}/storage/v1/object/public/logos/${key}` });
 }
 
 async function moyasarRoute(req, ctx) {
