@@ -76,6 +76,36 @@ export const SERVICES = [
     },
   },
   {
+    // Facts behind the system features: the attendance system Mamar runs for a company on ForgeBase (Nov 2026):
+    // ID/iqama + PIN sign-in, check-in/out with location, site and photo, shifts, grace period, days off, worked hours, HR dashboard.
+    slug: 'companies', icon: 'building', visual: 'staff',
+    name: { ar: 'مواقع وأنظمة للشركات', en: 'Company sites & systems' },
+    lede: { ar: 'موقع رسمي يليق بشركتك، وأنظمة داخلية مثل حضور الموظفين ولوحات الموارد البشرية.', en: 'An official site worthy of your company, plus in-house tools like staff attendance and HR dashboards.' },
+    points: {
+      ar: ['موقع رسمي بتراخيصك وخدماتك وفروعك', 'حضور وانصراف الموظفين من جوالاتهم', 'الموقع والصورة مع كل تسجيل', 'لوحة للإدارة والموارد البشرية'],
+      en: ['An official site with your licences, services and branches', 'Staff check in and out from their own phones', 'Location and photo with every check-in', 'A dashboard for management and HR'],
+    },
+    page: {
+      title: { ar: 'مواقع وأنظمة للشركات: موقع رسمي وحضور الموظفين ولوحة الموارد البشرية | ممر', en: 'Company websites & in-house systems — staff attendance, HR dashboards | Mamar' },
+      desc: { ar: 'للشركات والمكاتب الهندسية والمقاولين: موقع رسمي بالعربية والإنجليزية يعرض تراخيصك وخدماتك وفروعك، وأنظمة داخلية مثل تسجيل حضور الموظفين من الجوال بالموقع والصورة، ولوحة للموارد البشرية. من ممر في جدة.', en: 'For companies, engineering offices and contractors: an Arabic and English official site for your licences, services and branches, plus in-house systems like phone check-in for staff with location and photo, and an HR dashboard. By Mamar in Jeddah.' },
+      h1: { ar: 'موقع يليق بشركتك، <em>وأنظمة تدير يومها.</em>', en: 'A site worthy of your company — <em>and tools that run its day.</em>' },
+      intro: { ar: 'للشركات والمكاتب الهندسية والمقاولين: موقع رسمي يعرّف بكم أمام العملاء والجهات، وأنظمة داخلية مبنية لطريقة عملكم — من حضور الموظفين إلى لوحات الإدارة.', en: 'For companies, engineering offices and contractors: an official site that presents you to clients and authorities, and in-house tools built around the way you work — from staff attendance to management dashboards.' },
+      features: [
+        { ar: ['موقع رسمي كامل', 'تراخيصك وأرقام تسجيلك، وخدماتك بالتفصيل، وفروعك بخرائطها وساعات عملها — بالعربية والإنجليزية.'], en: ['A complete official site', 'Your licences and registration numbers, your services in detail, and your branches with maps and opening hours — in Arabic and English.'] },
+        { ar: ['الحضور من الجوال', 'يسجّل الموظف حضوره وانصرافه من جواله برقم هويته أو إقامته ورمز سري، بلا أجهزة بصمة.'], en: ['Check-in from the phone', 'Staff check in and out on their own phones with their ID or iqama number and a PIN — no fingerprint machines.'] },
+        { ar: ['الموقع والصورة', 'كل تسجيل يحفظ موقع الموظف وصورة لحظتها واسم موقع العمل، فتعرف من حضر وأين.'], en: ['Location and photo', 'Every check-in saves the employee’s location, a photo taken at that moment and the work site, so you know who came in and where.'] },
+        { ar: ['الدوام والتأخير', 'دوام لكل موظف، ومهلة سماح، وأيام الإجازة الأسبوعية — والنظام يحسب ساعات العمل والتأخير بنفسه.'], en: ['Shifts and lateness', 'A shift for each employee, a grace period and weekly days off — the system works out hours worked and late arrivals for you.'] },
+        { ar: ['لوحة للإدارة', 'حضور اليوم، وسجل كل موظف، وبياناته ووثائقه — في لوحة واحدة للإدارة والموارد البشرية.'], en: ['A dashboard for management', 'Today’s attendance, each employee’s record, details and documents — in one dashboard for management and HR.'] },
+        { ar: ['مبني لطريقة عملكم', 'لا برنامج جاهز تتأقلمون معه: النظام يُبنى لما تحتاجه شركتكم فعلاً، ويكبر معها.'], en: ['Built around how you work', 'Not off-the-shelf software you bend to fit: the system is built for what your company actually needs, and grows with it.'] },
+      ],
+      steps: {
+        ar: [['نفهم شركتكم', 'ما الذي يعرّف بكم، وما الذي يأخذ وقت فريقكم كل يوم.'], ['نصمّم الشاشات', 'الموقع والنظام بالعربية والإنجليزية قبل كتابة الكود.'], ['نبني ونختبر', 'على جوالات موظفيكم وحواسيب الإدارة.'], ['نطلقه معكم', 'على نطاقكم، ونتابع معكم بعد الإطلاق.']],
+        en: [['Understand your company', 'What presents you best, and what eats your team’s time every day.'], ['Design the screens', 'The site and the system in Arabic and English, before code is written.'], ['Build and test', 'On your staff’s phones and your management’s computers.'], ['Launch together', 'On your domain, with follow-up after launch.']],
+      },
+      faq: ['staffapp', 'langs', 'cstart'],
+    },
+  },
+  {
     slug: 'web-apps', icon: 'layers', visual: 'app',
     name: { ar: 'تطبيقات ويب', en: 'Web apps' },
     lede: { ar: 'منتجات كاملة بتسجيل دخول ولوحات تحكم ودفع — مثل إنفيترا.', en: 'Complete products with logins, dashboards and payments — like INVTRA.' },
@@ -235,6 +265,10 @@ export const FAQ = {
     en: ['Can you build something like INVTRA for my idea?', 'Yes. Send us the idea on WhatsApp, and we’ll tell you honestly what the first version should include.'] },
   pay: { ar: ['هل يدعم الدفع الإلكتروني؟', 'نعم، عبر Stripe أو ميسّر حسب نشاطك، مع إيصال لكل عملية.'],
     en: ['Can it take payments?', 'Yes — with Stripe or Moyasar, depending on your business, with a receipt for every payment.'] },
+  staffapp: { ar: ['هل يحتاج الموظفون إلى تثبيت تطبيق؟', 'لا. يفتح الموظف النظام من رابط على جواله، ويسجّل دخوله برقم هويته أو إقامته ورمز سري، ويمكنه إضافته إلى الشاشة الرئيسية ليفتح كتطبيق.'],
+    en: ['Do staff need to install an app?', 'No. Staff open the system from a link on their phone and sign in with their ID or iqama number and a PIN — and they can add it to their home screen so it opens like an app.'] },
+  cstart: { ar: ['كيف نبدأ؟', 'أرسل رسالة على واتساب: ملف تعريف شركتك أو رابط موقعكم الحالي، وجملة عمّا تحتاجونه. وسنخبرك بصراحة بما يفيدكم أولاً.'],
+    en: ['How do we start?', 'Send a WhatsApp message: your company profile or your current website link, and a sentence about what you need. We’ll tell you honestly what will help you most first.'] },
   videolang: { ar: ['هل الفيديو بالعربية أم بالإنجليزية؟', 'بأيهما تريد: تعليق صوتي وترجمة على الشاشة بالعربية أو بالإنجليزية.'],
     en: ['Arabic or English?', 'Either: voiceover and on-screen captions in Arabic or in English.'] },
 };
@@ -249,13 +283,14 @@ export const QUIZ = [
     { ar: 'مطعم أو مقهى', en: 'Restaurant or café', s: { websites: 2, 'promo-videos': 2 } },
     { ar: 'عيادة أو مركز خدمات', en: 'Clinic or service centre', s: { booking: 2, 'ai-assistant': 2 } },
     { ar: 'متجر أو منتج', en: 'Shop or product', s: { websites: 2, 'web-apps': 2 } },
+    { ar: 'شركة أو مكتب هندسي أو مقاولات', en: 'Company, engineering office or contractor', s: { companies: 4, websites: 1 } },
     { ar: 'شيء آخر', en: 'Something else', s: { websites: 2 } },
   ] },
   { q: { ar: 'ما أكثر ما يعيقك اليوم؟', en: 'What’s holding you back most today?' }, key: 'pain', opts: [
     { ar: 'العملاء لا يجدوننا على الإنترنت', en: 'Customers can’t find us online', s: { websites: 3, 'promo-videos': 1 } },
     { ar: 'الحجز بالاتصال والواتساب يأخذ وقتي', en: 'Phone and WhatsApp bookings eat my time', s: { booking: 4 } },
     { ar: 'نفس الأسئلة تتكرر كل يوم', en: 'The same questions, every day', s: { 'ai-assistant': 4 } },
-    { ar: 'أحتاج نظاماً أو تطبيقاً خاصاً', en: 'I need my own system or app', s: { 'web-apps': 4 } },
+    { ar: 'أحتاج نظاماً أو تطبيقاً خاصاً', en: 'I need my own system or app', s: { 'web-apps': 4, companies: 2 } },
   ] },
   { q: { ar: 'هل لديك موقع اليوم؟', en: 'Do you have a website today?' }, key: 'site', opts: [
     { ar: 'لا', en: 'No', s: { websites: 3 } },

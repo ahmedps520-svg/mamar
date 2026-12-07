@@ -5,7 +5,27 @@ import { I } from './lib.mjs';
 const T = (lang, ar, en) => (lang === 'ar' ? ar : en);
 
 export function visual(kind, lang) {
-  return ({ site, book, app, chat, video, care })[kind](lang);
+  return ({ site, book, staff, app, chat, video, care })[kind](lang);
+}
+
+// Staff roles, never names: an illustrative attendance board (labelled as an example).
+function staff(lang) {
+  const rows = [
+    [T(lang, 'هـ', 'E'), T(lang, 'مهندس موقع', 'Site engineer'), T(lang, 'المشروع · جدة', 'Project site · Jeddah'), '7:52', 'ok', T(lang, 'حاضر', 'In')],
+    [T(lang, 'ش', 'S'), T(lang, 'مشرف تنفيذ', 'Site supervisor'), T(lang, 'المشروع · مكة', 'Project site · Makkah'), '8:21', 'late', T(lang, 'متأخر', 'Late')],
+    [T(lang, 'ح', 'A'), T(lang, 'محاسب', 'Accountant'), T(lang, 'المكتب الرئيسي', 'Head office'), '7:58', 'ok', T(lang, 'حاضر', 'In')],
+    [T(lang, 'ر', 'P'), T(lang, 'مدير مشروع', 'Project manager'), T(lang, 'المشروع · جدة', 'Project site · Jeddah'), '7:45', 'ok', T(lang, 'حاضر', 'In')],
+  ];
+  return `<div class="v v-staff" aria-hidden="true">
+  <div class="v-staff__hd"><b>${T(lang, 'حضور اليوم', 'Today’s attendance')}</b><small>${T(lang, 'مثال', 'Example')}</small><span class="pill"><i class="live"></i>${T(lang, 'مباشر', 'Live')}</span></div>
+  <div class="v-staff__stats">
+    <div><small>${T(lang, 'حاضرون', 'In')}</small><b class="ok">38</b></div>
+    <div><small>${T(lang, 'متأخرون', 'Late')}</small><b class="late">3</b></div>
+    <div><small>${T(lang, 'لم يسجّلوا', 'Not yet')}</small><b>4</b></div>
+  </div>
+  <ul class="v-staff__list">${rows.map(([av, who, where, t, st, label], i) => `<li style="--i:${i}"><span class="av">${av}</span><span class="who"><b>${who}</b><small>${I.pin}${where}</small></span><span class="t" dir="ltr">${t}</span><span class="st st--${st}">${label}</span></li>`).join('')}</ul>
+  <div class="v-staff__toast">${I.check}<span>${T(lang, 'تم تسجيل الحضور · 7:58 ص · بالموقع والصورة', 'Checked in · 7:58 AM · location and photo')}</span></div>
+</div>`;
 }
 
 function site(lang) {

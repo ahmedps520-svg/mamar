@@ -371,6 +371,37 @@ html[lang="en"] .v-site.play .v-site__lang i { animation: knobB 7s var(--e) infi
 .v-video__cap { position: absolute; inset-inline: 6px; bottom: 6px; color: #fff; font-size: 9px; line-height: 1.3; text-shadow: 0 1px 2px rgba(0,0,0,.7); }
 .v-video__cap b { display: block; font-size: 9.5px; }
 
+/* companies: a staff attendance board */
+.v-staff { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.v-staff__hd { display: flex; align-items: center; gap: 8px; }
+.v-staff__hd b { font-size: 12.5px; font-weight: 600; }
+.v-staff__hd small { color: var(--mut); font-size: 10.5px; }
+.v-staff__hd .pill { display: inline-flex; align-items: center; gap: 5px; margin-inline-start: auto; padding: 3px 8px; border-radius: 99px; background: var(--acc-soft); color: var(--acc); font-size: 10.5px; }
+.v-staff__hd .live { width: 6px; height: 6px; }
+.v-staff__stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.v-staff__stats div { padding: 5px 9px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
+.v-staff__stats small { display: block; color: var(--mut); font-size: 10px; }
+.v-staff__stats b { font: 600 16px/1.2 var(--ff-l); }
+.v-staff__stats .ok { color: var(--ok); }
+.v-staff__stats .late { color: var(--acc); }
+.v-staff__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.scard__vis .v-staff__list li:nth-child(n+4) { display: none; } /* the small cards fit three rows; the page hero shows four */
+.v-staff__list li { display: flex; align-items: center; gap: 8px; height: 31px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); }
+.v-staff__list .av { display: grid; place-items: center; width: 21px; height: 21px; border-radius: 7px; background: var(--surface-3); color: var(--ink-2); font: 600 10.5px/1 var(--ff-l); flex: none; }
+.v-staff__list .who { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+.v-staff__list .who b { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v-staff__list .who small { display: inline-flex; align-items: center; gap: 3px; color: var(--mut); font-size: 9.5px; white-space: nowrap; overflow: hidden; }
+.v-staff__list .who small .i { width: 10px; height: 10px; flex: none; }
+.v-staff__list .t { font: 500 11px/1 var(--ff-l); color: var(--ink-2); }
+.v-staff__list .st { padding: 2px 7px; border-radius: 99px; font-size: 9.5px; font-weight: 600; }
+.v-staff__list .st--ok { background: rgba(61,220,151,.14); color: var(--ok); }
+.v-staff__list .st--late { background: var(--acc-soft); color: var(--acc); }
+.v-staff__toast { position: absolute; inset-inline: 12px; bottom: 10px; display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 12px; background: var(--ok); color: #05331D; font-weight: 600; font-size: 11.5px; opacity: 0; transform: translateY(14px); }
+.v-staff__toast .i { width: 16px; height: 16px; stroke-width: 2.6; flex: none; }
+.v-staff.play .v-staff__list li { animation: vrow 7s var(--e) infinite; animation-delay: calc(var(--i) * .3s); }
+.v-staff.play .v-staff__toast { animation: vtoast 7s var(--e) infinite; }
+@keyframes vrow { 0%, 3% { opacity: 0; transform: translateY(6px); } 10%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
 /* care: a calm status panel */
 .v-care { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .v-care__hd { display: flex; align-items: center; justify-content: space-between; }

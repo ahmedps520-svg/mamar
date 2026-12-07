@@ -89,7 +89,7 @@ export function home(lang) {
           </div>
         </article>`).join('\n        ')}
       </div>
-      <div class="car__ctl"><button class="ibtn" type="button" data-car-prev aria-label="${T('السابق', 'Previous')}">${I.chevBack}</button><button class="ibtn" type="button" data-car-next aria-label="${T('التالي', 'Next')}">${I.chev}</button><span class="car__dots" data-car-dots></span><span class="car__n" data-car-n>01 / 06</span></div>
+      <div class="car__ctl"><button class="ibtn" type="button" data-car-prev aria-label="${T('السابق', 'Previous')}">${I.chevBack}</button><button class="ibtn" type="button" data-car-next aria-label="${T('التالي', 'Next')}">${I.chev}</button><span class="car__dots" data-car-dots></span><span class="car__n" data-car-n>01 / ${String(SERVICES.length).padStart(2, '0')}</span></div>
     </div>
   </div>
 </section>`;

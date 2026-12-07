@@ -26,6 +26,7 @@ export const I = {
   calendar: sv('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
   browser: sv('<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M6.5 6.5h.01M9 6.5h.01"/>'),
   layers: sv('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),
+  building: sv('<path d="M3 21h18M5 21V5.5A1.5 1.5 0 0 1 6.5 4h7A1.5 1.5 0 0 1 15 5.5V21M15 10h3.5a1.5 1.5 0 0 1 1.5 1.5V21M8.5 8h3M8.5 12h3M8.5 16h3"/>'),
   chat: sv('<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/>'),
   shield: sv('<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M8.5 12.2l2.4 2.4 4.6-4.6"/>'),
   close: sv('<path d="M6 6l12 12M18 6L6 18"/>'),
@@ -35,7 +36,7 @@ export const I = {
   plus: sv('<path d="M12 5v14M5 12h14"/>'),
   send: sv('<path d="M4 12l16-8-6 16-2.5-6.5z"/>', 'data-dir'),
 };
-export const SICON = { browser: I.browser, calendar: I.calendar, layers: I.layers, chat: I.chat, play: I.play, shield: I.shield };
+export const SICON = { browser: I.browser, calendar: I.calendar, building: I.building, layers: I.layers, chat: I.chat, play: I.play, shield: I.shield };
 
 /* ───────────── <head> ───────────── */
 const FONTS = {
