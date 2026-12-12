@@ -5,7 +5,7 @@ import { I } from './lib.mjs';
 const T = (lang, ar, en) => (lang === 'ar' ? ar : en);
 
 export function visual(kind, lang) {
-  return ({ site, book, staff, app, chat, video, care })[kind](lang);
+  return ({ site, book, staff, app, ios, chat, video, care })[kind](lang);
 }
 
 // Staff roles, never names: an illustrative attendance board (labelled as an example).
@@ -66,6 +66,17 @@ function app(lang) {
     <div><span>${T(lang, 'وصلوا', 'Arrived')}</span><i style="--w:62%"></i></div>
   </div>
   <div class="v-app__qr"><div class="qr">${qr}<span class="scan"></span></div><div><b>${T(lang, 'تسجيل الدخول عند الباب', 'Door check-in')}</b><small>${T(lang, 'رمز QR لكل مدعو', 'A QR code per guest')}</small></div><span class="ok">${I.check}</span></div>
+</div>`;
+}
+
+// iPhone apps: the store listing (Get → Open), a push notification, a payment. A fictional café, labelled as an example.
+function ios(lang) {
+  const n = T(lang, 'مقهى الحي', 'Corner Café');
+  return `<div class="v v-ios" aria-hidden="true">
+  <div class="v-ios__store"><span class="v-ios__icon">${T(lang, 'ح', 'C')}</span><div><b>${n}</b><small>App Store · ${T(lang, 'مثال', 'Example')}</small></div><span class="v-ios__get"><em>${T(lang, 'تحميل', 'GET')}</em><em>${T(lang, 'فتح', 'OPEN')}</em></span></div>
+  <div class="v-ios__acct"><span class="av">${T(lang, 'أ', 'A')}</span><div><b>${T(lang, 'مرحباً بعودتك', 'Welcome back')}</b><small>${T(lang, 'حسابك وطلباتك السابقة', 'Your account and past orders')}</small></div></div>
+  <div class="v-ios__note"><span class="v-ios__icon sm">${T(lang, 'ح', 'C')}</span><div><b>${n}<small>${T(lang, 'الآن', 'now')}</small></b><span>${T(lang, 'طلبك جاهز للاستلام', 'Your order is ready for pickup')}</span></div></div>
+  <div class="v-ios__pay">${I.check}<span>${T(lang, 'تم الدفع داخل التطبيق · 24 ر.س', 'Paid in the app · 24 SAR')}</span></div>
 </div>`;
 }
 

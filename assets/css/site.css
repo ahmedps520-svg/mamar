@@ -852,3 +852,41 @@ html[lang="ar"] .band h2 em { font-style: normal; }
   .v-chat .t1 { display: none; }
   .v-book__toast { opacity: 1; transform: none; }
 }
+
+/* iPhone apps: the store listing (Get → Open), a push notification, a payment */
+.v-ios { padding: 12px; display: flex; flex-direction: column; gap: 10px; background: radial-gradient(120% 80% at 50% 115%, var(--acc-soft), transparent 62%), var(--surface); }
+html[data-theme="light"] .v-ios { background: radial-gradient(120% 80% at 50% 115%, var(--acc-soft), transparent 62%), #F3EFE8; }
+.v-ios__store { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+.v-ios__store > div { flex: 1; min-width: 0; }
+.v-ios__store b { display: block; font-size: 12.5px; font-weight: 600; }
+.v-ios__store small { color: var(--mut); font-size: 10.5px; }
+.v-ios__icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 11px; background: linear-gradient(135deg, var(--acc), #FFB020); color: #fff; font: 700 18px/1 'Readex Pro', sans-serif; flex: none; }
+.v-ios__icon.sm { width: 26px; height: 26px; border-radius: 7px; font-size: 12px; }
+.v-ios__get { display: grid; width: 58px; height: 26px; border-radius: 99px; background: var(--acc-soft); color: var(--acc); font: 700 11px/1 var(--ff-l); flex: none; }
+.v-ios__get em { grid-area: 1 / 1; display: grid; place-items: center; font-style: normal; }
+.v-ios__get em + em { opacity: 0; }
+.v-ios__note { display: flex; align-items: flex-start; gap: 9px; padding: 9px 11px; border-radius: 14px; background: var(--surface-3); border: 1px solid var(--line); box-shadow: 0 10px 24px -14px rgba(0,0,0,.6); opacity: 0; transform: translateY(-10px); }
+.v-ios__note > div { flex: 1; min-width: 0; }
+.v-ios__note b { display: flex; justify-content: space-between; gap: 6px; font-size: 11.5px; font-weight: 600; }
+.v-ios__note b small { color: var(--mut); font-weight: 400; font-size: 10px; }
+.v-ios__note span { display: block; margin-top: 2px; color: var(--ink-2); font-size: 11px; }
+.v-ios__pay { position: absolute; inset-inline: 12px; bottom: 10px; display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 12px; background: var(--ok); color: #05331D; font-weight: 600; font-size: 11.5px; opacity: 0; transform: translateY(14px); }
+.v-ios__pay .i { width: 16px; height: 16px; stroke-width: 2.6; flex: none; }
+.v-ios.play .v-ios__get { animation: vgetp 7s var(--e) infinite; }
+.v-ios.play .v-ios__get em:first-child { animation: vget1 7s var(--e) infinite; }
+.v-ios.play .v-ios__get em + em { animation: vget2 7s var(--e) infinite; }
+.v-ios.play .v-ios__note { animation: vnote 7s var(--e) infinite; }
+.v-ios.play .v-ios__pay { animation: vpay 7s var(--e) infinite; }
+@keyframes vgetp { 0%, 16% { transform: none; } 20% { transform: scale(.88); } 24%, 100% { transform: none; } }
+@keyframes vget1 { 0%, 22% { opacity: 1; } 26%, 94% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes vget2 { 0%, 22% { opacity: 0; } 26%, 94% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes vnote { 0%, 32% { opacity: 0; transform: translateY(-10px); } 40%, 90% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: translateY(-6px); } }
+@keyframes vpay { 0%, 56% { opacity: 0; transform: translateY(14px); } 63%, 90% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: translateY(8px); } }
+.v-ios__acct { display: none; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); }
+.phero__vis .v-ios__acct { display: flex; } /* the small cards fit three rows; the page hero shows the account too */
+.v-ios__acct .av { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--surface-3); color: var(--ink-2); font: 600 11px/1 var(--ff-l); flex: none; }
+.v-ios__acct b { display: block; font-size: 11.5px; font-weight: 600; }
+.v-ios__acct small { color: var(--mut); font-size: 10.5px; }
+.v-ios.play .v-ios__acct { animation: vacct 7s var(--e) infinite; }
+@keyframes vacct { 0%, 24% { opacity: .35; } 30%, 94% { opacity: 1; } 100% { opacity: .35; } }
+.nw { white-space: nowrap; }

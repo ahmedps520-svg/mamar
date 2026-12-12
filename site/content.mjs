@@ -135,6 +135,36 @@ export const SERVICES = [
     },
   },
   {
+    // Ahmed, 2026-12-12: he builds iPhone apps for businesses and publishes them on the App Store; push notifications,
+    // accounts/sign-in, in-app payments and Apple's review are all part of it. Android (Google Play) is not offered yet.
+    slug: 'iphone-apps', icon: 'phone', visual: 'ios',
+    name: { ar: 'تطبيقات آيفون', en: 'iPhone apps' },
+    lede: { ar: 'تطبيق باسم نشاطك على App Store، في جوال عميلك.', en: 'An app with your business’s name on the App Store, on your customers’ iPhones.' },
+    points: {
+      ar: ['تطبيق آيفون باسم نشاطك على App Store', 'إشعارات تصل إلى جوالات عملائك', 'حسابات وتسجيل دخول ودفع داخل التطبيق', 'نتولّى رفعه ومراجعة أبل'],
+      en: ['An iPhone app with your name on the App Store', 'Push notifications to your customers’ phones', 'Accounts, sign-in and payments in the app', 'We handle the upload and Apple’s review'],
+    },
+    page: {
+      title: { ar: 'تطوير تطبيقات آيفون للأنشطة التجارية على App Store | ممر', en: 'iPhone app development for businesses — on the App Store | Mamar' },
+      desc: { ar: 'تطبيق آيفون باسم نشاطك على App Store: إشعارات لعملائك، وحسابات وتسجيل دخول، ودفع داخل التطبيق — ونتولّى رفعه ومراجعة أبل.', en: 'An iPhone app with your business’s name on the App Store: push notifications, accounts and sign-in, and in-app payments — and we handle the upload and Apple’s review.' },
+      h1: { ar: 'تطبيقك على <span class="nw">App Store</span> — <em>في جوال عميلك.</em>', en: 'Your app on the <span class="nw">App Store</span> — <em>on your customer’s iPhone.</em>' },
+      intro: { ar: 'تطبيق آيفون باسم نشاطك وشعاره، يحمّله عملاؤك من App Store، ويصلهم منه إشعار حين تريد. نبنيه ونرفعه ونتابع مراجعة أبل حتى يظهر في المتجر.', en: 'An iPhone app with your business’s name and logo, downloaded from the App Store, that reaches your customers with a notification whenever you want. We build it, upload it, and see it through Apple’s review until it’s in the store.' },
+      features: [
+        { ar: ['باسمك على App Store', 'يبحث عملاؤك عن اسم نشاطك في App Store ويحمّلون تطبيقك، بشعارك وألوانك.'], en: ['Your name on the App Store', 'Customers search your business’s name on the App Store and download your app — your logo, your colours.'] },
+        { ar: ['إشعارات', 'رسالة تصل إلى شاشة جوال عميلك مباشرة: عرض جديد، أو تذكير، أو طلب جاهز.'], en: ['Push notifications', 'A message straight to your customer’s lock screen: a new offer, a reminder, or an order that’s ready.'] },
+        { ar: ['حسابات وتسجيل دخول', 'يسجّل عميلك مرة واحدة، ويجد حسابه وسجلّه في التطبيق.'], en: ['Accounts and sign-in', 'Customers sign up once and find their account and history in the app.'] },
+        { ar: ['دفع داخل التطبيق', 'يدفع عميلك من داخل التطبيق دون أن يغادره.'], en: ['In-app payments', 'Customers pay inside the app without leaving it.'] },
+        { ar: ['نتولّى مراجعة أبل', 'تراجع أبل كل تطبيق قبل نشره. نجهّز صفحته وصوره ونرفعه، ونتابع ملاحظاتهم معك.'], en: ['We handle Apple’s review', 'Apple reviews every app before it goes live. We prepare its store page and screenshots, upload it, and handle Apple’s feedback with you.'] },
+        { ar: ['لغتان من الأساس', 'العربية والإنجليزية متساويتان، بتخطيط صحيح من اليمين لليسار.'], en: ['Two languages from day one', 'Arabic and English are equal, with a real right-to-left layout.'] },
+      ],
+      steps: {
+        ar: [['نحدد الفكرة', 'ما الذي يجب أن يفعله التطبيق في نسخته الأولى.'], ['نصمّم الشاشات', 'كل شاشة بالعربية والإنجليزية قبل كتابة الكود.'], ['نبني ونختبر', 'على الآيفون، بحسابات ومدفوعات تجريبية.'], ['ننشره على App Store', 'نرفعه لمراجعة أبل، ونتابع معك بعد الإطلاق.']],
+        en: [['Shape the idea', 'What the app must do in its first version.'], ['Design the screens', 'Every screen in Arabic and English before code is written.'], ['Build and test', 'On iPhone, with test accounts and test payments.'], ['Publish on the App Store', 'We upload it for Apple’s review, and follow up with you after launch.']],
+      },
+      faq: ['appvsweb', 'android', 'start'],
+    },
+  },
+  {
     slug: 'ai-assistant', icon: 'chat', visual: 'chat',
     name: { ar: 'مساعد ذكي', en: 'AI assistant' },
     lede: { ar: 'يرد على أسئلة عملائك بالعربية والإنجليزية، ليلاً ونهاراً.', en: 'Answers your customers’ questions in Arabic and English, day and night.' },
@@ -269,6 +299,10 @@ export const FAQ = {
     en: ['Do staff need to install an app?', 'No. Staff open the system from a link on their phone and sign in with their ID or iqama number and a PIN — and they can add it to their home screen so it opens like an app.'] },
   cstart: { ar: ['كيف نبدأ؟', 'أرسل رسالة على واتساب: ملف تعريف شركتك أو رابط موقعكم الحالي، وجملة عمّا تحتاجونه. وسنخبرك بصراحة بما يفيدكم أولاً.'],
     en: ['How do we start?', 'Send a WhatsApp message: your company profile or your current website link, and a sentence about what you need. We’ll tell you honestly what will help you most first.'] },
+  appvsweb: { ar: ['هل أحتاج تطبيقاً أم يكفي موقع؟', 'إن كان عملاؤك يعودون إليك كثيراً — حجوزات أو طلبات أو عروض — فالتطبيق وإشعاراته يبقيانك على شاشة جوالهم. وإن كانوا يزورونك مرة، فالموقع يكفي، وسنخبرك بصراحة.'],
+    en: ['Do I need an app, or is a website enough?', 'If your customers come back often — bookings, orders, offers — an app and its notifications keep you on their home screen. If they visit once, a website is enough, and we’ll tell you honestly.'] },
+  android: { ar: ['هل يوجد تطبيق أندرويد؟', 'نبني اليوم تطبيقات آيفون على App Store، ودعم أندرويد على Google Play قادم قريباً.'],
+    en: ['Is there an Android version?', 'Today we build iPhone apps for the App Store. Android on Google Play is coming soon.'] },
   videolang: { ar: ['هل الفيديو بالعربية أم بالإنجليزية؟', 'بأيهما تريد: تعليق صوتي وترجمة على الشاشة بالعربية أو بالإنجليزية.'],
     en: ['Arabic or English?', 'Either: voiceover and on-screen captions in Arabic or in English.'] },
 };
@@ -290,7 +324,7 @@ export const QUIZ = [
     { ar: 'العملاء لا يجدوننا على الإنترنت', en: 'Customers can’t find us online', s: { websites: 3, 'promo-videos': 1 } },
     { ar: 'الحجز بالاتصال والواتساب يأخذ وقتي', en: 'Phone and WhatsApp bookings eat my time', s: { booking: 4 } },
     { ar: 'نفس الأسئلة تتكرر كل يوم', en: 'The same questions, every day', s: { 'ai-assistant': 4 } },
-    { ar: 'أحتاج نظاماً أو تطبيقاً خاصاً', en: 'I need my own system or app', s: { 'web-apps': 4, companies: 2 } },
+    { ar: 'أحتاج نظاماً أو تطبيقاً خاصاً', en: 'I need my own system or app', s: { 'web-apps': 4, 'iphone-apps': 2, companies: 2 } },
   ] },
   { q: { ar: 'هل لديك موقع اليوم؟', en: 'Do you have a website today?' }, key: 'site', opts: [
     { ar: 'لا', en: 'No', s: { websites: 3 } },
@@ -302,5 +336,6 @@ export const QUIZ = [
     { ar: 'حجوزات أكثر وأسهل', en: 'More bookings, more easily', s: { booking: 3 } },
     { ar: 'رد على العملاء على مدار الساعة', en: 'Replies to customers around the clock', s: { 'ai-assistant': 3 } },
     { ar: 'ظهور على تيك توك وإنستغرام', en: 'Showing up on TikTok and Instagram', s: { 'promo-videos': 3 } },
+    { ar: 'تطبيق في جوالات عملائي', en: 'An app on my customers’ phones', s: { 'iphone-apps': 4 } },
   ] },
 ];
