@@ -1,4 +1,4 @@
-// The website assistant ("اسأل ممر / Ask Mamar" on mamar.site), served by the api function at POST /api/chat.
+// The website assistant ("اسأل ممر / Ask Mamar" on mamar.site), served at POST /chat (http.js).
 //
 // Answers questions about Mamar's websites and Mamar Booking, and politely declines everything else. Built to
 // cost very little:
@@ -14,7 +14,6 @@
 //   → 200 { ok: true } · 400 BAD_INPUT · 429 LIMIT — stored by svc_chat_contact, which notifies Ahmed
 //
 // Environment: ANTHROPIC_API_KEY (secret). Optional: CHAT_PER_VISITOR (default 25 a day), CHAT_PER_DAY (600).
-import Anthropic from '@anthropic-ai/sdk';
 
 const MODEL = 'claude-haiku-5-5';
 const MAX_TURNS = 10, MAX_USER_CHARS = 600, MAX_TURN_CHARS = 1500;
@@ -148,6 +147,8 @@ export async function chat(req, { env, visitor, call }) {
     if (!take.ok) return fail('LIMIT', 429);
   } catch { return fail('UNAVAILABLE', 503); }
 
+  // Loaded on first use, so the dev server and the tests never need the package.
+  const { default: Anthropic } = await import('@anthropic-ai/sdk');
   if (!anthropic) anthropic = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
   const system = `${RULES}\n${priceSheet(call)}`;
   const stream = anthropic.messages.stream({

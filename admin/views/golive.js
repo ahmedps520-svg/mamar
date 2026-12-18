@@ -1,4 +1,4 @@
-// Go-live checklist: platform/forgebase/README.md, step by step, with what this browser can detect.
+// Go-live checklist: platform/server/README.md, step by step, with what this browser can detect.
 import { h } from '../../platform/ui/kit.js';
 import { t } from '../../platform/i18n.js';
 import { mode, githubToken } from '../../platform/api.js';
@@ -6,7 +6,7 @@ import { cloudReady, GITHUB_REPO } from '../../platform/config.js';
 import { ic, num, pageHead, section, copyRow, badge, ltr } from '../ui.js';
 import * as device from '../device.js';
 
-const KEY = 'mamar-admin-golive';
+const KEY = 'mamar-admin-golive-cf';     // new steps on the move to Cloudflare: old ticks don't apply
 
 const done = {
   all() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } },
@@ -16,22 +16,22 @@ const done = {
 export default async function golive({ app, root }) {
   const pushOn = (await device.pushState().catch(() => 'off')) === 'on';
   const detect = {
-    4: cloudReady(),
-    8: !!githubToken.get(),
-    9: device.isStandalone() && pushOn,
+    3: cloudReady(),
+    7: !!githubToken.get(),
+    8: device.isStandalone() && pushOn,
   };
 
+  const cmd = (c) => copyRow(t('gl.cmd'), c);
   const steps = [
-    { n: 1, body: [h('p', null, t('gl.1'))] },
-    { n: 2, body: [h('p', null, t('gl.2')), copyRow(t('gl.cmd'), 'tailscale funnel --bg 7701'), h('p', { class: 'adm-quiet' }, t('gl.2b'))] },
-    { n: 3, body: [h('p', null, t('gl.3')), copyRow(t('gl.cmd'), 'node platform/forgebase/setup.mjs'), h('p', { class: 'adm-quiet' }, t('gl.3b'))] },
-    { n: 4, body: [h('p', null, t('gl.4')), h('p', { class: 'adm-quiet' }, t('gl.4b'))] },
-    { n: 5, body: [h('p', null, t('gl.5'))] },
+    { n: 1, body: [h('p', null, t('gl.1')), cmd('npx wrangler login'), h('p', { class: 'adm-quiet' }, t('gl.1b'))] },
+    { n: 2, body: [h('p', null, t('gl.2')), cmd('npx wrangler deploy'), h('p', { class: 'adm-quiet' }, t('gl.2b'))] },
+    { n: 3, body: [h('p', null, t('gl.3')), h('p', { class: 'adm-quiet' }, t('gl.3b'))] },
+    { n: 4, body: [h('p', null, t('gl.4')), cmd('npx wrangler secret put GMAIL_USER'), cmd('npx wrangler secret put GMAIL_APP_PASSWORD'), h('p', { class: 'adm-quiet' }, t('gl.4b'))] },
+    { n: 5, body: [h('p', null, t('gl.5')), cmd('npx wrangler secret put ANTHROPIC_API_KEY')] },
     { n: 6, body: [h('p', null, t('gl.6'))] },
-    { n: 7, body: [h('p', null, t('gl.7'))] },
-    { n: 8, body: [h('p', null, t('gl.8', { repo: ltr(GITHUB_REPO) })), h('a', { class: 'adm-inlinelink', href: '#/more' }, t('gl.8_link'), ic('forward'))] },
-    { n: 9, body: [h('p', null, t('gl.9')), h('a', { class: 'adm-inlinelink', href: '#/more' }, t('gl.9_link'), ic('forward'))] },
-    { n: 10, body: [h('p', null, t('gl.10'))] },
+    { n: 7, body: [h('p', null, t('gl.7', { repo: ltr(GITHUB_REPO) })), h('a', { class: 'adm-inlinelink', href: '#/more' }, t('gl.7_link'), ic('forward'))] },
+    { n: 8, body: [h('p', null, t('gl.8')), h('a', { class: 'adm-inlinelink', href: '#/more' }, t('gl.8_link'), ic('forward'))] },
+    { n: 9, body: [h('p', null, t('gl.9'))] },
   ];
 
   const progress = h('div', { class: 'b-progress' }, h('div', { class: 'b-progress__bar' }));

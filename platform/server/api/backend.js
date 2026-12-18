@@ -1,4 +1,4 @@
-// Mamar on ForgeBase · one entry point for every API function.
+// Mamar API · one entry point for every API function.
 //   const api = createBackend({ db })
 //   const { result, after } = api.call('pub_slots', { service_id, day }, { role: 'anon' })
 // Each call runs inside one write transaction (node:sqlite is synchronous, so calls never interleave).
@@ -23,7 +23,7 @@ export function registry() {
 
 /**
  * auth = { role: 'anon' | 'authenticated' | 'service_role', sub?, email? }
- * (ForgeBase gives custom roles too; anything signed in that is not service_role counts as a user.)
+ * (anything signed in that is not service_role counts as a user.)
  */
 export function createBackend({ db, local = false } = {}) {
   const fns = registry();

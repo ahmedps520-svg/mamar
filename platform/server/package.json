@@ -1,0 +1,17 @@
+{
+  "name": "mamar-api",
+  "private": true,
+  "type": "module",
+  "description": "Mamar's backend on Cloudflare: one Worker + one Durable Object with SQLite (worker.js). The same API code runs locally in mamar/dev.",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "logs": "wrangler tail"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "0.135.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.175.0"
+  }
+}

@@ -10,7 +10,7 @@ import { boot, register, t, tn, lang, onLang } from '../platform/i18n.js';
 import common from '../platform/i18n/common.js';
 import errors from '../platform/i18n/errors.js';
 import dict from './i18n.js';
-import { rpc, errorKey, signIn, signOut, currentUser } from '../platform/api.js';
+import { rpc, errorKey, signIn, signOut, currentUser, mode, sendMagicLink } from '../platform/api.js';
 import { estimate, deltaFor } from '../platform/estimate.js';
 import { money, plusMoney, included, digits, toLatin, normalizePhone, formatPhone, durationMin } from '../platform/fmt.js';
 import { pick } from '../platform/contract.js';
@@ -1444,11 +1444,31 @@ function renderLogin({ notAdmin = false } = {}) {
     h('span', { class: 'st-login__mark', 'aria-hidden': 'true' }, mark()),
     h('h1', { class: 'b-step__q', id: 'q-login', tabindex: '-1' }, t('st.as.login_title')),
     id.el, pw.el, err.el, btn);
+  // On mamar.site there are no passwords: Ahmed gets a link by email that brings him back to this page.
+  const byLink = mode() === 'cloud';
+  if (byLink) {
+    pw.el.hidden = true;
+    id.el.querySelector('label').textContent = t('st.as.email');
+    id.input.type = 'email';
+    btn.firstChild.textContent = t('st.as.send_link');
+  }
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (btn.getAttribute('aria-busy') === 'true') return;
     err.set(null);
     if (!id.input.value.trim()) { id.setError(t('field.required')); id.input.focus(); return; }
+    if (byLink) {
+      btn.setAttribute('aria-busy', 'true');
+      try {
+        await sendMagicLink(id.input.value.trim(), location.pathname + location.search);
+        form.replaceChildren(h('h1', { class: 'b-step__q', tabindex: '-1' }, t('st.as.link_sent', { email: id.input.value.trim() })));
+        form.querySelector('h1').focus();
+      } catch (ex) {
+        err.set(t(errorKey(ex)));
+        id.input.focus();
+      } finally { btn.removeAttribute('aria-busy'); }
+      return;
+    }
     if (!pw.input.value) { pw.setError(t('field.required')); pw.input.focus(); return; }
     btn.setAttribute('aria-busy', 'true');
     try {

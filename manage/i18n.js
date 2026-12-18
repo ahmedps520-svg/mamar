@@ -7,7 +7,6 @@
 export default {
   ar: {
     'mg.login.magic': 'أرسل لي رابط الدخول',
-    'mg.login.use_password': 'الدخول بكلمة مرور',
     'mg.login.need_email': 'اكتب البريد الإلكتروني الذي سجّله لك ممر.',
     'mg.login.magic_sent_title': 'افتح بريدك',
     'mg.login.magic_sent_sub': 'أرسلنا رابط دخول إلى {email}. افتحه من هذا الجهاز وستدخل إلى لوحتك مباشرة.',
@@ -44,6 +43,7 @@ export default {
     'mg.login.title': 'أهلاً بعودتك',
     'mg.login.lede': 'سجّل الدخول لإدارة حجوزاتك وأسعارك من أي مكان.',
     'mg.login.id': 'اسم المستخدم أو البريد',
+    'mg.login.email': 'البريد الإلكتروني',
     'mg.login.pw': 'كلمة المرور',
     'mg.login.show': 'إظهار كلمة المرور',
     'mg.login.hide': 'إخفاء كلمة المرور',
@@ -548,7 +548,6 @@ export default {
 
   en: {
     'mg.login.magic': 'Email me a sign-in link',
-    'mg.login.use_password': 'Sign in with a password instead',
     'mg.login.need_email': 'Type the email address Mamar registered for you.',
     'mg.login.magic_sent_title': 'Check your email',
     'mg.login.magic_sent_sub': 'We sent a sign-in link to {email}. Open it on this device to go straight to your dashboard.',
@@ -585,6 +584,7 @@ export default {
     'mg.login.title': 'Welcome back',
     'mg.login.lede': 'Sign in to run your bookings and prices from anywhere.',
     'mg.login.id': 'Username or email',
+    'mg.login.email': 'Email',
     'mg.login.pw': 'Password',
     'mg.login.show': 'Show password',
     'mg.login.hide': 'Hide password',

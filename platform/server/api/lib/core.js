@@ -1,4 +1,4 @@
-// Mamar on ForgeBase · helpers every API module shares (the JS twins of 001_core.sql's helpers).
+// Mamar API · helpers every API module shares (the JS twins of 001_core.sql's helpers).
 //
 // Every API function has the signature fn(c, p) → plain object:
 //   c = { db, now, nowIso, uid, email, role, isService, local, after }   (built by backend.js per call)

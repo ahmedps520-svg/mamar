@@ -28,6 +28,8 @@ export default {
     'err.TOO_LARGE': 'الملف كبير جداً.',
     'err.EMAIL_FAILED': 'تعذر إرسال البريد.',
     'err.LOCAL_PASSWORD': 'على هذا الجهاز المحلي استخدم كلمة المرور.',
+    'err.LINK_LIMIT': 'طلبت روابط دخول كثيرة. انتظر قليلاً ثم حاول مرة أخرى.',
+    'err.USE_EMAIL_LINK': 'ادخل برابط يصلك على بريدك.',
   },
   en: {
     'err.NOT_FOUND': 'We couldn’t find that.',
@@ -57,5 +59,7 @@ export default {
     'err.TOO_LARGE': 'That file is too large.',
     'err.EMAIL_FAILED': 'The email couldn’t be sent.',
     'err.LOCAL_PASSWORD': 'On the local server, sign in with a password.',
+    'err.LINK_LIMIT': 'Too many sign-in links were asked for. Wait a little and try again.',
+    'err.USE_EMAIL_LINK': 'Sign in with a link sent to your email.',
   },
 };

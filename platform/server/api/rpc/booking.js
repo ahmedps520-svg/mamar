@@ -1,4 +1,4 @@
-// Mamar on ForgeBase · the slot engine and the public booking API (was 002_booking.sql).
+// Mamar API · the slot engine and the public booking API (was 002_booking.sql).
 //
 // One function, slots(), decides what is bookable. pub_slots shows its output and pub_book accepts a
 // start only if slots() offers it — so a customer can never pick a time the server refuses.

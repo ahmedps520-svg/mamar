@@ -8,7 +8,7 @@ import { langToggle } from '../../platform/i18n.js';
 import { madeBy } from '../../platform/ui/kit.js';
 
 export function mountLogin(root, { onDone }) {
-  const id = field({ label: t('mg.login.id'), autocomplete: 'username', dir: 'ltr', name: 'username', inputmode: 'email' });
+  const id = field({ label: mode() === 'cloud' ? t('mg.login.email') : t('mg.login.id'), autocomplete: 'username', dir: 'ltr', name: 'username', inputmode: 'email' });
   id.input.setAttribute('autocapitalize', 'none');
   id.input.setAttribute('spellcheck', 'false');
   const pw = field({ label: t('mg.login.pw'), type: 'password', autocomplete: 'current-password', dir: 'ltr', name: 'password' });
@@ -26,8 +26,10 @@ export function mountLogin(root, { onDone }) {
   const err = h('p', { class: 'mg-loginerr', role: 'alert', 'aria-live': 'assertive' });
   const submit = h('button', { type: 'submit', class: 'b-btn b-btn--primary b-btn--block b-btn--lg' }, h('span', null, t('mg.login.submit')));
   const form = h('form', { class: 'mg-loginform', novalidate: true }, id, pw, err, submit);
+  let sendLink = null;   // cloud: Enter sends the link (there is no password)
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (sendLink) { sendLink(); return; }
     err.textContent = '';
     const who = id.input.value.trim();
     const pass = pw.input.value;
@@ -48,20 +50,18 @@ export function mountLogin(root, { onDone }) {
   // On mamar.site (cloud) owners sign in with a link emailed to the address Mamar registered for them.
   if (mode() === 'cloud') {
     const linkBtn = h('button', { type: 'button', class: 'b-btn b-btn--primary b-btn--block b-btn--lg' }, h('span', null, t('mg.login.magic')));
-    const usePw = h('button', { type: 'button', class: 'b-btn b-btn--quiet b-btn--block' }, h('span', null, t('mg.login.use_password')));
     pw.hidden = true;
     submit.hidden = true;
     form.insertBefore(linkBtn, err.nextSibling);
-    form.appendChild(usePw);
     if (authRedirectError) err.textContent = t('mg.login.link_expired');
-    usePw.addEventListener('click', () => { pw.hidden = false; submit.hidden = false; linkBtn.hidden = true; usePw.hidden = true; pw.input.focus(); });
-    linkBtn.addEventListener('click', async () => {
+    sendLink = async () => {
+      if (linkBtn.getAttribute('aria-busy') === 'true') return;
       err.textContent = '';
       const email = id.input.value.trim();
       if (!email.includes('@')) { err.textContent = t('mg.login.need_email'); id.input.focus(); return; }
       linkBtn.setAttribute('aria-busy', 'true');
       try {
-        await sendMagicLink(email, '/manage/');
+        await sendMagicLink(email, location.pathname + location.search);
         form.replaceWith(h('div', { class: 'mg-loginform' },
           h('h2', { class: 'mg-login__title', tabindex: '-1' }, t('mg.login.magic_sent_title')),
           h('p', { class: 'mg-login__lede' }, t('mg.login.magic_sent_sub', { email })),
@@ -72,7 +72,8 @@ export function mountLogin(root, { onDone }) {
       } finally {
         linkBtn.removeAttribute('aria-busy');
       }
-    });
+    };
+    linkBtn.addEventListener('click', sendLink);
   }
 
   const help = studioWa(t('mg.login.help_msg'));

@@ -43,7 +43,7 @@ export default function login({ kind = 'login', err, onDone }) {
     return wrap;
   }
 
-  const user = field({ label: t('login.user'), type: 'text', name: 'username', dir: 'ltr',
+  const user = field({ label: mode() === 'cloud' ? t('login.email') : t('login.user'), type: 'text', name: 'username', dir: 'ltr',
     attrs: { autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', required: true, inputmode: 'email' } });
   const pass = field({ label: t('login.pass'), type: 'password', name: 'password', dir: 'ltr',
     attrs: { autocomplete: 'current-password', required: true } });
@@ -59,8 +59,10 @@ export default function login({ kind = 'login', err, onDone }) {
   const submit = h('button', { type: 'submit', class: 'b-btn b-btn--primary b-btn--block b-btn--lg' }, h('span', null, t('login.submit')));
 
   const form = h('form', { class: 'adm-gate__form', novalidate: true }, user.el, pass.el, msg, submit);
+  let sendLink = null;   // cloud: Enter sends the link (there is no password)
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (sendLink) { sendLink(); return; }
     msg.hidden = true;
     user.setError(''); pass.setError('');
     if (!user.input.value.trim()) { user.setError(t('field.required')); user.input.focus(); return; }
@@ -79,27 +81,22 @@ export default function login({ kind = 'login', err, onDone }) {
     }
   });
 
-  // On mamar.site (cloud) the main way in is a one-time link emailed to you — no password to create.
+  // On mamar.site (cloud) the only way in is a one-time link emailed to you — there are no passwords.
   if (mode() === 'cloud') {
     const linkBtn = h('button', { type: 'button', class: 'b-btn b-btn--primary b-btn--block b-btn--lg' }, h('span', null, t('login.magic')));
-    const usePw = h('button', { type: 'button', class: 'b-btn b-btn--quiet b-btn--block' }, h('span', null, t('login.use_password')));
     pass.el.hidden = true;
     submit.hidden = true;
     form.insertBefore(linkBtn, msg.nextSibling);
-    form.appendChild(usePw);
     if (authRedirectError) { msg.textContent = t('login.link_expired'); msg.hidden = false; }
-    usePw.addEventListener('click', () => {
-      pass.el.hidden = false; submit.hidden = false; linkBtn.hidden = true; usePw.hidden = true;
-      pass.input.focus();
-    });
-    linkBtn.addEventListener('click', async () => {
+    sendLink = async () => {
+      if (linkBtn.getAttribute('aria-busy') === 'true') return;
       msg.hidden = true;
       user.setError('');
       const email = user.input.value.trim();
       if (!email.includes('@')) { user.setError(t('login.need_email')); user.input.focus(); return; }
       linkBtn.setAttribute('aria-busy', 'true');
       try {
-        await sendMagicLink(email, '/admin/');
+        await sendMagicLink(email, location.pathname + location.search);
         card.replaceChildren(...head(t('login.magic_sent_title'), t('login.magic_sent_sub', { email })),
           h('div', { class: 'adm-gate__actions' },
             h('button', { type: 'button', class: 'b-btn b-btn--ghost b-btn--block', onClick: () => wrap.replaceWith(login({ kind, onDone })) },
@@ -110,7 +107,8 @@ export default function login({ kind = 'login', err, onDone }) {
         msg.textContent = t(errorKey(e3));
         msg.hidden = false;
       }
-    });
+    };
+    linkBtn.addEventListener('click', sendLink);
   }
 
   card.append(...head(t('login.title'), t('login.sub')), form,

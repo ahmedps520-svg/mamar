@@ -1,0 +1,333 @@
+{
+ "_note": "Haircube Salon (pitch, not a client yet), from dev/pitches/haircube.sql (git c52f921^). Loaded only into a brand-new database. Durations are placeholders to confirm with the salon.",
+ "businesses": [
+  {
+   "id": "b1c0be00-0000-4000-8000-000000000001",
+   "slug": "haircube",
+   "status": "active",
+   "is_demo": false,
+   "kind": "salon",
+   "name_ar": "صالون هيركيوب",
+   "name_en": "Haircube Salon",
+   "tagline_ar": "قصّة دقيقة. أسلوب لا يبهت.",
+   "tagline_en": "Precision cuts. Timeless style.",
+   "phone": "+966501116291",
+   "address_ar": "شارع النعيم، حي النعيم، جدة",
+   "address_en": "An Naeem St, Al Naeem, Jeddah",
+   "instagram": "haircubesalon",
+   "site_url": "https://ahmedps520-svg.github.io/haircube/",
+   "langs": [
+    "ar",
+    "en"
+   ],
+   "look": "custom",
+   "theme": {
+    "mode": "dark",
+    "bg": "#121212",
+    "ink": "#F2EEE6",
+    "accent": "#F2EEE6",
+    "font": "Tajawal"
+   },
+   "entitlements": {
+    "langs_both": true,
+    "staff_choice": true,
+    "prayer": true,
+    "custom_look": true,
+    "self_manage": true,
+    "max_services": 15
+   },
+   "settings": {
+    "staff_choice": true,
+    "prayer": {
+     "on": true,
+     "after_min": 20,
+     "jumuah_min": 60
+    },
+    "notice_min": 30,
+    "horizon_days": 21,
+    "self_manage": {
+     "cutoff_hours": 2
+    }
+   }
+  }
+ ],
+ "sections": [
+  {
+   "id": "b1c0be00-0000-4000-8000-0000000000a1",
+   "business_id": "b1c0be00-0000-4000-8000-000000000001",
+   "name_ar": "الصالون",
+   "name_en": "Salon",
+   "audience": "all",
+   "sort": 0
+  }
+ ],
+ "hours": [
+  {
+   "business_id": "b1c0be00-0000-4000-8000-000000000001",
+   "section_id": "b1c0be00-0000-4000-8000-0000000000a1",
+   "weekday": 1,
+   "open_min": 900,
+   "close_min": 1380
+  },
+  {
+   "business_id": "b1c0be00-0000-4000-8000-000000000001",
+   "section_id": "b1c0be00-0000-4000-8000-0000000000a1",
+   "weekday": 2,
+   "open_min": 900,
+   "close_min": 1380
+  },
+  {
+   "business_id": "b1c0be00-0000-4000-8000-000000000001",
+   "section_id": "b1c0be00-0000-4000-8000-0000000000a1",
+   "weekday": 3,
+   "open_min": 900,
+   "close_min": 1380
+  },
+  {
+   "business_id": "b1c0be00-0000-4000-8000-000000000001",
+   "section_id": "b1c0be00-0000-4000-8000-0000000000a1",
+   "weekday": 4,
+   "open_min": 900,
+   "close_min": 1410
+  },
+  {
+   "business_id": "b1c0be00-0000-4000-8000-000000000001",
+   "section_id": "b1c0be00-0000-4000-8000-0000000000a1",
+   "weekday": 5,
+   "open_min": 900,
+   "close_min": 1410
+  },
+  {
+   "business_id": "b1c0be00-0000-4000-8000-000000000001",
+   "section_id": "b1c0be00-0000-4000-8000-0000000000a1",
+   "weekday": 6,
+   "open_min": 900,
+   "close_min": 1380
+  }
+ ],
+ "staff": [
+  {
+   "id": "b1c0be00-0000-4000-8000-0000000000b1",
+   "business_id": "b1c0be00-0000-4000-8000-000000000001",
+   "label_ar": "والتر",
+   "label_en": "Walter",
+   "sort": 1,
+   "active": true
+  },
+  {
+   "id": "b1c0be00-0000-4000-8000-0000000000b2",
+   "business_id": "b1c0be00-0000-4000-8000-000000000001",
+   "label_ar": "نيكولاس",
+   "label_en": "Nicolas",
+   "sort": 2,
+   "active": true
+  }
+ ],
+ "categories": [
+  {
+   "id": "b1c0be00-0000-4000-8000-0000000000c1",
+   "business_id": "b1c0be00-0000-4000-8000-000000000001",
+   "name_ar": "القص واللحية",
+   "name_en": "Haircut & beard",
+   "sort": 1
+  },
+  {
+   "id": "b1c0be00-0000-4000-8000-0000000000c2",
+   "business_id": "b1c0be00-0000-4000-8000-000000000001",
+   "name_ar": "الباقات المميزة",
+   "name_en": "Premium packages",
+   "sort": 2
+  }
+ ],
+ "services": [
+  {
+   "id": "b1c0be00-0000-4000-8000-0000000000d1",
+   "business_id": "b1c0be00-0000-4000-8000-000000000001",
+   "category_id": "b1c0be00-0000-4000-8000-0000000000c1",
+   "name_ar": "قص شعر — قصير",
+   "name_en": "Haircut — short style",
+   "desc_ar": "يشمل غسيل الشعر والتصفيف ومشروباً.",
+   "desc_en": "Includes head wash, styling and a drink.",
+   "duration_min": 45,
+   "buffer_min": 5,
+   "step_min": 15,
+   "mode": "staff",
+   "resource_id": null,
+   "max_qty": 1,
+   "per_person": false,
+   "price_halalas": 7000,
+   "price_from": false,
+   "location": "shop",
+   "sort": 1,
+   "active": true
+  },
+  {
+   "id": "b1c0be00-0000-4000-8000-0000000000d2",
+   "business_id": "b1c0be00-0000-4000-8000-000000000001",
+   "category_id": "b1c0be00-0000-4000-8000-0000000000c1",
+   "name_ar": "قص شعر — متوسط أو طويل",
+   "name_en": "Haircut — mid or long style",
+   "desc_ar": "يشمل غسيل الشعر والتصفيف ومشروباً.",
+   "desc_en": "Includes head wash, styling and a drink.",
+   "duration_min": 60,
+   "buffer_min": 5,
+   "step_min": 15,
+   "mode": "staff",
+   "resource_id": null,
+   "max_qty": 1,
+   "per_person": false,
+   "price_halalas": 8000,
+   "price_from": false,
+   "location": "shop",
+   "sort": 2,
+   "active": true
+  },
+  {
+   "id": "b1c0be00-0000-4000-8000-0000000000d3",
+   "business_id": "b1c0be00-0000-4000-8000-000000000001",
+   "category_id": "b1c0be00-0000-4000-8000-0000000000c1",
+   "name_ar": "قص شعر قصير ولحية",
+   "name_en": "Short haircut & beard",
+   "desc_ar": "قص وتهذيب لحية، مع غسيل وتصفيف ومشروب.",
+   "desc_en": "Haircut and beard trim, with head wash, styling and a drink.",
+   "duration_min": 60,
+   "buffer_min": 5,
+   "step_min": 15,
+   "mode": "staff",
+   "resource_id": null,
+   "max_qty": 1,
+   "per_person": false,
+   "price_halalas": 9000,
+   "price_from": false,
+   "location": "shop",
+   "sort": 3,
+   "active": true
+  },
+  {
+   "id": "b1c0be00-0000-4000-8000-0000000000d4",
+   "business_id": "b1c0be00-0000-4000-8000-000000000001",
+   "category_id": "b1c0be00-0000-4000-8000-0000000000c1",
+   "name_ar": "قص شعر متوسط أو طويل ولحية",
+   "name_en": "Mid or long haircut & beard",
+   "desc_ar": "يشمل غسيل الشعر والتصفيف ومشروباً.",
+   "desc_en": "Includes head wash, styling and a drink.",
+   "duration_min": 75,
+   "buffer_min": 5,
+   "step_min": 15,
+   "mode": "staff",
+   "resource_id": null,
+   "max_qty": 1,
+   "per_person": false,
+   "price_halalas": 10000,
+   "price_from": false,
+   "location": "shop",
+   "sort": 4,
+   "active": true
+  },
+  {
+   "id": "b1c0be00-0000-4000-8000-0000000000d5",
+   "business_id": "b1c0be00-0000-4000-8000-000000000001",
+   "category_id": "b1c0be00-0000-4000-8000-0000000000c1",
+   "name_ar": "تدريج ولحية",
+   "name_en": "Taper fade & beard",
+   "desc_ar": "تدريج ولحية فقط، بدون غسيل أو تصفيف.",
+   "desc_en": "Taper and beard only — no wash or styling.",
+   "duration_min": 45,
+   "buffer_min": 5,
+   "step_min": 15,
+   "mode": "staff",
+   "resource_id": null,
+   "max_qty": 1,
+   "per_person": false,
+   "price_halalas": 6500,
+   "price_from": false,
+   "location": "shop",
+   "sort": 5,
+   "active": true
+  },
+  {
+   "id": "b1c0be00-0000-4000-8000-0000000000d6",
+   "business_id": "b1c0be00-0000-4000-8000-000000000001",
+   "category_id": "b1c0be00-0000-4000-8000-0000000000c1",
+   "name_ar": "تدريج",
+   "name_en": "Taper fade",
+   "desc_ar": "تدريج فقط، بدون غسيل أو تصفيف.",
+   "desc_en": "Taper fade only — no wash or styling.",
+   "duration_min": 30,
+   "buffer_min": 5,
+   "step_min": 15,
+   "mode": "staff",
+   "resource_id": null,
+   "max_qty": 1,
+   "per_person": false,
+   "price_halalas": 4500,
+   "price_from": false,
+   "location": "shop",
+   "sort": 6,
+   "active": true
+  },
+  {
+   "id": "b1c0be00-0000-4000-8000-0000000000d7",
+   "business_id": "b1c0be00-0000-4000-8000-000000000001",
+   "category_id": "b1c0be00-0000-4000-8000-0000000000c1",
+   "name_ar": "تهذيب اللحية أو حلاقتها",
+   "name_en": "Beard trim or shave",
+   "desc_ar": "تهذيب أو حلاقة، مع مشروب.",
+   "desc_en": "Trim or shave, with a drink.",
+   "duration_min": 30,
+   "buffer_min": 5,
+   "step_min": 15,
+   "mode": "staff",
+   "resource_id": null,
+   "max_qty": 1,
+   "per_person": false,
+   "price_halalas": 4000,
+   "price_from": false,
+   "location": "shop",
+   "sort": 7,
+   "active": true
+  },
+  {
+   "id": "b1c0be00-0000-4000-8000-0000000000d8",
+   "business_id": "b1c0be00-0000-4000-8000-000000000001",
+   "category_id": "b1c0be00-0000-4000-8000-0000000000c2",
+   "name_ar": "الباقة الفضية",
+   "name_en": "Silver package",
+   "desc_ar": "قص، غسيل مميّز، تصفيف، تقشير وماسك للوجه، ومشروب.",
+   "desc_en": "Haircut, premium head wash, styling, face scrub, face mask and a drink.",
+   "duration_min": 75,
+   "buffer_min": 5,
+   "step_min": 15,
+   "mode": "staff",
+   "resource_id": null,
+   "max_qty": 1,
+   "per_person": false,
+   "price_halalas": 14500,
+   "price_from": false,
+   "location": "shop",
+   "sort": 8,
+   "active": true
+  },
+  {
+   "id": "b1c0be00-0000-4000-8000-0000000000d9",
+   "business_id": "b1c0be00-0000-4000-8000-000000000001",
+   "category_id": "b1c0be00-0000-4000-8000-0000000000c2",
+   "name_ar": "الباقة الذهبية",
+   "name_en": "Gold package",
+   "desc_ar": "قص وتهذيب لحية، غسيل مميّز، تصفيف، تقشير وماسك للوجه، ومشروب.",
+   "desc_en": "Haircut, beard trim, premium head wash, styling, face scrub, face mask and a drink.",
+   "duration_min": 90,
+   "buffer_min": 5,
+   "step_min": 15,
+   "mode": "staff",
+   "resource_id": null,
+   "max_qty": 1,
+   "per_person": false,
+   "price_halalas": 16500,
+   "price_from": false,
+   "location": "shop",
+   "sort": 9,
+   "active": true
+  }
+ ]
+}

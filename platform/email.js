@@ -4,7 +4,7 @@
 // One source for every email Mamar sends:
 //   • the `notify` Edge Function imports this file (pinned to a commit) for request / plan / test emails
 //   • dev/server.js imports it for the local outbox
-//   • authTemplate() produces the sign-in email; platform/forgebase/setup.mjs installs it in ForgeBase Auth
+//   • authTemplate() produces the sign-in email; platform/server/api/http.js sends it (/auth/otp)
 // Pure functions, no DOM, no dependencies.
 
 export const BRAND = {
@@ -295,8 +295,8 @@ export function testEmail(whenText = '') {
 /* ───────── Sign-in: the email owners and Ahmed receive ───────── */
 
 /**
- * HTML for the sign-in email (ForgeBase → Authentication → email templates; setup.mjs installs it).
- * Arabic first, English below, one big button. ForgeBase fills in {{link}}.
+ * HTML for the sign-in email (sent by platform/server/api/http.js at /auth/otp).
+ * Arabic first, English below, one big button. The sender fills in {{link}}.
  */
 export function authTemplate(url = '{{link}}') {
   const content = [

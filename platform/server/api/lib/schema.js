@@ -1,8 +1,7 @@
-// Mamar on ForgeBase · the database schema (SQLite).
+// Mamar API · the database schema (SQLite).
 //
-// The same SQL runs in three places: the project's main database on ForgeBase (setup.mjs sends it
-// through the Studio's SQL endpoint, so the Studio sees every table), the local dev server and the
-// tests (in memory). Every statement is re-runnable.
+// The same SQL runs in three places: the Durable Object's database on Cloudflare (worker.js applies it
+// whenever it changes), the local dev server and the tests (in memory). Every statement is re-runnable.
 //
 // Ground rules (carried over from the Postgres version):
 //   · Money is integer halalas (1 SAR = 100).
@@ -10,9 +9,8 @@
 //     One format everywhere, so text comparison is time comparison.
 //   · Days are 'YYYY-MM-DD' (Riyadh). Clock times inside a business day are minutes after local midnight.
 //   · jsonb and arrays are JSON text; booleans are 0/1; a range [a, b) is two columns a_from / a_to.
-//   · Defaults use built-in SQLite functions only, so rows written from the Studio or any SQLite tool work.
-//   · Clients never read these tables: every call goes through the `api` edge function. ForgeBase turns
-//     row-level security on for every table, and only live_pings gets a read policy (setup.mjs).
+//   · Defaults use built-in SQLite functions only, so rows written by hand with any SQLite tool work.
+//   · Clients never read these tables: every call goes through the API (http.js), which owns the rules.
 
 const NOW = `(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`;
 const UUID = `(lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-'
@@ -20,7 +18,7 @@ const UUID = `(lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || 
 
 const TABLES = `
 CREATE TABLE IF NOT EXISTS users (
-  id         TEXT PRIMARY KEY,                     -- the ForgeBase auth user id (a mirror, filled on first call)
+  id         TEXT PRIMARY KEY,                     -- the sign-in user id (auth.js; filled on first call)
   email      TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT ${NOW},
   seen_at    TEXT NOT NULL DEFAULT ${NOW}
@@ -284,7 +282,7 @@ CREATE TABLE IF NOT EXISTS prayer_times (
   PRIMARY KEY (city, day)
 );
 
--- The doorbell. Realtime streams this table; clients re-fetch through the API when a counter moves.
+-- The doorbell. A change here rings the live sockets (http.js); clients re-fetch through the API.
 -- business_id = nil uuid is Ahmed's admin channel. No personal data ever lives here.
 CREATE TABLE IF NOT EXISTS live_pings (
   business_id TEXT PRIMARY KEY,
@@ -418,6 +416,44 @@ CREATE TABLE IF NOT EXISTS chat_contacts (
 );
 CREATE INDEX IF NOT EXISTS chat_contacts_status_idx ON chat_contacts(status, created_at);
 
+-- Sign-in by emailed link (api/auth.js). Only a hash of each token is kept.
+CREATE TABLE IF NOT EXISTS auth_links (
+  token_hash  TEXT PRIMARY KEY,
+  email       TEXT NOT NULL,
+  redirect_to TEXT NOT NULL,
+  ip_hash     TEXT NOT NULL DEFAULT '',
+  created_at  TEXT NOT NULL DEFAULT ${NOW},
+  expires_at  TEXT NOT NULL,
+  used_at     TEXT
+);
+CREATE INDEX IF NOT EXISTS auth_links_email_idx ON auth_links(email, created_at);
+CREATE INDEX IF NOT EXISTS auth_links_ip_idx ON auth_links(ip_hash, created_at);
+
+CREATE TABLE IF NOT EXISTS auth_sessions (
+  id           TEXT PRIMARY KEY,
+  user_id      TEXT NOT NULL,
+  refresh_hash TEXT NOT NULL UNIQUE,
+  created_at   TEXT NOT NULL DEFAULT ${NOW},
+  expires_at   TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS auth_sessions_user_idx ON auth_sessions(user_id);
+
+-- Uploaded logos, served at /files/<key>.
+CREATE TABLE IF NOT EXISTS files (
+  key        TEXT PRIMARY KEY,
+  type       TEXT NOT NULL,
+  body       BLOB NOT NULL,
+  created_at TEXT NOT NULL DEFAULT ${NOW}
+);
+
+-- Uslub's assistant Shatha (shatha.js): messages per visitor hash, or '*' for the site, per Riyadh day.
+CREATE TABLE IF NOT EXISTS shatha_usage (
+  day  TEXT NOT NULL,
+  who  TEXT NOT NULL,
+  n    INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, who)
+);
+
 -- Sweatpants vs Dory (Ahmed's friendly-match page). Touches none of the booking tables.
 CREATE TABLE IF NOT EXISTS bet_matches (
   slug       TEXT PRIMARY KEY,
@@ -443,7 +479,7 @@ INSERT OR IGNORE INTO bet_matches (slug) VALUES ('sweatpants-vs-dory');
 `;
 
 // One staff member can never hold two overlapping live bookings — the Postgres exclusion constraint,
-// as triggers. The api's booking code checks first; these catch anything else (Studio edits included).
+// as triggers. The api's booking code checks first; these catch anything else (hand edits included).
 const EXCLUSION = `
 DROP TRIGGER IF EXISTS bookings_staff_excl_ins;
 CREATE TRIGGER bookings_staff_excl_ins BEFORE INSERT ON bookings

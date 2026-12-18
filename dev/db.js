@@ -1,23 +1,24 @@
-// Local database for Mamar: the same SQLite schema and the same API code that run on ForgeBase
-// (platform/forgebase/api), plus a password table for local sign-in. Used by server.js and the tests.
+// Local database for Mamar: the same SQLite schema and the same API code that run on Cloudflare
+// (platform/server/api), plus a password table for local sign-in. Used by server.js and the tests.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { openDb as openSqlite, one, run, all } from '../platform/forgebase/api/lib/db.js';
-import { importData } from '../platform/forgebase/api/lib/import.js';
-import { createBackend, toApiError } from '../platform/forgebase/api/backend.js';
-import { ApiError } from '../platform/forgebase/api/lib/core.js';
+import { openDb as openSqlite } from '../platform/server/api/lib/sqlite-node.js';
+import { one, run, all } from '../platform/server/api/lib/db.js';
+import { importData } from '../platform/server/api/lib/import.js';
+import { createBackend, toApiError } from '../platform/server/api/backend.js';
+import { ApiError } from '../platform/server/api/lib/core.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..');                        // mamar/
-const SEED = path.join(ROOT, 'platform', 'forgebase', 'seed', 'demo.json');
+const SEED = path.join(ROOT, 'platform', 'server', 'seed', 'demo.json');
 
 export { ApiError, toApiError };
 
 /**
  * Open (or create) the database. file ':memory:' for tests. Returns
- * { sqlite, api, exec(sql), query(sql, params) → { rows }, close(), onAfter }.
+ * { sqlite (the lib/db.js driver), api, exec(sql), query(sql, params) → { rows }, close(), onAfter }.
  */
 export async function openDb({ file = ':memory:', demo = true, log = () => {} } = {}) {
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -45,7 +46,7 @@ export async function rpc(db, name, args = {}, ctx = {}) {
   return result;
 }
 
-// ───────────── local users (the stand-in for ForgeBase Auth) ─────────────
+// ───────────── local users (the stand-in for emailed sign-in links) ─────────────
 
 export function hashPassword(pw) {
   const salt = crypto.randomBytes(16);
@@ -92,12 +93,12 @@ export async function seedPrayerTimes(db, { fromISO, days = 400, city = 'jeddah'
   const mod = await import(new URL('../platform/prayer.js', import.meta.url));
   const rows = mod.prayerYear(fromISO, days);
   const s = db.sqlite;
-  s.exec('BEGIN');
-  for (const r of rows) {
-    run(s, `INSERT INTO prayer_times (city, day, fajr, dhuhr, asr, maghrib, isha) VALUES (?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT (city, day) DO UPDATE SET fajr = excluded.fajr, dhuhr = excluded.dhuhr, asr = excluded.asr,
-      maghrib = excluded.maghrib, isha = excluded.isha`, city, r.day, r.fajr, r.dhuhr, r.asr, r.maghrib, r.isha);
-  }
-  s.exec('COMMIT');
+  s.tx(() => {
+    for (const r of rows) {
+      run(s, `INSERT INTO prayer_times (city, day, fajr, dhuhr, asr, maghrib, isha) VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (city, day) DO UPDATE SET fajr = excluded.fajr, dhuhr = excluded.dhuhr, asr = excluded.asr,
+        maghrib = excluded.maghrib, isha = excluded.isha`, city, r.day, r.fajr, r.dhuhr, r.asr, r.maghrib, r.isha);
+    }
+  });
   return rows.length;
 }

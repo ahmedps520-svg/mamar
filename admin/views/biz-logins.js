@@ -1,4 +1,4 @@
-// Business → Owner logins. Local: create the login here (dev server). Cloud (ForgeBase): invite by
+// Business → Owner logins. Local: create the login here (dev server). Cloud (Cloudflare): invite by
 // email; the owner signs in with an emailed link. Credentials are shown once, with copy buttons and a WhatsApp prefill.
 import { h, sheet, confirmDialog, toast } from '../../platform/ui/kit.js';
 import { t } from '../../platform/i18n.js';

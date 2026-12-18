@@ -1,0 +1,20 @@
+# Mamar's backend on Cloudflare (Workers Free plan is enough). Deploy from this folder: npx wrangler deploy
+# Secrets are set once with `npx wrangler secret put <NAME>` (README.md): ANTHROPIC_API_KEY, GMAIL_USER,
+# GMAIL_APP_PASSWORD. They never go in this file or the repo.
+name = "mamar-api"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = false
+
+[[durable_objects.bindings]]
+name = "MAMAR"
+class_name = "Mamar"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Mamar"]
+
+[observability]
+enabled = true

@@ -76,7 +76,7 @@ export const SERVICES = [
     },
   },
   {
-    // Facts behind the system features: the attendance system Mamar runs for a company on ForgeBase (Nov 2026):
+    // Facts behind the system features: the attendance system Mamar runs for a company on Cloudflare (Nov 2026):
     // ID/iqama + PIN sign-in, check-in/out with location, site and photo, shifts, grace period, days off, worked hours, HR dashboard.
     slug: 'companies', icon: 'building', visual: 'staff',
     name: { ar: 'مواقع وأنظمة للشركات', en: 'Company sites & systems' },
@@ -271,7 +271,7 @@ export const FILTERS = [
   { id: 'other', ar: 'أخرى', en: 'Other' },
 ];
 
-export const STACK = ['Claude by Anthropic', 'ForgeBase', 'WhatsApp Business Platform', 'Stripe', 'Moyasar', 'Next.js', 'React', 'GitHub', 'Resend', 'OpenStreetMap', 'Web Push'];
+export const STACK = ['Claude by Anthropic', 'Cloudflare', 'WhatsApp Business Platform', 'Stripe', 'Moyasar', 'Next.js', 'React', 'GitHub', 'Resend', 'OpenStreetMap', 'Web Push'];
 
 /* ───────────── FAQ (homepage shows the first seven; service pages pick by key) ───────────── */
 export const FAQ = {

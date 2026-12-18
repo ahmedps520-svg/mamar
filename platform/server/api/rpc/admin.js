@@ -1,4 +1,4 @@
-// Mamar on ForgeBase · selling Mamar and Ahmed's admin (was 004_admin.sql, plus the owner invites and
+// Mamar API · selling Mamar and Ahmed's admin (was 004_admin.sql, plus the owner invites and
 // server secrets of 006_invites.sql and the chat inbox of 008_chat_contact.sql).
 //
 // The price sheet and the configurator estimate, setup requests (the /start/ form and assisted drafts),

@@ -1,4 +1,4 @@
-// Mamar on ForgeBase · load rows exported from the Postgres version (to_jsonb of each row) into SQLite.
+// Mamar API · load rows exported from the Postgres version (to_jsonb of each row) into SQLite.
 // Used for the demo seed (seed/demo.json), the tests, and moving the live Supabase data across.
 import { TYPES } from './schema.js';
 import { all, run } from './db.js';

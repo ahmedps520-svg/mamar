@@ -64,7 +64,7 @@ const scope = new URL(self.registration.scope);
 const ours = (url) => url.origin === scope.origin
   && (url.pathname.startsWith(scope.pathname) || url.pathname.startsWith('/platform/'))
   && !url.pathname.startsWith('/api/')
-  && !url.pathname.includes('/forgebase/');
+  && !url.pathname.includes('/server/');
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;

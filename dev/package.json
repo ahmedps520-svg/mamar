@@ -2,7 +2,7 @@
   "name": "mamar-booking-dev",
   "private": true,
   "type": "module",
-  "description": "Local server for Mamar: serves mamar/ and runs the same API code as ForgeBase (platform/forgebase/api) over a local SQLite file.",
+  "description": "Local server for Mamar: serves mamar/ and runs the same API code as Cloudflare (platform/server/api) over a local SQLite file.",
   "scripts": {
     "start": "node server.js",
     "test": "node --test"

@@ -1,10 +1,10 @@
 // The Mamar assistant on mamar.site: a small chat that only talks about Mamar.
-// Answers come from Mamar's ForgeBase (the api function's /chat, Claude Haiku behind it); this file is just the window.
+// Answers come from the Mamar API on Cloudflare (POST /chat, Claude Haiku behind it); this file is just the window.
 // The conversation lives in sessionStorage for this tab only; nothing about the visitor is stored here.
-import { API, FORGEBASE_ANON_KEY } from '/platform/config.js';
+import { API } from '/platform/config.js';
 
 const ENDPOINT = `${API}/chat`;
-const HEADERS = { 'content-type': 'application/json', apikey: FORGEBASE_ANON_KEY, authorization: `Bearer ${FORGEBASE_ANON_KEY}` };
+const HEADERS = { 'content-type': 'application/json' };
 const WA = 'https://wa.me/966559797724';
 const MAX = 600;
 const KEY = 'mamar-chat';

@@ -1,7 +1,7 @@
 // Mamar Booking — local server. Runs the whole platform on this computer with no accounts:
 //   • serves mamar/ exactly like GitHub Pages does (including 404.html for /b/<name>)
-//   • /api/rpc/<fn>  the same API code ForgeBase runs (platform/forgebase/api), over a local SQLite file
-//   • /api/auth/*    a tiny stand-in for ForgeBase Auth
+//   • /api/rpc/<fn>  the same API code Cloudflare runs (platform/server/api), over a local SQLite file
+//   • /api/auth/*    a tiny stand-in for sign-in (passwords instead of emailed links)
 //   • /api/live      server-sent events (the local version of Realtime)
 //   • real Web Push + an email outbox when someone finishes the setup flow
 //
@@ -53,7 +53,7 @@ for (const u of seedUsers.users) await ensureUser(db, u.email, u.password, u);
   }
 }
 
-// ───────────── tokens (HMAC-signed, the local stand-in for ForgeBase JWTs) ─────────────
+// ───────────── tokens (HMAC-signed, the local stand-in for the sign-in JWTs) ─────────────
 const b64u = (b) => Buffer.from(b).toString('base64url');
 function signToken(payload) {
   const body = b64u(JSON.stringify(payload));
@@ -77,9 +77,9 @@ const ctxOf = (req) => {
 // ───────────── live (SSE) ─────────────
 // SQLite has no LISTEN/NOTIFY: after every call, compare the live_pings counters and ring the changed ones.
 const clients = new Set();
-const seen = new Map(db.sqlite.prepare('SELECT * FROM live_pings').all().map((r) => [r.business_id, r]));
+const seen = new Map(db.sqlite.all('SELECT * FROM live_pings', []).map((r) => [r.business_id, r]));
 function ringChanges() {
-  for (const r of db.sqlite.prepare('SELECT * FROM live_pings').all()) {
+  for (const r of db.sqlite.all('SELECT * FROM live_pings', [])) {
     const o = seen.get(r.business_id) || { catalog_v: 0, slots_v: 0, admin_v: 0 };
     const kinds = [r.catalog_v !== o.catalog_v && 'catalog', r.slots_v !== o.slots_v && 'slots', r.admin_v !== o.admin_v && 'admin'].filter(Boolean);
     seen.set(r.business_id, r);
@@ -191,7 +191,7 @@ async function api(req, res, url) {
     return send(res, 200, { user: { id: c.sub, email: c.email }, is_admin: await isAdmin(db, c.sub) });
   }
 
-  // Local stand-in for "ForgeBase Studio → Authentication → Create user".
+  // Local-only: create a login with a password (on Cloudflare, owners are invited by email instead).
   if (p === '/api/admin/users' && req.method === 'POST') {
     await needAdmin(req);
     const { email, password } = await json(req);

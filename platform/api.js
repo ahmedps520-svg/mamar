@@ -1,6 +1,6 @@
 // Mamar Booking — one client for both backends. Every surface talks to the server only through
-// rpc(name, args); the same API code (platform/forgebase/api) answers locally (dev server) and on ForgeBase.
-import { backend, cloudReady, PLATFORM_ORIGIN, FORGEBASE_URL, FORGEBASE_ANON_KEY, API, GITHUB_REPO } from './config.js';
+// rpc(name, args); the same API code (platform/server/api) answers locally (dev server) and on Cloudflare.
+import { backend, cloudReady, PLATFORM_ORIGIN, API, GITHUB_REPO } from './config.js';
 
 export class ApiError extends Error {
   constructor(code, detail = null, status = 0) {
@@ -11,7 +11,7 @@ export class ApiError extends Error {
   }
 }
 
-const SESSION_KEY = 'mamar-session-fb';      // new name on the move to ForgeBase: old Supabase sessions are ignored
+const SESSION_KEY = 'mamar-session-cf';      // new name on the move to Cloudflare: old ForgeBase sessions are ignored
 const store = {
   get() { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch { return null; } },
   set(v) { try { v ? localStorage.setItem(SESSION_KEY, JSON.stringify(v)) : localStorage.removeItem(SESSION_KEY); } catch { /* private mode */ } },
@@ -52,7 +52,7 @@ export async function rpc(name, args = {}, { retried = false } = {}) {
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
   if (res.ok) return data;
 
-  // Expired session on ForgeBase → refresh once and retry.
+  // Expired session → refresh once and retry.
   if (backend() === 'cloud' && res.status === 401 && !retried && store.get()?.access_token) {
     // a dead session must not break public pages: refresh it, or carry on signed out
     if (await refresh() || name.startsWith('pub_')) return rpc(name, args, { retried: true });
@@ -60,10 +60,10 @@ export async function rpc(name, args = {}, { retried = false } = {}) {
   throw toError(res.status, data);
 }
 
-/** apikey for ForgeBase, plus the signed-in user's own token when there is one. */
+/** The signed-in user's own token, when there is one (signed out, calls need no headers at all). */
 function cloudHeaders() {
   const tok = store.get()?.access_token;
-  return { apikey: FORGEBASE_ANON_KEY, authorization: `Bearer ${tok || FORGEBASE_ANON_KEY}` };
+  return tok ? { authorization: `Bearer ${tok}` } : {};
 }
 
 function toError(status, data) {
@@ -96,15 +96,8 @@ export async function signIn(identifier, password) {
     if (!r.ok) throw new ApiError(d.code || 'BAD_LOGIN', null, r.status);
     s = { access_token: d.access_token, expires_at: d.expires_at, user: d.user };
   } else {
-    if (!cloudReady()) throw new ApiError('NOT_CONFIGURED');
-    const r = await fetch(`${FORGEBASE_URL}/auth/v1/token?grant_type=password`, {
-      method: 'POST', headers: { 'content-type': 'application/json', apikey: FORGEBASE_ANON_KEY },
-      body: JSON.stringify({ email: toEmail(identifier), password }),
-    });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new ApiError('BAD_LOGIN', null, r.status);
-    s = { access_token: d.access_token, refresh_token: d.refresh_token, expires_at: d.expires_at
-      || Math.floor(Date.now() / 1000) + (d.expires_in || 3600), user: { id: d.user?.id, email: d.user?.email } };
+    // On mamar.site everyone signs in with an emailed link (sendMagicLink); passwords exist only locally.
+    throw new ApiError('USE_EMAIL_LINK');
   }
   store.set(s);
   emit();
@@ -115,8 +108,8 @@ async function refresh() {
   const s = store.get();
   if (!s?.refresh_token) { if (s) { store.set(null); emit(); } return false; }
   try {
-    const r = await fetch(`${FORGEBASE_URL}/auth/v1/token?grant_type=refresh_token`, {
-      method: 'POST', headers: { 'content-type': 'application/json', apikey: FORGEBASE_ANON_KEY },
+    const r = await fetch(`${API}/auth/token?grant_type=refresh_token`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ refresh_token: s.refresh_token }),
     });
     if (!r.ok) { store.set(null); emit(); return false; }
@@ -129,18 +122,19 @@ async function refresh() {
 
 // ───────────── sign in with an emailed link (cloud) ─────────────
 
-/** Email a one-time sign-in link. The first sign-in creates the login; nobody sets a password. */
+/** Email a one-time sign-in link (only addresses Mamar knows get one). Nobody sets a password. */
 export async function sendMagicLink(email, returnPath) {
   const addr = String(email || '').trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(addr)) throw new ApiError('BAD_EMAIL');
   if (backend() === 'local') throw new ApiError('LOCAL_PASSWORD');
   if (!cloudReady()) throw new ApiError('NOT_CONFIGURED');
   const back = new URL(returnPath || location.pathname, location.origin).href;
-  const r = await fetch(`${FORGEBASE_URL}/auth/v1/otp?redirect_to=${encodeURIComponent(back)}`, {
-    method: 'POST', headers: { 'content-type': 'application/json', apikey: FORGEBASE_ANON_KEY },
-    body: JSON.stringify({ email: addr, create_user: true }),
+  const r = await fetch(`${API}/auth/otp`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email: addr, redirect_to: back }),
   });
-  if (r.status === 429) throw new ApiError('RATE_LIMITED', null, 429);
+  if (r.status === 429) throw new ApiError('LINK_LIMIT', null, 429);
+  if (r.status === 502) throw new ApiError('EMAIL_FAILED', null, 502);
   if (!r.ok) throw new ApiError('SERVER_ERROR', await r.text().catch(() => null), r.status);
   return true;
 }
@@ -171,7 +165,7 @@ export let authRedirectError = null;
 export function signOut() {
   const s = store.get();
   if (backend() === 'cloud' && s?.access_token && cloudReady()) {
-    fetch(`${FORGEBASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: FORGEBASE_ANON_KEY, authorization: `Bearer ${s.access_token}` } }).catch(() => {});
+    fetch(`${API}/auth/logout`, { method: 'POST', headers: { authorization: `Bearer ${s.access_token}` } }).catch(() => {});
   }
   store.set(null);
   emit();
@@ -189,7 +183,7 @@ export function onAuthChange(cb) { listeners.add(cb); return () => listeners.del
 // ───────────── admin helpers ─────────────
 
 /**
- * Create a login for an owner. Locally the dev server does it. On ForgeBase owners are invited by email
+ * Create a login for an owner. Locally the dev server does it. On Cloudflare owners are invited by email
  * instead: rpc('adm_attach_owner', {business_id, email}), and their first email link signs them in.
  */
 export async function adminCreateUser(email, password) {
@@ -214,7 +208,7 @@ export async function uploadLogo(file, businessId) {
     return new URL(d.url, PLATFORM_ORIGIN).href;
   }
   if (!['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'].includes(file.type)) throw new ApiError('BAD_INPUT');
-  // The api function checks the caller is an admin, then stores it in ForgeBase's public logos bucket.
+  // The API checks the caller is an admin, then keeps the file and serves it at <API>/files/….
   const r = await fetch(`${API}/upload?business_id=${encodeURIComponent(businessId || '')}`, {
     method: 'POST', headers: { ...cloudHeaders(), 'content-type': file.type }, body: file,
   });
@@ -268,10 +262,10 @@ export async function demoPay(booking_id, token, outcome = 'paid') {
   return d;
 }
 
-/** Verify a real Moyasar payment through the api function (cloud only). */
+/** Verify a real Moyasar payment through the API (cloud only). */
 export async function verifyPayment(booking_id, token, moyasar_id) {
   const r = await fetch(`${API}/moyasar`, {
-    method: 'POST', headers: { 'content-type': 'application/json', apikey: FORGEBASE_ANON_KEY, authorization: `Bearer ${FORGEBASE_ANON_KEY}` },
+    method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ booking_id, token, moyasar_id }),
   });
   const d = await r.json().catch(() => ({}));
@@ -304,7 +298,7 @@ export async function vapidPublicKey() {
     const r = await fetch(`${PLATFORM_ORIGIN}/api/config`);
     return (await r.json()).vapid_public;
   }
-  const r = await fetch(`${API}/vapid`, { headers: { apikey: FORGEBASE_ANON_KEY, authorization: `Bearer ${FORGEBASE_ANON_KEY}` } });
+  const r = await fetch(`${API}/vapid`);
   if (!r.ok) throw new ApiError('NOT_CONFIGURED', null, r.status);
   return (await r.json()).vapid_public;
 }

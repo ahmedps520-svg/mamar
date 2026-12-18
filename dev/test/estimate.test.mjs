@@ -3,7 +3,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb, rpc } from '../db.js';
 import { estimate, deltaFor } from '../../platform/estimate.js';
-import { serverEstimate } from '../../platform/forgebase/api/rpc/admin.js';
+import { serverEstimate } from '../../platform/server/api/rpc/admin.js';
 
 let db, sheet;
 before(async () => { db = await openDb({ demo: false }); sheet = await rpc(db, 'pub_price_sheet', {}); });

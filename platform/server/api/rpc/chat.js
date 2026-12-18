@@ -1,4 +1,4 @@
-// Mamar on ForgeBase · the website assistant's daily caps and "talk to a person" (was 007/008_chat*.sql).
+// Mamar API · the website assistant's daily caps and "talk to a person" (was 007/008_chat*.sql).
 // The admin side (adm_chat_*) lives in admin.js.
 import { val, run, insert } from '../lib/db.js';
 import { err, txt, intOr, left, btrim, phone, newId, riyadhDay, addDays, iso, notification } from '../lib/core.js';

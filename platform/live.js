@@ -2,15 +2,17 @@
 // catalogue (prices, offers, services) or slots (bookings, blocks) change; listeners re-fetch.
 //   const stop = live(businessId, ({catalog, slots, admin}) => refresh())
 //   live('admin', …) listens to Ahmed's channel (new setup requests, notifications).
-// Local: one shared EventSource to the dev server. Cloud: ForgeBase Realtime on live_pings,
-// with a 30 s polling fallback and a refresh whenever the tab becomes visible again.
-import { backend, cloudReady, PLATFORM_ORIGIN, FORGEBASE_URL, FORGEBASE_ANON_KEY, VENDOR } from './config.js';
+// Local: one shared EventSource to the dev server. Cloud: one WebSocket per business to the Worker's
+// /live (platform/server/worker.js), which rings the moment live_pings changes. Polling pub_live stays
+// as the fallback: every 30 s while the socket is down, every 5 min while it is up, and whenever the
+// tab becomes visible again.
+import { backend, cloudReady, API, PLATFORM_ORIGIN } from './config.js';
 import { rpc } from './api.js';
 
 export const ADMIN_CHANNEL = '00000000-0000-0000-0000-000000000000';
 const topics = new Map();          // id → Set<callback>
+const sockets = new Map();         // id → { open: boolean, stop() }
 let es = null;
-let sb = null;
 
 function dispatch(id, kinds) {
   const set = topics.get(id);
@@ -33,33 +35,42 @@ function ensureLocal() {
   });
 }
 
-async function ensureCloud(id) {
-  if (!cloudReady()) return;
-  if (!sb) {
-    const { createClient } = await import(VENDOR.supabase);
-    sb = createClient(FORGEBASE_URL, FORGEBASE_ANON_KEY, { auth: { persistSession: false } });
-  }
-  const last = { catalog: null, slots: null, admin: null };
-  const ch = sb.channel(`live-${id}`)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'live_pings', filter: `business_id=eq.${id}` }, (payload) => {
-      const row = payload.new || {};
-      const kinds = {
-        catalog: last.catalog !== null && row.catalog_v !== last.catalog,
-        slots: last.slots !== null && row.slots_v !== last.slots,
-        admin: last.admin !== null && row.admin_v !== last.admin,
-      };
-      if (last.catalog === null) Object.assign(kinds, { catalog: true, slots: true, admin: true });
-      last.catalog = row.catalog_v; last.slots = row.slots_v; last.admin = row.admin_v;
-      dispatch(id, kinds);
-    })
-    .subscribe();
-  return () => sb.removeChannel(ch);
+function ensureSocket(id) {
+  if (sockets.has(id) || !cloudReady() || typeof WebSocket === 'undefined') return;
+  const st = { open: false, stop: null };
+  let ws = null, tries = 0, retry = null, keep = null, stopped = false;
+  const connect = () => {
+    ws = new WebSocket(`${API.replace(/^http/, 'ws')}/live?b=${encodeURIComponent(id)}`);
+    ws.onopen = () => {
+      st.open = true;
+      // Back after a drop: something may have changed meanwhile.
+      if (tries) dispatch(id, { catalog: true, slots: true, admin: true });
+      tries = 0;
+      keep = setInterval(() => { if (ws.readyState === 1) ws.send('ping'); }, 25000);
+    };
+    ws.onmessage = (ev) => {
+      let m;
+      try { m = JSON.parse(ev.data); } catch { return; }   // 'pong'
+      if (m?.b === id && Array.isArray(m.k)) dispatch(id, Object.fromEntries(m.k.map((k) => [k, true])));
+    };
+    ws.onclose = () => {
+      st.open = false;
+      clearInterval(keep);
+      if (!stopped) retry = setTimeout(connect, Math.min(60000, 1000 * 2 ** tries++));
+    };
+  };
+  st.stop = () => { stopped = true; clearTimeout(retry); clearInterval(keep); ws?.close(); sockets.delete(id); };
+  sockets.set(id, st);
+  connect();
 }
 
 function poller(id) {
   let prev = null;
-  const tick = async () => {
+  let last = 0;
+  const tick = async (force) => {
     if (typeof document !== 'undefined' && document.hidden) return;
+    if (!force && sockets.get(id)?.open && Date.now() - last < 300000) return;
+    last = Date.now();
     try {
       const v = await rpc('pub_live', { business_id: id });
       if (prev) {
@@ -69,13 +80,13 @@ function poller(id) {
       prev = v;
     } catch { /* offline: try again next tick */ }
   };
-  tick();
+  tick(true);
   const iv = setInterval(tick, backend() === 'local' ? 60000 : 30000);
   // Re-check when the tab comes back — but only after a real absence (some browsers flicker visibility).
   let hiddenAt = 0;
   const vis = () => {
     if (document.hidden) { hiddenAt = Date.now(); return; }
-    if (Date.now() - hiddenAt > 3000) tick();
+    if (Date.now() - hiddenAt > 3000) tick(true);
   };
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', vis);
   return () => { clearInterval(iv); if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', vis); };
@@ -87,11 +98,12 @@ export function live(businessId, cb) {
   if (!id) return () => {};
   if (!topics.has(id)) topics.set(id, new Set());
   topics.get(id).add(cb);
-  const stops = [poller(id)];
+  const stopPoll = poller(id);
   if (backend() === 'local') ensureLocal();
-  else ensureCloud(id).then((s) => s && stops.push(s)).catch(() => {});
+  else ensureSocket(id);
   return () => {
     topics.get(id)?.delete(cb);
-    for (const s of stops) s();
+    stopPoll();
+    if (!topics.get(id)?.size) sockets.get(id)?.stop();
   };
 }

@@ -1,4 +1,5 @@
-# GitHub Pages: publish the site as-is, but never the local dev server folder.
+# GitHub Pages: publish the site as-is, but never the local dev server or the Cloudflare Worker's source.
 exclude:
   - dev
+  - platform/server
   - "**/README.md"

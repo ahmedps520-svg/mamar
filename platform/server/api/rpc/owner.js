@@ -1,4 +1,4 @@
-// Mamar on ForgeBase · the owner dashboard API, own_* (was 003_owner.sql).
+// Mamar API · the owner dashboard API, own_* (was 003_owner.sql).
 //
 // Every function starts with biz(): owners see only their own businesses, admins see all. Ids in
 // nested objects are re-checked against the parent business (owns / needOwns).

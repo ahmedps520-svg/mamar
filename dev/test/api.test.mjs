@@ -1,4 +1,4 @@
-// API behaviour tests — the same code ForgeBase runs (platform/forgebase/api), on an in-memory SQLite.
+// API behaviour tests — the same code Cloudflare runs (platform/server/api), on an in-memory SQLite.
 // node --test test/api.test.mjs
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -465,7 +465,7 @@ describe('email-link sign-in', () => {
     assert.equal(r.invited, true);
     const inv = await asAdmin('adm_invites', { business_id: SURA });
     assert.deepEqual(inv.items.map((x) => x.email), ['new.owner@example.com']);
-    const uid = await ensureUser(db, 'new.owner@example.com', 'x');          // = ForgeBase creating the user on first link sign-in
+    const uid = await ensureUser(db, 'new.owner@example.com', 'x');          // = the user created on first link sign-in
     const me = await rpc(db, 'own_me', {}, { role: 'authenticated', sub: uid });
     assert.deepEqual(me.businesses.map((b) => b.slug), ['sura-karting']);
     assert.equal((await asAdmin('adm_invites', { business_id: SURA })).items.length, 0);

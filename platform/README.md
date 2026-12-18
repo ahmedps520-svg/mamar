@@ -1,17 +1,17 @@
 # Mamar Booking
 
-## Where it runs (moved to ForgeBase, Oct 2026)
+## Where it runs (moved to Cloudflare, Dec 2026)
 
 - **Site:** https://mamar.site/start/ · /b/<name> · /demo/ · /manage/ · /admin/ (GitHub Pages, as before)
-- **Backend:** Mamar's own ForgeBase on Ahmed's PC, in the project **Mamar**, reached through Tailscale Funnel. [forgebase/README.md](forgebase/README.md) covers how it fits together, how to redeploy, and what must stay true (the PC stays on).
+- **Backend:** one Cloudflare Worker, `mamar-api` (free plan), with all data in one Durable Object's SQLite. [server/README.md](server/README.md) covers how it fits together, how to redeploy, and why it's built this way. Nothing runs on Ahmed's PCs any more.
 - **Sign-in:** a link emailed to you. Nobody has a password.
   - You become admin automatically the first time you sign in with ahmedps520@gmail.com or contact@mamar.site.
   - Owners get invited by email from the admin and sign in the same way.
-- **Notifications:** the `api` function sends Web Push (it generates its own keys) and an email for every new request or chat message. Turn push on in admin → More on your phone.
+- **Notifications:** the Worker sends Web Push (it generates its own keys) and an email (Gmail) for every new request or chat message. Turn push on in admin → More on your phone.
 - **Not set up yet:**
   - Moyasar payments, only when a client buys deposits
   - the GitHub token for link-preview pages (links already work through 404.html)
-- The old Supabase project `mamar-booking` is no longer used. Its SQL is in git history, before the ForgeBase commit.
+- Earlier homes: Supabase (`mamar-booking`, until 31 Oct 2026) and ForgeBase on the spare PC (until 17 Dec 2026). Neither is used; keep both, never delete them.
 
 Mamar Booking is one booking platform that every Mamar client plugs into. All of it lives in this repo, so it deploys to **mamar.site** with your normal `git push`.
 
@@ -22,7 +22,7 @@ Mamar Booking is one booking platform that every Mamar client plugs into. All of
 | Owner dashboard | `mamar.site/manage/` | Business owners (they add it to the home screen) |
 | Admin | `mamar.site/admin/` | You: requests, businesses, prices, notifications |
 
-The pages are static files on GitHub Pages. The data (bookings, prices, logins) lives in **one ForgeBase project** that every business shares. The API walls each business off from the others.
+The pages are static files on GitHub Pages. The data (bookings, prices, logins) lives in **one Cloudflare Durable Object** that every business shares. The API walls each business off from the others.
 
 ## Running it on this computer (no accounts needed)
 
@@ -34,7 +34,7 @@ npm start
 
 Open **http://localhost:5600**:
 
-- **The database:** a local SQLite file running the exact API code ForgeBase runs (`platform/forgebase/api`). It lives in `%LOCALAPPDATA%\mamar-local`, outside OneDrive on purpose.
+- **The database:** a local SQLite file running the exact API code the Worker runs (`platform/server/api`). It lives in `%LOCALAPPDATA%\mamar-local`, outside OneDrive on purpose.
 - **Logins:** the local test logins are in `dev/seed-users.json`. They are for this computer only.
 - **Notifications:** they really push to your browser. Each email is written to `%LOCALAPPDATA%\mamar-local\outbox`.
 - **Payments:** a clearly labelled **demo payment** sheet stands in for Moyasar.
@@ -43,7 +43,7 @@ Open **http://localhost:5600**:
 
 ## Going live and redeploying
 
-It's one script: `node platform/forgebase/setup.mjs`. The details are in [forgebase/README.md](forgebase/README.md). Then push to GitHub.
+In `platform/server`, `npx wrangler deploy` (the first time also `npx wrangler login` and the secrets). The details are in [server/README.md](server/README.md). Then push to GitHub.
 
 Install the admin on your phone once:
 1. Open `mamar.site/admin/`.
@@ -68,7 +68,7 @@ Install the admin on your phone once:
 
 ```
 platform/            shared code for every page (api client, live updates, i18n, formatting, prayer times, UI kit)
-platform/forgebase/  the backend: schema, API (the ForgeBase edge function), seed data, setup
+platform/server/     the backend: the Cloudflare Worker (worker.js), API, schema, seed data
 start/ book/ manage/ admin/ demo/   the pages
 dev/                 local server + tests (never needed on mamar.site)
 ```

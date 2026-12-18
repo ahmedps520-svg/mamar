@@ -1,36 +1,17 @@
-// Mamar on ForgeBase · the SQLite connection and row conversions.
-// node:sqlite is synchronous, so one API call runs start to finish inside one BEGIN IMMEDIATE
-// transaction: nothing interleaves with it, which is what keeps two customers off the same chair.
-import { DatabaseSync } from 'node:sqlite';
-import { SCHEMA_SQL, TYPES } from './schema.js';
-
-/** Open the database file (':memory:' for tests) and make sure the schema is in place. */
-export function openDb(file, { schema = true } = {}) {
-  const db = new DatabaseSync(file);
-  db.exec('PRAGMA busy_timeout = 8000');
-  db.exec('PRAGMA foreign_keys = ON');
-  if (file !== ':memory:') db.exec('PRAGMA journal_mode = WAL');
-  if (schema) db.exec(SCHEMA_SQL);
-  return db;
-}
-
-const cache = new WeakMap();
-function stmt(db, sql) {
-  let m = cache.get(db);
-  if (!m) cache.set(db, (m = new Map()));
-  let s = m.get(sql);
-  if (!s) { s = db.prepare(sql); m.set(sql, s); }
-  return s;
-}
+// Mamar · SQL helpers and row conversions, the same for every SQLite engine.
+// The API code never touches an engine itself: it calls these helpers on a `db` driver, which is
+//   · lib/sqlite-node.js   node:sqlite, for the local dev server and the tests, or
+//   · lib/sqlite-do.js     the Durable Object's own SQLite, on Cloudflare (worker.js).
+// A driver is { all(sql, args), get(sql, args), run(sql, args) → { changes }, exec(sql), tx(fn) }.
+// Both engines are synchronous, so one API call runs start to finish inside one transaction: nothing
+// interleaves with it, which is what keeps two customers off the same chair.
+import { TYPES } from './schema.js';
 
 const args = (a) => a.map((v) => (v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v));
-export const all = (db, sql, ...a) => stmt(db, sql).all(...args(a)).map(plain);
-export const one = (db, sql, ...a) => { const r = stmt(db, sql).get(...args(a)); return r ? plain(r) : null; };
-export const run = (db, sql, ...a) => stmt(db, sql).run(...args(a));
-export const val = (db, sql, ...a) => { const r = stmt(db, sql).get(...args(a)); return r ? Object.values(r)[0] : null; };
-
-// node:sqlite rows have a null prototype; make them ordinary objects.
-const plain = (r) => Object.assign({}, r);
+export const all = (db, sql, ...a) => db.all(sql, args(a));
+export const one = (db, sql, ...a) => db.get(sql, args(a));
+export const run = (db, sql, ...a) => db.run(sql, args(a));
+export const val = (db, sql, ...a) => { const r = db.get(sql, args(a)); return r ? Object.values(r)[0] : null; };
 
 const parse = (v) => {
   if (v === null || v === undefined) return null;
@@ -74,14 +55,4 @@ export function update(db, table, patch, whereSql, ...whereArgs) {
 }
 
 /** Run fn inside one write transaction. */
-export function tx(db, fn) {
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    const r = fn();
-    db.exec('COMMIT');
-    return r;
-  } catch (e) {
-    try { db.exec('ROLLBACK'); } catch { /* already rolled back */ }
-    throw e;
-  }
-}
+export const tx = (db, fn) => db.tx(fn);

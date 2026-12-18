@@ -1,6 +1,6 @@
 // Sweatpants vs Dory · the match page's data: kick-off, venue, result and predictions.
-// Ahmed's friendly-match site; touches none of the booking tables. Change the match itself in the
-// ForgeBase Studio (Database → bet_matches): kickoff is UTC ISO, e.g. 2026-11-05T17:00:00.000Z for 20:00 Jeddah.
+// Ahmed's friendly-match site; touches none of the booking tables. Change the match itself in its
+// bet_matches row (platform/server/README.md says how): kickoff is UTC ISO, e.g. 2026-11-05T17:00:00.000Z for 20:00 Jeddah.
 import crypto from 'node:crypto';
 import { one, val, run } from '../lib/db.js';
 import { err, txt, ms } from '../lib/core.js';
