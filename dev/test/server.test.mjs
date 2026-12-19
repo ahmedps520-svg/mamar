@@ -1,12 +1,13 @@
 // The HTTP side of the backend (platform/server/api/http.js) — what runs in the Durable Object on Cloudflare —
 // over an in-memory SQLite: emailed sign-in links end to end (through a fake mail server), sessions, logos,
 // the live doorbell, CORS, and Web Push encryption checked against an independent decrypter.
-import { test, describe, before } from 'node:test';
+import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import { openDb } from '../db.js';
 import { createApi } from '../../platform/server/api/http.js';
+import * as auth from '../../platform/server/api/auth.js';
 import { encrypt, vapidAuth, generateVapidKeys, b64u } from '../../platform/server/api/lib/webpush.js';
 import { message } from '../../platform/server/api/lib/smtp.js';
 
@@ -70,6 +71,16 @@ const rpc = async (name, args, token) => {
   return { status: r.status, body: await r.json() };
 };
 
+/** The 6-digit code in a sent sign-in email. */
+const codeOf = (raw) => /Sign-in code: (\d{6})/.exec(textOf(raw))[1];
+/** Ask for a sign-in email from a given caller address (each test its own, so the per-IP limit stays out of the way). */
+const otp = async (email, ip) => {
+  const r = await req('/auth/otp', { method: 'POST', body: { email }, headers: { 'cf-connecting-ip': ip } });
+  assert.equal(r.status, 200);
+};
+/** Type a code. */
+const code_ = (email, code) => req('/auth/verify-code', { method: 'POST', body: { email, code } });
+
 /** Ask for a link, open it, return the session from the redirect. */
 async function signIn(email, back = 'https://mamar.site/admin/') {
   const before = outbox.length;
@@ -92,7 +103,7 @@ before(async () => {
   app = createApi({ db: db.sqlite, env: ENV, open: fakeSmtp(outbox), onPing: (b, k) => pings.push([b, ...k]), ip: '203.0.113.9' });
 });
 
-describe('sign-in by emailed link', () => {
+describe('sign-in by emailed link or code', () => {
   test('an admin address gets a link; opening it signs in, and the API knows them as admin', async () => {
     const s = await signIn('Boss@Mamar.test');
     assert.ok(s.access_token && s.refresh_token && +s.expires_at > Date.now() / 1000);
@@ -165,11 +176,149 @@ describe('sign-in by emailed link', () => {
     assert.equal(last.status, 429);
   });
 
+  test('the same email carries a 6-digit code; typing it signs in, then neither the code nor the link works again', async () => {
+    const before = outbox.length;
+    await otp('boss7@mamar.test', '192.0.2.1');
+    assert.equal(outbox.length, before + 1);
+    const raw = outbox.at(-1);
+    const code = codeOf(raw);
+    const head = raw.slice(0, raw.indexOf('\r\n\r\n')).replace(/\r\n /g, ' ');
+    const subject = [.../^Subject: (.*)$/m.exec(head)[1].matchAll(/=\?UTF-8\?B\?([^?]+)\?=/g)].map((m) => Buffer.from(m[1], 'base64').toString('utf8')).join('');
+    assert.ok(subject.startsWith(`${code} · `), `the code leads the subject: ${subject}`);
+    const link = /https:\/\/\S+\/auth\/verify\?token=[0-9a-f]+/.exec(textOf(raw))[0];
+    const r = await code_('Boss7@Mamar.test', code);
+    assert.equal(r.status, 200);
+    const s = await r.json();
+    assert.ok(s.access_token && s.refresh_token && s.expires_at > Date.now() / 1000);
+    assert.equal(s.user.email, 'boss7@mamar.test');
+    assert.equal((await rpc('own_me', {}, s.access_token)).body.is_admin, true);
+    const again = await code_('boss7@mamar.test', code);
+    assert.equal(again.status, 400);
+    assert.equal((await again.json()).code, 'BAD_CODE');
+    assert.match((await app.handle(new Request(link))).headers.get('location'), /error_code=otp_expired$/);
+  });
+
+  test('opening the link uses up the code too', async () => {
+    await otp('boss8@mamar.test', '192.0.2.2');
+    const raw = outbox.at(-1);
+    const link = /https:\/\/\S+\/auth\/verify\?token=[0-9a-f]+/.exec(textOf(raw))[0];
+    assert.match((await app.handle(new Request(link))).headers.get('location'), /#access_token=/);
+    assert.equal((await code_('boss8@mamar.test', codeOf(raw))).status, 400);
+  });
+
+  test('only the newest code counts', async () => {
+    await otp('boss9@mamar.test', '192.0.2.3');
+    const first = codeOf(outbox.at(-1));
+    await otp('boss9@mamar.test', '192.0.2.3');
+    const second = codeOf(outbox.at(-1));
+    if (first !== second) assert.equal((await code_('boss9@mamar.test', first)).status, 400);
+    assert.equal((await code_('boss9@mamar.test', second)).status, 200);
+  });
+
+  test('five wrong codes use a code up; an unknown address answers exactly the same way', async () => {
+    db.sqlite.run(`INSERT INTO admin_emails (email) VALUES ('guess@mamar.test')`, []);
+    for (const email of ['guess@mamar.test', 'nobody-here@example.com']) {
+      const before = outbox.length;
+      await otp(email, '192.0.2.4');
+      const code = outbox.length > before ? codeOf(outbox.at(-1)) : '000000';
+      const wrong = code === '123456' ? '654321' : '123456';
+      const answers = [];
+      for (let i = 0; i < 5; i++) { const r = await code_(email, wrong); answers.push(`${r.status} ${(await r.json()).code}`); }
+      const last = await code_(email, code);
+      answers.push(`${last.status} ${(await last.json()).code}`);
+      assert.deepEqual(answers, [...Array(5).fill('400 BAD_CODE'), '429 CODE_LIMIT'], email);
+    }
+  });
+
+  test('twenty wrong codes in a day stop codes for that address, but its link still works', async () => {
+    db.sqlite.run(`INSERT INTO admin_emails (email) VALUES ('many@mamar.test')`, []);
+    for (let n = 0; n < 4; n++) {
+      await otp('many@mamar.test', '192.0.2.5');
+      for (let i = 0; i < 5; i++) await code_('many@mamar.test', '000000' === codeOf(outbox.at(-1)) ? '111111' : '000000');
+    }
+    await otp('many@mamar.test', '192.0.2.5');
+    const raw = outbox.at(-1);
+    const r = await code_('many@mamar.test', codeOf(raw));
+    assert.equal(r.status, 429);
+    assert.equal((await r.json()).code, 'CODE_LIMIT');
+    const link = /https:\/\/\S+\/auth\/verify\?token=[0-9a-f]+/.exec(textOf(raw))[0];
+    assert.match((await app.handle(new Request(link))).headers.get('location'), /#access_token=/);
+  });
+
+  test('a code expires with its link, after an hour', () => {
+    db.sqlite.run(`INSERT INTO admin_emails (email) VALUES ('late@mamar.test')`, []);
+    const now = Date.now();
+    const { code } = db.sqlite.tx(() => auth.requestLink(db.sqlite, { email: 'late@mamar.test', ip: '192.0.2.6' }, now));
+    assert.match(code, /^\d{6}$/);
+    assert.deepEqual(db.sqlite.tx(() => auth.verifyCode(db.sqlite, { email: 'late@mamar.test', code }, now + 61 * 60e3)), { error: 'BAD_CODE' });
+  });
+
+  test('anything but six digits is a wrong code, and asks nothing of the database', async () => {
+    for (const body of [{ email: 'boss@mamar.test', code: '12345' }, { email: 'boss@mamar.test', code: 'abcdef' }, { email: 'x', code: '123456' }, {}]) {
+      const r = await req('/auth/verify-code', { method: 'POST', body });
+      assert.equal(r.status, 400);
+      assert.equal((await r.json()).code, 'BAD_CODE');
+    }
+  });
+
   test('when the mail server refuses, the request says EMAIL_FAILED', async () => {
     const broken = createApi({ db: db.sqlite, env: ENV, open: fakeSmtp([], { refuseAuth: true }), ip: '198.51.100.1' });
     const r = await broken.handle(new Request(`${BASE}/auth/otp`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'boss6@mamar.test' }) }));
     assert.equal(r.status, 502);
     assert.equal((await r.json()).code, 'EMAIL_FAILED');
+  });
+});
+
+// platform/api.js itself (what the pages run) against this server, as the iPhone Home Screen app uses it.
+describe('the Home Screen app: signs in with the code and stays signed in', () => {
+  const saved = { fetch: globalThis.fetch, localStorage: globalThis.localStorage, location: globalThis.location };
+  const storage = new Map();
+  let client;
+  let hiccups = 0;   // how many refreshes the server fails with a 503
+  before(async () => {
+    globalThis.localStorage = { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, String(v)), removeItem: (k) => storage.delete(k) };
+    globalThis.location = { origin: 'https://mamar.site', pathname: '/admin/', search: '', hash: '' };
+    globalThis.fetch = async (url, init = {}) => {
+      const u = new URL(url);
+      if (u.pathname === '/auth/token' && hiccups > 0) { hiccups--; return new Response('busy', { status: 503 }); }
+      return app.handle(new Request(`${BASE}${u.pathname}${u.search}`, { ...init, headers: { ...init.headers, 'cf-connecting-ip': '192.0.2.8' } }));
+    };
+    client = await import('../../platform/api.js');
+  });
+  after(() => Object.assign(globalThis, saved));
+
+  const session = () => JSON.parse(storage.get('mamar-session-cf') || 'null');
+  const ageToken = () => storage.set('mamar-session-cf', JSON.stringify({ ...session(), expires_at: Math.floor(Date.now() / 1000) - 5 }));
+
+  test('the code signs the app in, and its hour-long token renews itself for the 90-day session', async () => {
+    db.sqlite.run(`INSERT INTO admin_emails (email) VALUES ('phone@mamar.test')`, []);
+    await client.sendMagicLink('phone@mamar.test', '/admin/');
+    const user = await client.verifyCode('phone@mamar.test', codeOf(outbox.at(-1)));
+    assert.equal(user.email, 'phone@mamar.test');
+    assert.equal(client.currentUser()?.email, 'phone@mamar.test');
+    assert.equal((await client.rpc('own_me')).is_admin, true);
+
+    ageToken();                          // an hour later: the next call renews the token first
+    assert.equal((await client.rpc('own_me')).is_admin, true);
+    assert.ok(session().expires_at > Date.now() / 1000 + 3000);
+    const until = db.sqlite.get(`SELECT max(s.expires_at) AS e FROM auth_sessions s JOIN users u ON u.id = s.user_id WHERE u.email = 'phone@mamar.test'`, []).e;
+    assert.ok(Date.parse(until) > Date.now() + 89 * 864e5, 'each renewal pushes the session 90 days out');
+  });
+
+  test('a server hiccup while renewing keeps the app signed in; only a dead session signs it out', async () => {
+    ageToken();
+    hiccups = 1;
+    assert.equal((await client.rpc('own_me')).is_admin, true);   // the old token still works for its last minutes
+    assert.equal(client.currentUser()?.email, 'phone@mamar.test');
+
+    db.sqlite.run(`DELETE FROM auth_sessions WHERE user_id = (SELECT id FROM users WHERE email = 'phone@mamar.test')`, []);
+    await assert.rejects(client.rpc('own_me'), { code: 'NOT_ALLOWED' });
+    assert.equal(client.currentUser(), null);
+  });
+
+  test('a wrong code says BAD_CODE and leaves the app signed out', async () => {
+    await assert.rejects(client.verifyCode('phone@mamar.test', '000000'), { code: 'BAD_CODE' });
+    assert.equal(client.currentUser(), null);
   });
 });
 

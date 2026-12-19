@@ -429,6 +429,18 @@ CREATE TABLE IF NOT EXISTS auth_links (
 CREATE INDEX IF NOT EXISTS auth_links_email_idx ON auth_links(email, created_at);
 CREATE INDEX IF NOT EXISTS auth_links_ip_idx ON auth_links(ip_hash, created_at);
 
+-- The 6-digit code in the same email as each link, for the iPhone Home Screen app: iOS opens emailed links in
+-- Safari, whose storage the app doesn't share, so the app signs in with the code typed into it instead.
+-- A code and its link are one sign-in: using either one uses up both (auth_links.used_at).
+CREATE TABLE IF NOT EXISTS auth_codes (
+  link_hash  TEXT PRIMARY KEY,                     -- auth_links.token_hash
+  email      TEXT NOT NULL,
+  code_hash  TEXT NOT NULL,
+  tries      INTEGER NOT NULL DEFAULT 0,           -- wrong guesses so far
+  created_at TEXT NOT NULL DEFAULT ${NOW}
+);
+CREATE INDEX IF NOT EXISTS auth_codes_email_idx ON auth_codes(email, created_at);
+
 CREATE TABLE IF NOT EXISTS auth_sessions (
   id           TEXT PRIMARY KEY,
   user_id      TEXT NOT NULL,

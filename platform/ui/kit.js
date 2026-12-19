@@ -9,6 +9,7 @@
 
 import { t, register, dir as langDir } from '../i18n.js';
 import common from '../i18n/common.js';
+import { toLatin } from '../fmt.js';
 
 register(common);
 
@@ -157,6 +158,28 @@ export function mark() {
 /** "Made by Mamar" footer credit linking to mamar.site. */
 export function madeBy() {
   return h('a', { class: 'b-madeby', href: 'https://mamar.site', target: '_blank', rel: 'noopener' }, mark(), t('made_by'));
+}
+
+/* ---------- sign-in code ---------- */
+
+/**
+ * Turn a field's input into the box for the 6-digit sign-in code: number pad, the phone's own code autofill
+ * (iOS offers codes from Mail), Arabic digits and a pasted "123 456" accepted. onCode(code) runs once all
+ * six digits are in, so nobody has to press a button.
+ */
+export function codeInput(input, onCode) {
+  input.type = 'text';
+  for (const [k, v] of Object.entries({ inputmode: 'numeric', autocomplete: 'one-time-code', pattern: '[0-9]*', dir: 'ltr',
+    autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'go' })) input.setAttribute(k, v);
+  input.classList.add('b-code');
+  let sent = '';
+  input.addEventListener('input', () => {
+    const v = toLatin(input.value).replace(/\D/g, '').slice(0, 6);
+    if (v !== input.value) input.value = v;
+    if (v.length < 6) sent = '';
+    else if (v !== sent) { sent = v; onCode(v); }
+  });
+  return input;
 }
 
 /* ---------- haptics ---------- */

@@ -112,7 +112,10 @@ async function refresh() {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ refresh_token: s.refresh_token }),
     });
-    if (!r.ok) { store.set(null); emit(); return false; }
+    // Only a refused session signs you out; a server hiccup keeps it for the next try (the Home Screen app
+    // has no emailed link to fall back on).
+    if (r.status === 400 || r.status === 401) { store.set(null); emit(); return false; }
+    if (!r.ok) return false;
     const d = await r.json();
     store.set({ ...s, access_token: d.access_token, refresh_token: d.refresh_token,
       expires_at: d.expires_at || Math.floor(Date.now() / 1000) + (d.expires_in || 3600) });
@@ -122,7 +125,11 @@ async function refresh() {
 
 // ───────────── sign in with an emailed link (cloud) ─────────────
 
-/** Email a one-time sign-in link (only addresses Mamar knows get one). Nobody sets a password. */
+/**
+ * Email a one-time sign-in link and 6-digit code (only addresses Mamar knows get one). Nobody sets a password.
+ * The link works where the email is opened (Safari, a computer); the code is for the iPhone Home Screen app,
+ * which iOS keeps apart from Safari, so the app signs in with verifyCode() instead.
+ */
 export async function sendMagicLink(email, returnPath) {
   const addr = String(email || '').trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(addr)) throw new ApiError('BAD_EMAIL');
@@ -137,6 +144,24 @@ export async function sendMagicLink(email, returnPath) {
   if (r.status === 502) throw new ApiError('EMAIL_FAILED', null, 502);
   if (!r.ok) throw new ApiError('SERVER_ERROR', await r.text().catch(() => null), r.status);
   return true;
+}
+
+/** Sign in with the 6-digit code from that email. Throws ApiError BAD_CODE (wrong or expired) or CODE_LIMIT. */
+export async function verifyCode(email, code) {
+  if (!cloudReady()) throw new ApiError('NOT_CONFIGURED');
+  let r;
+  try {
+    r = await fetch(`${API}/auth/verify-code`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: String(email || '').trim().toLowerCase(), code: String(code || '') }),
+    });
+  } catch (e) { throw new ApiError('NETWORK', e?.message); }
+  const d = await r.json().catch(() => null);
+  if (!r.ok) throw toError(r.status, d);
+  store.set({ access_token: d.access_token, refresh_token: d.refresh_token,
+    expires_at: d.expires_at || Math.floor(Date.now() / 1000) + (d.expires_in || 3600), user: d.user });
+  emit();
+  return d.user;
 }
 
 /** Set when the emailed link came back with an error (expired / already used). */

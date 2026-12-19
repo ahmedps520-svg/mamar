@@ -1,8 +1,10 @@
 // Mamar API · sign-in for owners and Ahmed: a one-time link by email, then a session. Replaces ForgeBase Auth
 // and keeps its shape, so platform/api.js barely changed:
-//   POST /auth/otp       { email, redirect_to }   emails a link, but only to someone Mamar knows (an admin
-//                                                 address, an invited owner, or an existing member)
+//   POST /auth/otp       { email, redirect_to }   emails a link and a 6-digit code, but only to someone Mamar
+//                                                 knows (an admin address, an invited owner, or an existing member)
 //   GET  /auth/verify?token=…                     → 302 to redirect_to#access_token=…&refresh_token=…&expires_at=…
+//   POST /auth/verify-code { email, code }        → the same session as JSON (the iPhone Home Screen app, which
+//                                                 can't receive the link: iOS opens it in Safari instead)
 //   POST /auth/token?grant_type=refresh_token     { refresh_token } → a fresh access token
 //   POST /auth/logout                             ends the session (Bearer access token)
 // Access tokens are HS256 JWTs (1 hour) naming their session, so signing out takes effect at once. The
@@ -16,6 +18,8 @@ const SESSION_DAYS = 90;            // since the last refresh: an owner who open
 const LINK_MINUTES = 60;
 const PER_EMAIL_HOUR = 5;
 const PER_IP_HOUR = 20;
+const CODE_TRIES = 5;               // wrong guesses that use up one code
+const CODE_TRIES_DAY = 20;          // wrong guesses for one address in a day, across its codes (its links still work)
 const ISS = 'mamar';
 
 /** Where an emailed link may send people back to (anything else falls back to mamar.site). */
@@ -105,9 +109,11 @@ function known(db, email) {
     LIMIT 1`, email);
 }
 
+const codeHash = (email, code) => hash(`code:${email}:${code}`);
+
 /**
- * Step 1: someone asks for a link. → { email, token } to email, or { email, token: null } when the address
- * isn't one Mamar knows (the caller says "sent" either way, so nobody can probe who has an account).
+ * Step 1: someone asks for a link. → { email, token, code } to email, or { email, token: null, code: null } when
+ * the address isn't one Mamar knows (the caller says "sent" either way, so nobody can probe who has an account).
  */
 export function requestLink(db, { email, redirectTo, ip }, now = Date.now()) {
   const addr = String(email || '').trim().toLowerCase();
@@ -120,12 +126,27 @@ export function requestLink(db, { email, redirectTo, ip }, now = Date.now()) {
     throw new ApiError('RATE_LIMITED', null, 429);
   }
   run(db, 'DELETE FROM auth_links WHERE created_at < ?', isoIn(now, -2 * 864e5));
+  run(db, 'DELETE FROM auth_codes WHERE created_at < ?', isoIn(now, -2 * 864e5));
   const ok = known(db, addr);
   const t = token();
-  // Unknown addresses are recorded too (never usable: expired at once), so they count toward the limits.
+  const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0');
+  // Unknown addresses are recorded too (never usable: expired at once), so they count toward the limits and
+  // wrong codes for them behave exactly like wrong codes for a real account.
   run(db, 'INSERT INTO auth_links (token_hash, email, redirect_to, ip_hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)',
     hash(t), addr, back, ipHash, isoIn(now, 0), isoIn(now, ok ? LINK_MINUTES * 60e3 : 0));
-  return { email: addr, token: ok ? t : null };
+  run(db, 'INSERT INTO auth_codes (link_hash, email, code_hash, created_at) VALUES (?, ?, ?, ?)',
+    hash(t), addr, codeHash(addr, code), isoIn(now, 0));
+  return { email: addr, token: ok ? t : null, code: ok ? code : null };
+}
+
+/** The address's user (made on first sign-in) and a new session for them. */
+function signInAs(db, email, now) {
+  let user = one(db, 'SELECT id, email FROM users WHERE email = ? ORDER BY created_at LIMIT 1', email);
+  if (!user) {
+    user = { id: newId(), email };
+    run(db, 'INSERT INTO users (id, email, created_at, seen_at) VALUES (?, ?, ?, ?)', user.id, user.email, isoIn(now, 0), isoIn(now, 0));
+  }
+  return issue(db, user, now);
 }
 
 /** Step 2: the link is opened. → { redirect } with the session in the URL hash, or an #error_code. */
@@ -136,15 +157,37 @@ export function verifyLink(db, t, now = Date.now()) {
     return { redirect: `${back.split('#')[0]}#error=access_denied&error_code=otp_expired` };
   }
   run(db, 'UPDATE auth_links SET used_at = ? WHERE token_hash = ?', isoIn(now, 0), row.token_hash);
-  let user = one(db, 'SELECT id, email FROM users WHERE email = ? ORDER BY created_at LIMIT 1', row.email);
-  if (!user) {
-    user = { id: newId(), email: row.email };
-    run(db, 'INSERT INTO users (id, email, created_at, seen_at) VALUES (?, ?, ?, ?)', user.id, user.email, isoIn(now, 0), isoIn(now, 0));
-  }
-  const s = issue(db, user, now);
+  const s = signInAs(db, row.email, now);
   const q = new URLSearchParams({ access_token: s.access_token, refresh_token: s.refresh_token, expires_in: String(s.expires_in),
     expires_at: String(s.expires_at), token_type: 'bearer', type: 'magiclink' });
   return { redirect: `${row.redirect_to.split('#')[0]}#${q}` };
+}
+
+/**
+ * Step 2, typed instead: the code from the same email. Only the newest code for an address counts. Five wrong
+ * guesses use it up, and twenty in a day stop codes for that address until the day is over (its links still
+ * work). → { session } or { error: 'BAD_CODE' | 'CODE_LIMIT' }. Never throws, so a wrong guess still counts.
+ */
+export function verifyCode(db, { email, code }, now = Date.now()) {
+  const addr = String(email || '').trim().toLowerCase();
+  const digits = String(code ?? '').trim();
+  if (!EMAIL_RE.test(addr) || !/^\d{6}$/.test(digits)) return { error: 'BAD_CODE' };
+  if (val(db, 'SELECT coalesce(sum(tries), 0) FROM auth_codes WHERE email = ? AND created_at > ?', addr, isoIn(now, -864e5)) >= CODE_TRIES_DAY) {
+    return { error: 'CODE_LIMIT' };
+  }
+  const row = one(db, `SELECT c.link_hash, c.code_hash, c.tries, l.expires_at, l.used_at FROM auth_codes c
+    JOIN auth_links l ON l.token_hash = c.link_hash WHERE c.email = ? ORDER BY c.created_at DESC, c.rowid DESC LIMIT 1`, addr);
+  if (!row) return { error: 'BAD_CODE' };
+  if (row.tries >= CODE_TRIES) return { error: 'CODE_LIMIT' };
+  const want = Buffer.from(row.code_hash);
+  const got = Buffer.from(codeHash(addr, digits));
+  const right = want.length === got.length && crypto.timingSafeEqual(want, got);
+  if (!right || row.used_at || row.expires_at <= isoIn(now, 0)) {
+    run(db, 'UPDATE auth_codes SET tries = tries + 1 WHERE link_hash = ?', row.link_hash);
+    return { error: 'BAD_CODE' };
+  }
+  run(db, 'UPDATE auth_links SET used_at = ? WHERE token_hash = ?', isoIn(now, 0), row.link_hash);
+  return { session: signInAs(db, addr, now) };
 }
 
 /** A new access token for a live session (the refresh token itself stays the same). */

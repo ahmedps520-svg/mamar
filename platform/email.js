@@ -4,7 +4,7 @@
 // One source for every email Mamar sends:
 //   • the `notify` Edge Function imports this file (pinned to a commit) for request / plan / test emails
 //   • dev/server.js imports it for the local outbox
-//   • authTemplate() produces the sign-in email; platform/server/api/http.js sends it (/auth/otp)
+//   • authEmail() produces the sign-in email (code + link); platform/server/api/http.js sends it (/auth/otp)
 // Pure functions, no DOM, no dependencies.
 
 export const BRAND = {
@@ -295,15 +295,23 @@ export function testEmail(whenText = '') {
 /* ───────── Sign-in: the email owners and Ahmed receive ───────── */
 
 /**
- * HTML for the sign-in email (sent by platform/server/api/http.js at /auth/otp).
- * Arabic first, English below, one big button. The sender fills in {{link}}.
+ * The sign-in email (sent by platform/server/api/http.js at /auth/otp) → { subject, html, text }.
+ * The 6-digit code comes first and large (the iPhone Home Screen app signs in with it: iOS opens links in
+ * Safari, not the app), then the button for everywhere else. Arabic first, English below.
  */
-export function authTemplate(url = '{{link}}') {
+export function authEmail(url, code) {
   const content = [
     `<tr><td class="px" style="padding:36px 32px 6px" dir="rtl" align="right">
       <p style="margin:0 0 14px;font-family:${F.ar};font-size:13px;color:${BRAND.red}">تسجيل الدخول</p>
-      <h1 class="h1" style="margin:0;font-family:${F.ar};font-weight:600;font-size:28px;line-height:1.5;color:${BRAND.ink}">رابط دخولك إلى ممر</h1>
-      <p style="margin:12px 0 0;font-family:${F.ar};font-size:15px;line-height:1.9;color:${BRAND.ink2}">اضغط الزر لتدخل إلى لوحتك مباشرة. الرابط صالح لساعة واحدة ويُستخدم مرة واحدة.</p>
+      <h1 class="h1" style="margin:0;font-family:${F.ar};font-weight:600;font-size:28px;line-height:1.5;color:${BRAND.ink}">رمز دخولك إلى ممر</h1>
+      <p style="margin:12px 0 0;font-family:${F.ar};font-size:15px;line-height:1.9;color:${BRAND.ink2}">اكتب هذا الرمز في تطبيق ممر، أو اضغط الزر لتدخل من هذا الجهاز. صالح لساعة واحدة ويُستخدم مرة واحدة.</p>
+    </td></tr>`,
+    `<tr><td class="px" style="padding:22px 32px 6px" align="center">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
+        <td bgcolor="${BRAND.panel2}" align="center" style="background:${BRAND.panel2};border:1px solid ${BRAND.line};border-radius:14px;padding:16px 12px 20px">
+          <p style="margin:0 0 6px;font-family:${F.ar};font-size:12.5px;line-height:1.6;color:${BRAND.mut}">رمز الدخول · Sign-in code</p>
+          <p dir="ltr" style="margin:0;padding-left:.28em;font-family:${F.m};font-size:38px;line-height:1.2;font-weight:600;letter-spacing:.28em;color:${BRAND.ink}">${esc(code)}</p>
+        </td></tr></table>
     </td></tr>`,
     `<tr><td class="px" style="padding:22px 32px 6px" dir="rtl" align="right">${button(url, '&nbsp;ادخل الآن&nbsp;', 'red')}</td></tr>`,
     `<tr><td class="px" style="padding:26px 32px 6px">
@@ -311,8 +319,8 @@ export function authTemplate(url = '{{link}}') {
     </td></tr>`,
     `<tr><td class="px" style="padding:20px 32px 6px" dir="ltr" align="left">
       <p style="margin:0 0 10px;font-family:${F.m};font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:${BRAND.red}">Sign in</p>
-      <h2 style="margin:0;font-family:${F.d};font-weight:400;font-size:30px;line-height:1.1;color:${BRAND.ink}">Your sign-in link to Mamar</h2>
-      <p style="margin:12px 0 0;font-family:${F.b};font-size:15px;line-height:1.65;color:${BRAND.ink2}">Tap the button to go straight to your dashboard. The link works once and expires in an hour.</p>
+      <h2 style="margin:0;font-family:${F.d};font-weight:400;font-size:30px;line-height:1.1;color:${BRAND.ink}">Your Mamar sign-in code</h2>
+      <p style="margin:12px 0 0;font-family:${F.b};font-size:15px;line-height:1.65;color:${BRAND.ink2}">Type the code above in the Mamar app, or tap the button to sign in on this device. It works once and expires in an hour.</p>
     </td></tr>`,
     `<tr><td class="px" style="padding:22px 32px 10px" dir="ltr" align="left">${button(url, 'Sign in  →', 'ink')}</td></tr>`,
     `<tr><td class="px" style="padding:16px 32px 34px" dir="ltr" align="left">
@@ -320,9 +328,12 @@ export function authTemplate(url = '{{link}}') {
       <p dir="rtl" style="margin:6px 0 0;text-align:right;font-family:${F.ar};font-size:12.5px;line-height:1.8;color:${BRAND.mut}">لم تطلب هذا؟ تجاهل الرسالة، فلا أحد يستطيع الدخول دونها.</p>
     </td></tr>`,
   ];
-  return shell({ title: 'رابط الدخول · Sign in', preheader: 'رابط دخولك إلى ممر · Your Mamar sign-in link', content });
+  return {
+    // The code leads the subject, so a phone's notification shows it without opening the email.
+    subject: `${code} · رمز دخولك إلى ممر · Your Mamar sign-in code`,
+    html: shell({ title: 'رمز الدخول · Sign in', preheader: 'اكتبه في التطبيق أو اضغط الزر · Type it in the app or tap the button', content }),
+    text: `رمز الدخول: ${code} — أو افتح الرابط (صالح لساعة واحدة):\n${url}\n\n`
+      + `Sign-in code: ${code} — or open the link (works once, expires in an hour):\n${url}\n\n`
+      + 'لم تطلب هذا؟ تجاهل الرسالة. · Didn’t ask for this? Ignore this email.',
+  };
 }
-export const AUTH_SUBJECT = 'رابط الدخول إلى ممر · Your Mamar sign-in link';
-
-/** The plain-text part of the same email. */
-export const AUTH_TEXT = 'رابط دخولك إلى ممر (صالح لساعة واحدة):\n{{link}}\n\nYour Mamar sign-in link (works once, expires in an hour):\n{{link}}\n\nلم تطلب هذا؟ تجاهل الرسالة. · Didn’t ask for this? Ignore this email.';

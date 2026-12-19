@@ -2,11 +2,14 @@
 // {placeholders} (dev/test/i18n.test.mjs checks it). Shared words live in platform/i18n/common.js.
 export default {
   ar: {
-    'login.magic': 'أرسل لي رابط الدخول',
+    'login.magic': 'أرسل لي رمز الدخول',
     'login.need_email': 'اكتب بريدك الإلكتروني.',
     'login.magic_sent_title': 'افتح بريدك',
-    'login.magic_sent_sub': 'أرسلنا رابط دخول إلى {email}. افتحه من هذا الجهاز وستدخل مباشرة.',
-    'login.magic_again': 'إرسال الرابط من جديد',
+    'login.magic_sent_sub': 'أرسلنا رمز دخول من ٦ أرقام إلى {email}. اكتب الرمز من البريد هنا، أو افتح الرابط الذي معه.',
+    'login.magic_again': 'إرسال رمز جديد',
+    'login.code': 'رمز الدخول',
+    'login.code_need': 'اكتب الرمز المكوّن من ٦ أرقام.',
+    'login.code_submit': 'ادخل',
     'login.link_expired': 'انتهت صلاحية الرابط أو استُخدم من قبل. أرسل رابطاً جديداً.',
     /* app & navigation */
     'app.name': 'لوحة ممر',
@@ -628,11 +631,14 @@ export default {
   },
 
   en: {
-    'login.magic': 'Email me a sign-in link',
+    'login.magic': 'Email me a sign-in code',
     'login.need_email': 'Type your email address.',
     'login.magic_sent_title': 'Check your email',
-    'login.magic_sent_sub': 'We sent a sign-in link to {email}. Open it on this device and you’re in.',
-    'login.magic_again': 'Send the link again',
+    'login.magic_sent_sub': 'We sent a 6-digit code to {email}. Type the code from the email here, or open the link that comes with it.',
+    'login.magic_again': 'Send a new code',
+    'login.code': 'Sign-in code',
+    'login.code_need': 'Type the 6-digit code.',
+    'login.code_submit': 'Sign in',
     'login.link_expired': 'That link expired or was already used. Send a new one.',
     /* app & navigation */
     'app.name': 'Mamar Admin',

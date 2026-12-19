@@ -15,7 +15,7 @@ Worker  worker.js  ─►  one Durable Object "mamar" (class Mamar)
                          ├─ api/http.js     /rpc/<name>, /auth/*, /chat, /shatha, /upload, /files/*, /moyasar, /vapid
                          ├─ /live           WebSockets: rings open booking pages and dashboards when live_pings changes
                          ├─ Web Push        api/lib/webpush.js (its own VAPID keys, kept in app_secrets)
-                         └─ email           Gmail over SMTP (api/lib/smtp.js): sign-in links and alerts
+                         └─ email           Gmail over SMTP (api/lib/smtp.js): sign-in codes and links, and alerts
 ```
 
 ## Why it's built this way
@@ -29,8 +29,12 @@ Worker  worker.js  ─►  one Durable Object "mamar" (class Mamar)
 - **Gmail SMTP, not Resend.** It needs no DNS records at GoDaddy. Ahmed creates a Gmail app password once and that's it.
 - **workers.dev, not api.mamar.site.** A custom domain on a Worker needs mamar.site's DNS on Cloudflare, but it is at GoDaddy.
   Moving it is Ahmed's call. If he does, change `API` in `platform/config.js`, Uslub's `data-endpoint` and the match page's `API`.
-- **Sign-in is ours** (`api/auth.js`): a one-time link by email (valid 60 minutes), then a session. Nobody has a password.
-  Links go only to addresses we know: `admin_emails`, invited owners (`member_invites`), and existing members.
+- **Sign-in is ours** (`api/auth.js`): one email with a one-time link and a 6-digit code (both valid 60 minutes, and
+  using one uses up the other), then a session. Nobody has a password. The code exists for the iPhone Home Screen
+  app: iOS opens emailed links in Safari, whose storage the app doesn't share, so the app signs in by the code typed
+  into it (`/auth/verify-code`). Only the newest code counts; 5 wrong guesses use it up and 20 in a day stop codes
+  for that address until the next day (the link still works). Only hashes are stored.
+  Emails go only to addresses we know: `admin_emails`, invited owners (`member_invites`), and existing members.
 
 ## What runs where
 
@@ -81,7 +85,7 @@ npx wrangler secret put GMAIL_APP_PASSWORD
 
 Optional: `NOTIFY_EMAIL` is where alerts go. It defaults to `GMAIL_USER`.
 
-Then on your phone: open mamar.site/admin, sign in with the emailed link, More → turn on notifications again.
+Then on your phone: open mamar.site/admin, sign in with the emailed code (or link), More → turn on notifications again.
 The push keys are new on Cloudflare, so old phone subscriptions don't carry over.
 
 ## Day to day

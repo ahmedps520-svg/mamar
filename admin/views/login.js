@@ -1,7 +1,7 @@
 // Sign-in gate: login · "not an admin" · can't reach the server.
-import { h } from '../../platform/ui/kit.js';
+import { h, codeInput } from '../../platform/ui/kit.js';
 import { t, langToggle } from '../../platform/i18n.js';
-import { signIn, signOut, rpc, errorKey, mode, sendMagicLink, authRedirectError } from '../../platform/api.js';
+import { signIn, signOut, rpc, errorKey, mode, sendMagicLink, verifyCode, authRedirectError } from '../../platform/api.js';
 import { ic, arch, field } from '../ui.js';
 
 export default function login({ kind = 'login', err, onDone }) {
@@ -97,11 +97,11 @@ export default function login({ kind = 'login', err, onDone }) {
       linkBtn.setAttribute('aria-busy', 'true');
       try {
         await sendMagicLink(email, location.pathname + location.search);
-        card.replaceChildren(...head(t('login.magic_sent_title'), t('login.magic_sent_sub', { email })),
+        card.replaceChildren(...head(t('login.magic_sent_title'), t('login.magic_sent_sub', { email })), codeForm(email),
           h('div', { class: 'adm-gate__actions' },
             h('button', { type: 'button', class: 'b-btn b-btn--ghost b-btn--block', onClick: () => wrap.replaceWith(login({ kind, onDone })) },
               h('span', null, t('login.magic_again')))));
-        queueMicrotask(() => card.querySelector('h1')?.focus());
+        queueMicrotask(() => card.querySelector('.b-code')?.focus());
       } catch (e3) {
         linkBtn.removeAttribute('aria-busy');
         msg.textContent = t(errorKey(e3));
@@ -109,6 +109,31 @@ export default function login({ kind = 'login', err, onDone }) {
       }
     };
     linkBtn.addEventListener('click', sendLink);
+  }
+
+  // The code from the same email, typed here: the only way in from the iPhone Home Screen app, because iOS
+  // opens the emailed link in Safari, which keeps its sign-in apart from the app. boot() then checks admin.
+  function codeForm(email) {
+    const code = field({ label: t('login.code'), name: 'code' });
+    const go = h('button', { type: 'submit', class: 'b-btn b-btn--primary b-btn--block b-btn--lg' }, h('span', null, t('login.code_submit')));
+    const check = async (value) => {
+      if (go.getAttribute('aria-busy') === 'true') return;
+      if (!/^\d{6}$/.test(value)) { code.setError(t('login.code_need')); code.input.focus(); return; }
+      code.setError('');
+      go.setAttribute('aria-busy', 'true');
+      try {
+        await verifyCode(email, value);
+        onDone();
+      } catch (e4) {
+        go.removeAttribute('aria-busy');
+        code.setError(t(errorKey(e4)));
+        code.input.select();
+      }
+    };
+    codeInput(code.input, check);
+    const f = h('form', { class: 'adm-gate__form', novalidate: true }, code.el, go);
+    f.addEventListener('submit', (e) => { e.preventDefault(); check(code.input.value); });
+    return f;
   }
 
   card.append(...head(t('login.title'), t('login.sub')), form,

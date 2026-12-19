@@ -10,12 +10,12 @@ import { boot, register, t, tn, lang, onLang } from '../platform/i18n.js';
 import common from '../platform/i18n/common.js';
 import errors from '../platform/i18n/errors.js';
 import dict from './i18n.js';
-import { rpc, errorKey, signIn, signOut, currentUser, mode, sendMagicLink } from '../platform/api.js';
+import { rpc, errorKey, signIn, signOut, currentUser, mode, sendMagicLink, verifyCode } from '../platform/api.js';
 import { estimate, deltaFor } from '../platform/estimate.js';
 import { money, plusMoney, included, digits, toLatin, normalizePhone, formatPhone, durationMin } from '../platform/fmt.js';
 import { pick } from '../platform/contract.js';
 import { STUDIO } from '../platform/config.js';
-import { h, $, icon, mark, madeBy, toast, sheet, haptic, animateNumber, stepTransition, selectable, reduced } from '../platform/ui/kit.js';
+import { h, $, icon, mark, madeBy, toast, sheet, haptic, animateNumber, stepTransition, selectable, reduced, codeInput } from '../platform/ui/kit.js';
 import { hoursEditor, PRESETS, cloneHours, sanitizeHours, hoursSummary } from './hours.js';
 import { phoneMock } from './preview.js';
 
@@ -1460,9 +1460,11 @@ function renderLogin({ notAdmin = false } = {}) {
     if (byLink) {
       btn.setAttribute('aria-busy', 'true');
       try {
-        await sendMagicLink(id.input.value.trim(), location.pathname + location.search);
-        form.replaceChildren(h('h1', { class: 'b-step__q', tabindex: '-1' }, t('st.as.link_sent', { email: id.input.value.trim() })));
-        form.querySelector('h1').focus();
+        const email = id.input.value.trim();
+        await sendMagicLink(email, location.pathname + location.search);
+        const next = codeStep(email, notAdmin);
+        form.replaceWith(next);
+        next.querySelector('.b-code').focus();
       } catch (ex) {
         err.set(t(errorKey(ex)));
         id.input.focus();
@@ -1487,6 +1489,39 @@ function renderLogin({ notAdmin = false } = {}) {
   $('#barActions').replaceChildren();
   S.loginRender = () => renderLogin({ notAdmin });
   (notAdmin ? btn : id.input).focus?.({ preventScroll: true });
+}
+
+/**
+ * After the email is sent: the code from it, typed here (the only way in from the iPhone Home Screen app,
+ * because iOS opens the emailed link in Safari, which keeps its sign-in apart from the app).
+ */
+function codeStep(email, notAdmin) {
+  const code = field({ label: t('st.as.code'), name: 'code', staticLabel: true });
+  const err = groupError();
+  const go = h('button', { type: 'submit', class: 'b-btn b-btn--primary b-btn--block' }, h('span', null, t('st.as.sign_in')));
+  const check = async (value) => {
+    if (go.getAttribute('aria-busy') === 'true') return;
+    err.set(null);
+    code.setError(null);
+    if (!/^\d{6}$/.test(value)) { code.setError(t('st.as.code_need')); code.input.focus(); return; }
+    go.setAttribute('aria-busy', 'true');
+    try {
+      await verifyCode(email, value);
+      await enterAssist();
+    } catch (ex) {
+      err.set(t(errorKey(ex)));
+      code.input.select();
+    } finally { go.removeAttribute('aria-busy'); }
+  };
+  codeInput(code.input, check);
+  const form = h('form', { class: 'st-login', novalidate: true },
+    h('span', { class: 'st-login__mark', 'aria-hidden': 'true' }, mark()),
+    h('h1', { class: 'b-step__q', id: 'q-login', tabindex: '-1' }, t('st.as.link_sent', { email })),
+    code.el, err.el, go,
+    h('button', { type: 'button', class: 'b-btn b-btn--ghost b-btn--block', onClick: () => renderLogin({ notAdmin }) },
+      h('span', null, t('st.as.code_again'))));
+  form.addEventListener('submit', (e) => { e.preventDefault(); check(code.input.value); });
+  return form;
 }
 
 async function enterAssist() {

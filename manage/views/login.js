@@ -3,9 +3,9 @@
    ========================================================== */
 
 import { t, h, icon, field, studioWa, btn } from '../core.js';
-import { signIn, errorKey, mode, sendMagicLink, authRedirectError } from '../../platform/api.js';
+import { signIn, errorKey, mode, sendMagicLink, verifyCode, authRedirectError } from '../../platform/api.js';
 import { langToggle } from '../../platform/i18n.js';
-import { madeBy } from '../../platform/ui/kit.js';
+import { madeBy, codeInput } from '../../platform/ui/kit.js';
 
 export function mountLogin(root, { onDone }) {
   const id = field({ label: mode() === 'cloud' ? t('mg.login.email') : t('mg.login.id'), autocomplete: 'username', dir: 'ltr', name: 'username', inputmode: 'email' });
@@ -62,11 +62,14 @@ export function mountLogin(root, { onDone }) {
       linkBtn.setAttribute('aria-busy', 'true');
       try {
         await sendMagicLink(email, location.pathname + location.search);
-        form.replaceWith(h('div', { class: 'mg-loginform' },
+        const sent = h('div', { class: 'mg-loginform' },
           h('h2', { class: 'mg-login__title', tabindex: '-1' }, t('mg.login.magic_sent_title')),
           h('p', { class: 'mg-login__lede' }, t('mg.login.magic_sent_sub', { email })),
+          codeForm(email, onDone),
           h('button', { type: 'button', class: 'b-btn b-btn--ghost b-btn--block', onClick: () => mountLogin(root, { onDone }) },
-            h('span', null, t('mg.login.magic_again')))));
+            h('span', null, t('mg.login.magic_again'))));
+        form.replaceWith(sent);
+        sent.querySelector('.b-code').focus();
       } catch (ex) {
         err.textContent = t(errorKey(ex));
       } finally {
@@ -91,6 +94,33 @@ export function mountLogin(root, { onDone }) {
     h('footer', { class: 'mg-login__foot' }, madeBy())));
   langToggle(lang);
   requestAnimationFrame(() => id.input.focus({ preventScroll: true }));
+}
+
+/**
+ * The code from the same email, typed here: the only way in from the iPhone Home Screen app, because iOS
+ * opens the emailed link in Safari, which keeps its sign-in apart from the app.
+ */
+function codeForm(email, onDone) {
+  const code = field({ label: t('mg.login.code'), name: 'code' });
+  const go = h('button', { type: 'submit', class: 'b-btn b-btn--primary b-btn--block b-btn--lg' }, h('span', null, t('mg.login.code_submit')));
+  const check = async (value) => {
+    if (go.getAttribute('aria-busy') === 'true') return;
+    if (!/^\d{6}$/.test(value)) { code.setError(t('mg.login.code_need')); code.input.focus(); return; }
+    code.setError('');
+    go.setAttribute('aria-busy', 'true');
+    try {
+      await verifyCode(email, value);
+      onDone();
+    } catch (ex) {
+      go.removeAttribute('aria-busy');
+      code.setError(t(errorKey(ex)));
+      code.input.select();
+    }
+  };
+  codeInput(code.input, check);
+  const f = h('form', { class: 'mg-loginform', novalidate: true }, code, go);
+  f.addEventListener('submit', (e) => { e.preventDefault(); check(code.input.value); });
+  return f;
 }
 
 export function archMark() {

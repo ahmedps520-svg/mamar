@@ -65,6 +65,8 @@ ok('match page data', 'votes' in m, `kickoff ${m.kickoff ?? 'not set'}, ${m.stat
 
 const otp = await fetch(`${base}/auth/otp`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'nobody@example.com', redirect_to: 'https://mamar.site/manage/' }) });
 ok('sign-in link request (unknown address: no email)', otp.ok);
+const code = await fetch(`${base}/auth/verify-code`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'nobody@example.com', code: '000000' }) });
+ok('sign-in code check (a wrong code is refused)', code.status === 400 || code.status === 429, `${code.status} ${(await code.json().catch(() => ({}))).code}`);
 
 const v = await fetch(`${base}/vapid`).then((r) => r.json());
 ok('web push key', /^[A-Za-z0-9_-]{80,}$/.test(v.vapid_public || ''));

@@ -30,6 +30,8 @@ export default {
     'err.LOCAL_PASSWORD': 'على هذا الجهاز المحلي استخدم كلمة المرور.',
     'err.LINK_LIMIT': 'طلبت روابط دخول كثيرة. انتظر قليلاً ثم حاول مرة أخرى.',
     'err.USE_EMAIL_LINK': 'ادخل برابط يصلك على بريدك.',
+    'err.BAD_CODE': 'الرمز غير صحيح أو انتهت صلاحيته. اكتب الرمز من آخر رسالة وصلتك.',
+    'err.CODE_LIMIT': 'محاولات خاطئة كثيرة. اطلب رمزاً جديداً، أو افتح الرابط من البريد.',
   },
   en: {
     'err.NOT_FOUND': 'We couldn’t find that.',
@@ -61,5 +63,7 @@ export default {
     'err.LOCAL_PASSWORD': 'On the local server, sign in with a password.',
     'err.LINK_LIMIT': 'Too many sign-in links were asked for. Wait a little and try again.',
     'err.USE_EMAIL_LINK': 'Sign in with a link sent to your email.',
+    'err.BAD_CODE': 'That code isn’t right or has expired. Use the code from the newest email.',
+    'err.CODE_LIMIT': 'Too many wrong codes. Ask for a new one, or open the link in the email.',
   },
 };

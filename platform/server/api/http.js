@@ -10,7 +10,8 @@
 //   POST /upload?business_id=…   admin: a logo (raw image body) → { url }
 //   GET  /files/<key>         an uploaded logo
 //   POST /moyasar             { booking_id, token, moyasar_id } → verify the payment, confirm the booking
-//   POST /auth/otp · GET /auth/verify · POST /auth/token · POST /auth/logout     sign-in (auth.js)
+//   POST /auth/otp · GET /auth/verify · POST /auth/verify-code · POST /auth/token · POST /auth/logout
+//                             sign-in (auth.js)
 //   GET  /live?b=<id>         WebSocket doorbell (accepted by worker.js; see ring() below)
 //   GET  /health
 // A leading /api is accepted too (the paths the ForgeBase function had).
@@ -21,7 +22,7 @@ import crypto from 'node:crypto';
 import { one, run, all } from './lib/db.js';
 import { createBackend } from './backend.js';
 import { ApiError } from './lib/core.js';
-import { emailFor, testEmail, authTemplate, AUTH_SUBJECT, AUTH_TEXT } from './email.js';
+import { emailFor, testEmail, authEmail } from './email.js';
 import { chat } from './chat.js';
 import { shatha } from './shatha.js';
 import * as auth from './auth.js';
@@ -185,12 +186,11 @@ export function createApi({ db, env = {}, open, onPing = () => {}, ip: fallbackI
   async function authRoute(req, url, path) {
     if (path === '/auth/otp' && req.method === 'POST') {
       const body = await req.json().catch(() => ({}));
-      const { email, token } = db.tx(() => auth.requestLink(db, {
+      const { email, token, code } = db.tx(() => auth.requestLink(db, {
         email: body.email, redirectTo: url.searchParams.get('redirect_to') || body.redirect_to, ip: clientIp(req),
       }));
       if (token) {
-        const link = `${url.origin}/auth/verify?token=${token}`;
-        const sent = await mail(email, { subject: AUTH_SUBJECT, html: authTemplate(link), text: AUTH_TEXT.replaceAll('{{link}}', link) });
+        const sent = await mail(email, authEmail(`${url.origin}/auth/verify?token=${token}`, code));
         if (!sent.ok) { console.error('sign-in email', sent.error); throw new ApiError('EMAIL_FAILED', null, 502); }
       }
       return json({ ok: true });
@@ -198,6 +198,12 @@ export function createApi({ db, env = {}, open, onPing = () => {}, ip: fallbackI
     if (path === '/auth/verify' && req.method === 'GET') {
       const { redirect } = db.tx(() => auth.verifyLink(db, url.searchParams.get('token')));
       return new Response(null, { status: 302, headers: { location: redirect, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
+    }
+    if (path === '/auth/verify-code' && req.method === 'POST') {
+      const body = await req.json().catch(() => ({}));
+      const out = db.tx(() => auth.verifyCode(db, { email: body?.email, code: body?.code }));
+      if (out.error) return json({ code: out.error, detail: null }, out.error === 'CODE_LIMIT' ? 429 : 400);
+      return json(out.session);
     }
     if (path === '/auth/token' && req.method === 'POST') {
       if (url.searchParams.get('grant_type') !== 'refresh_token') throw new ApiError('BAD_INPUT');

@@ -504,6 +504,11 @@ textarea.b-field__input ~ .b-field__label { inset-block-start: 30px; }
 .b-field--static .b-field__input { height: 52px; padding-top: 0; padding-bottom: 0; }
 .b-field--static textarea.b-field__input { padding-block: var(--b-s-3); }
 .b-field--static .b-field__input::placeholder { color: var(--b-mut); opacity: .8; }
+/* A 6-digit sign-in code (codeInput() in kit.js). text-indent balances the letter-spacing after the last digit. */
+.b-field .b-field__input.b-code {
+  font-family: var(--b-font-m); font-size: var(--b-t-lg); font-variant-numeric: tabular-nums;
+  letter-spacing: .4em; text-indent: .4em; text-align: center;
+}
 
 .b-field__msg { font-size: var(--b-t-sm); color: var(--b-mut); padding-inline: 2px; line-height: 1.45; }
 .b-field.is-invalid .b-field__box,
