@@ -86,7 +86,7 @@ export function mountLogin(root, { onDone }) {
       h('h1', { class: 'mg-login__title' }, t('mg.login.title')),
       h('p', { class: 'mg-login__lede' }, t('mg.login.lede')),
       form,
-      h('p', { class: 'mg-login__help' }, t('mg.login.help'), ' ',
+      h('p', { class: 'mg-login__help' }, t(mode() === 'cloud' ? 'mg.login.help_link' : 'mg.login.help'), ' ',
         help && h('a', { href: help, target: '_blank', rel: 'noopener' }, t('mg.login.help_cta')))),
     h('footer', { class: 'mg-login__foot' }, madeBy())));
   langToggle(lang);
