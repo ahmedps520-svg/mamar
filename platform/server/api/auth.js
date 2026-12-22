@@ -11,7 +11,7 @@
 // signing key is made by the server itself on first use and kept in app_secrets: nobody types it.
 import crypto from 'node:crypto';
 import { one, run, val } from './lib/db.js';
-import { ApiError, EMAIL_RE, hash, token, newId } from './lib/core.js';
+import { ApiError, EMAIL_RE, hash, token, newId, callerHash } from './lib/core.js';
 
 const ACCESS_SECONDS = 3600;
 const SESSION_DAYS = 90;            // since the last refresh: an owner who opens the app now and then stays in
@@ -119,7 +119,7 @@ export function requestLink(db, { email, redirectTo, ip }, now = Date.now()) {
   const addr = String(email || '').trim().toLowerCase();
   if (!EMAIL_RE.test(addr) || addr.length > 200) throw new ApiError('BAD_EMAIL', null, 400);
   const back = RETURN_TO.some((r) => r.test(String(redirectTo || ''))) ? String(redirectTo) : DEFAULT_RETURN;
-  const ipHash = hash(`auth:${ip || ''}`);
+  const ipHash = callerHash(ip, 'auth') ?? hash('auth:');
   const hourAgo = isoIn(now, -3600e3);
   if (val(db, 'SELECT count(*) FROM auth_links WHERE email = ? AND created_at > ?', addr, hourAgo) >= PER_EMAIL_HOUR
     || val(db, 'SELECT count(*) FROM auth_links WHERE ip_hash = ? AND created_at > ?', ipHash, hourAgo) >= PER_IP_HOUR) {

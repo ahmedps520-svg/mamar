@@ -1,5 +1,6 @@
 // Mamar admin — shared view helpers on top of platform/ui/kit.js.
 // Every piece of data goes in through h() text nodes / textContent; nothing here writes HTML.
+import { copyText } from '../platform/ui/clipboard.js';
 import { h, icon as kitIcon, toast, reduced } from '../platform/ui/kit.js';
 import { t, lang } from '../platform/i18n.js';
 import { errorKey } from '../platform/api.js';
@@ -95,14 +96,7 @@ export const stamp = (iso) => `${fmt.dateShort(iso, lang(), { year: true })} · 
 
 /* ---------- money input (halala-exact, no float maths) ---------- */
 
-/** '1,250.5' / '١٬٢٥٠٫٥' → 125050. '' → null. Invalid → NaN. */
-export function parseSar(str) {
-  const s = fmt.toLatin(String(str ?? '')).replace(/[\s,]/g, '').trim();
-  if (s === '') return null;
-  const m = /^(\d{1,7})(?:\.(\d{0,2}))?$/.exec(s);
-  if (!m) return NaN;
-  return Number(m[1]) * 100 + Number((m[2] || '').padEnd(2, '0'));
-}
+export const { parseSar } = fmt;
 /** 125050 → '1250.50' · 399900 → '3999' (what goes back into an input). */
 export function sarInput(hal) {
   if (hal == null) return '';
@@ -227,19 +221,7 @@ export async function busy(btn, fn) {
   finally { btn?.removeAttribute('aria-busy'); }
 }
 
-export async function copyText(text) {
-  let ok = false;
-  try { await navigator.clipboard.writeText(text); ok = true; } catch { /* fall back below */ }
-  if (!ok) {
-    const ta = h('textarea', { style: 'position:fixed;opacity:0;inset-block-start:0', readonly: true });
-    ta.value = text;
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand('copy'); } catch { /* nothing else to try */ }
-    ta.remove();
-  }
-  toast(t('copied'), { kind: 'ok', timeout: 1800 });
-}
+export { copyText };
 
 /** A small "Copy" button for a value. */
 export function copyBtn(get, label = t('copy'), cls = 'b-btn b-btn--ghost b-btn--sm') {

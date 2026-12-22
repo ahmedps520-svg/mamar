@@ -15,11 +15,14 @@ import common from '../platform/i18n/common.js';
 import errors from '../platform/i18n/errors.js';
 import dict from './i18n.js';
 
+export { copyText } from '../platform/ui/clipboard.js';
+
 register(common);
 register(errors);
 register(dict);
 
-export { t, tn, fmt, h, icon, toast, haptic, STUDIO, SITE };
+const { parseSar } = fmt;
+export { parseSar, t, tn, fmt, h, icon, toast, haptic, STUDIO, SITE };
 
 /* ---------- state ---------- */
 
@@ -186,16 +189,6 @@ export const isLive = (b) => b.status === 'confirmed' || b.status === 'pending_p
 
 /* ---------- SAR (halalas, never floats) ---------- */
 
-/** '80' | '79.5' | '٧٩٫٥٠' | '1,200' → halalas. '' → null. Anything else → NaN. */
-export function parseSar(input) {
-  const s = fmt.toLatin(String(input ?? ''))
-    .replace(/(SAR|ر\.?\s?س\.?|﷼)/gi, '')
-    .replace(/[\s,،]/g, '');
-  if (s === '') return null;
-  const m = /^(\d{1,7})(?:\.(\d{0,2}))?$/.exec(s);
-  if (!m) return NaN;
-  return Number(m[1]) * 100 + Number((m[2] || '').padEnd(2, '0'));
-}
 /** halalas → '79.50' / '80' for an input's value. */
 export const sarValue = (hal) => {
   const v = Math.max(0, Math.round(Number(hal) || 0));
@@ -427,20 +420,6 @@ export function stripZero() {
 }
 
 /* ---------- misc ---------- */
-
-export async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    const ta = h('textarea', { style: 'position:fixed;opacity:0;inset-block-start:0' });
-    ta.value = text;
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand('copy'); } catch { /* nothing else to try */ }
-    ta.remove();
-  }
-  toast(t('copied'), { kind: 'ok', timeout: 1800 });
-}
 
 /** A phone number for display. Arabic-Indic digit groups are bidi "AN", so the spaces between them
  *  would resolve right-to-left even inside dir=ltr; LRM on both sides keeps 055 123 4567 in order. */

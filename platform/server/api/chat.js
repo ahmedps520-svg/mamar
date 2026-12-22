@@ -15,8 +15,8 @@
 //
 // Environment: ANTHROPIC_API_KEY (secret). Optional: CHAT_PER_VISITOR (default 25 a day), CHAT_PER_DAY (600).
 
-const MODEL = 'claude-haiku-5-5';
-const MAX_TURNS = 10, MAX_USER_CHARS = 600, MAX_TURN_CHARS = 1500;
+import { answer, fail } from './assistant.js';
+
 // Browsers always say where they come from; only mamar.site (and local development) may use the assistant.
 const ORIGINS = [/^https:\/\/(www\.)?mamar\.site$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 
@@ -99,28 +99,10 @@ function priceSheet(call) {
 
 /* ───────── the request ───────── */
 
-let anthropic = null;
-
-function clean(raw) {
-  if (!Array.isArray(raw)) return null;
-  const msgs = raw.slice(-MAX_TURNS).map((m) => ({
-    role: m?.role === 'assistant' ? 'assistant' : 'user',
-    content: String(m?.content ?? '').trim().slice(0, MAX_TURN_CHARS),
-  })).filter((m) => m.content);
-  while (msgs.length && msgs[0].role !== 'user') msgs.shift();           // the API wants a user turn first
-  const last = msgs[msgs.length - 1];
-  if (!last || last.role !== 'user' || last.content.length > MAX_USER_CHARS) return null;
-  // merge accidental same-role neighbours so turns alternate
-  const out = [];
-  for (const m of msgs) { const p = out[out.length - 1]; if (p && p.role === m.role) p.content += '\n' + m.content; else out.push({ ...m }); }
-  return out;
-}
-
 /** opts = { env, visitor (hashed address), call(name, p) → result, run as the server } */
 export async function chat(req, { env, visitor, call }) {
-  const fail = (error, status) => Response.json({ error }, { status, headers: { 'cache-control': 'no-store' } });
-  const origin = req.headers.get('origin');
-  if (origin && !ORIGINS.some((r) => r.test(origin))) return fail('BAD_INPUT', 403);
+  const origin = req.headers.get('origin') || '';
+  if (!ORIGINS.some((r) => r.test(origin))) return fail('BAD_INPUT', 403);
   const body = await req.json().catch(() => null);
 
   // "Talk to a person": no model call, just store it and let the notifications pipeline tell Ahmed.
@@ -138,63 +120,10 @@ export async function chat(req, { env, visitor, call }) {
     }
   }
 
-  if (!env.ANTHROPIC_API_KEY) return fail('UNAVAILABLE', 503);
-  const messages = clean(body?.messages);
-  if (!messages) return fail('BAD_INPUT', 400);
-
-  try {
-    const take = call('svc_chat_take', { who: visitor, per_visitor: Number(env.CHAT_PER_VISITOR || 25), per_day: Number(env.CHAT_PER_DAY || 600) });
-    if (!take.ok) return fail('LIMIT', 429);
-  } catch { return fail('UNAVAILABLE', 503); }
-
-  // Loaded on first use, so the dev server and the tests never need the package.
-  const { default: Anthropic } = await import('@anthropic-ai/sdk');
-  if (!anthropic) anthropic = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
-  const system = `${RULES}\n${priceSheet(call)}`;
-  const stream = anthropic.messages.stream({
-    model: MODEL,
-    max_tokens: 700,                                     // a short answer, deliberately capped
-    thinking: { type: 'disabled' },                      // FAQ-style answers don't need it; faster and cheaper
-    output_config: { effort: 'low' },
-    system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
-    messages,
+  return answer({
+    name: 'chat', apiKey: env.ANTHROPIC_API_KEY, raw: body?.messages, maxUserChars: 600, maxTokens: 700,
+    take: () => call('svc_chat_take', { who: visitor, per_visitor: Number(env.CHAT_PER_VISITOR || 25), per_day: Number(env.CHAT_PER_DAY || 600) }).ok,
+    system: () => [{ type: 'text', text: `${RULES}\n${priceSheet(call)}`, cache_control: { type: 'ephemeral' } }],
+    refusal: 'I can only help with Mamar here. For anything else, WhatsApp Ahmed: https://wa.me/966559797724',
   });
-
-  // Wait for the first piece of text (or an error) before answering, so a failed call becomes a clean 503.
-  const enc = new TextEncoder();
-  const it = stream[Symbol.asyncIterator]();
-  let first = '';
-  try {
-    for (;;) {
-      const { value, done } = await it.next();
-      if (done) break;
-      if (value.type === 'content_block_delta' && value.delta.type === 'text_delta') { first = value.delta.text; break; }
-    }
-  } catch (e) {
-    console.error('anthropic', e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : String(e));
-    return fail('UNAVAILABLE', 503);
-  }
-
-  const out = new ReadableStream({
-    async start(ctrl) {
-      if (first) ctrl.enqueue(enc.encode(first));
-      try {
-        for (;;) {
-          const { value, done } = await it.next();
-          if (done) break;
-          if (value.type === 'content_block_delta' && value.delta.type === 'text_delta') ctrl.enqueue(enc.encode(value.delta.text));
-        }
-        const msg = await stream.finalMessage();
-        if (msg.stop_reason === 'max_tokens') ctrl.enqueue(enc.encode('…'));
-        if (msg.stop_reason === 'refusal' && !first) ctrl.enqueue(enc.encode('I can only help with Mamar here. For anything else, WhatsApp Ahmed: https://wa.me/966559797724'));
-        const u = msg.usage;
-        console.log(`chat in=${u.input_tokens} cached=${u.cache_read_input_tokens ?? 0} wrote=${u.cache_creation_input_tokens ?? 0} out=${u.output_tokens}`);
-      } catch (e) {
-        console.error('stream', String(e));
-        ctrl.enqueue(enc.encode('\n\n…'));
-      }
-      ctrl.close();
-    },
-  });
-  return new Response(out, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 }

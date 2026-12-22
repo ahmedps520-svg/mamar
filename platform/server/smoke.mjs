@@ -16,7 +16,7 @@ async function rpc(name, args = {}) {
 }
 
 const h = await fetch(`${base}/health`).then((r) => r.json());
-ok('health', h.ok, `${h.functions} functions`);
+ok("health", h.ok);
 
 const pre = await fetch(`${base}/rpc/pub_business`, { method: 'OPTIONS', headers: { origin: 'https://haircube.example', 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type' } });
 ok('CORS preflight', pre.status === 204 && pre.headers.get('access-control-allow-origin') === '*');

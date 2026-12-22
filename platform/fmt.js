@@ -301,6 +301,20 @@ export function durationMin(n, lang = 'ar') {
   return digits(hs && ms ? `${hs} و${ms}` : hs || ms, 'ar');
 }
 
+/** '80' | '79.5' | '٧٩٫٥٠' | '1,200' → halalas. '' → null. Anything else → NaN. */
+export function parseSar(input) {
+  const s = toLatin(String(input ?? ''))
+    .replace(/(SAR|ر\.?\s?س\.?|﷼)/gi, '')
+    .replace(/[\s,،]/g, '');
+  if (s === '') return null;
+  const m = /^(\d{1,7})(?:\.(\d{0,2}))?$/.exec(s);
+  if (!m) return NaN;
+  return Number(m[1]) * 100 + Number((m[2] || '').padEnd(2, '0'));
+}
+
+/** An Arabic duration after a preposition: 'ساعتان' → 'ساعتين' ("قبل ساعتين"). Anything else is unchanged. */
+export const afterPreposition = (s) => String(s).replace(/(ساعت|دقيقت)ان(?=\s|$)/g, '$1ين');
+
 /* ---------- day labels ---------- */
 
 /** 'اليوم' / 'غداً' / 'الخميس' — relative to `now` in Riyadh. */

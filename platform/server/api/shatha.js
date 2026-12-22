@@ -16,9 +16,8 @@
 // (default 20 messages a day), SHATHA_PER_DAY (default 300).
 import crypto from 'node:crypto';
 import { run, val } from './lib/db.js';
+import { answer, fail } from './assistant.js';
 
-const MODEL = 'claude-haiku-5-5';
-const MAX_TURNS = 10, MAX_USER_CHARS = 500, MAX_TURN_CHARS = 1500;
 // Only the Uslub site (its GitHub Pages preview, its own domain later) and local development may call this.
 const ORIGINS = [/^https:\/\/ahmedps520-svg\.github\.io$/, /^https:\/\/projects\.mamar\.site$/, /^https:\/\/(www\.)?uslub-sa\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 
@@ -100,31 +99,14 @@ function take(db, env, who) {
 
 /* ───────── the request ───────── */
 
-function clean(raw) {
-  if (!Array.isArray(raw)) return null;
-  const msgs = raw.slice(-MAX_TURNS).map((m) => ({
-    role: m?.role === 'assistant' ? 'assistant' : 'user',
-    content: String(m?.content ?? '').trim().slice(0, MAX_TURN_CHARS),
-  })).filter((m) => m.content);
-  while (msgs.length && msgs[0].role !== 'user') msgs.shift();           // the API wants a user turn first
-  const last = msgs[msgs.length - 1];
-  if (!last || last.role !== 'user' || last.content.length > MAX_USER_CHARS) return null;
-  const out = [];                                                        // merge same-role neighbours
-  for (const m of msgs) { const p = out[out.length - 1]; if (p && p.role === m.role) p.content += '\n' + m.content; else out.push({ ...m }); }
-  return out;
-}
-
 /** The date and time in Saudi Arabia, so she can say whether an office is open now. */
 function nowLine(lang) {
   const t = new Date().toLocaleString('en-GB', { timeZone: 'Asia/Riyadh', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   return `Now in Saudi Arabia: ${t}. The visitor is viewing the page in ${lang === 'en' ? 'English' : 'Arabic'}.`;
 }
 
-let anthropic = null, anthropicKey = '';
-
 /** opts = { env, db (a lib/db.js driver), ip (the caller's address) } */
 export async function shatha(req, { env, db, ip }) {
-  const fail = (error, status) => Response.json({ error }, { status, headers: { 'cache-control': 'no-store' } });
   if (req.method === 'OPTIONS') return new Response(null, { status: 204 });
   if (req.method !== 'POST') return fail('BAD_INPUT', 405);
   const origin = req.headers.get('origin') || '';
@@ -132,73 +114,15 @@ export async function shatha(req, { env, db, ip }) {
 
   const body = await req.json().catch(() => null);
   const lang = body?.lang === 'en' ? 'en' : 'ar';
-  const messages = clean(body?.messages);
-  if (!messages) return fail('BAD_INPUT', 400);
-  if (!env.ANTHROPIC_API_KEY) return fail('UNAVAILABLE', 503);
-
-  try {
-    const who = crypto.createHash('sha256').update(`uslub-shatha:${ip || 'unknown'}`).digest('hex').slice(0, 32);
-    if (!take(db, env, who)) return fail('LIMIT', 429);
-  } catch (e) {
-    console.error('usage', String(e?.message || e));
-    return fail('UNAVAILABLE', 503);
-  }
-
-  // Loaded on first use, so the dev server and the tests never need the package.
-  const { default: Anthropic } = await import('@anthropic-ai/sdk');
-  if (!anthropic || anthropicKey !== env.ANTHROPIC_API_KEY) {   // a replaced key takes effect at once
-    anthropicKey = env.ANTHROPIC_API_KEY;
-    anthropic = new Anthropic({ apiKey: anthropicKey });
-  }
-  const stream = anthropic.messages.stream({
-    model: MODEL,
-    max_tokens: 600,                                     // a short answer, deliberately capped
-    thinking: { type: 'disabled' },                      // FAQ-style answers don't need it; faster and cheaper
-    output_config: { effort: 'low' },
-    system: [
+  return answer({
+    name: 'shatha', apiKey: env.ANTHROPIC_API_KEY, raw: body?.messages, maxUserChars: 500, maxTokens: 600,
+    take: () => take(db, env, crypto.createHash('sha256').update(`uslub-shatha:${ip || 'unknown'}`).digest('hex').slice(0, 32)),
+    system: () => [
       { type: 'text', text: RULES, cache_control: { type: 'ephemeral' } },
       { type: 'text', text: nowLine(lang) },             // changes every minute, so it sits after the cached part
     ],
-    messages,
+    refusal: lang === 'en'
+      ? 'I can only help with Uslub Al-Umran and its engineering services. You can reach the team on 059 999 7373 or work@uslub-sa.com.'
+      : 'أستطيع مساعدتك فقط فيما يخص أسلوب العمران وخدماتها الهندسية. يسعد فريقنا تواصلك على 059 999 7373 أو work@uslub-sa.com.',
   });
-
-  // Wait for the first piece of text (or an error) before answering, so a failed call becomes a clean 503.
-  const enc = new TextEncoder();
-  const it = stream[Symbol.asyncIterator]();
-  let first = '';
-  try {
-    for (;;) {
-      const { value, done } = await it.next();
-      if (done) break;
-      if (value.type === 'content_block_delta' && value.delta.type === 'text_delta') { first = value.delta.text; break; }
-    }
-  } catch (e) {
-    console.error('anthropic', e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : String(e));
-    return fail('UNAVAILABLE', 503);
-  }
-
-  const out = new ReadableStream({
-    async start(ctrl) {
-      if (first) ctrl.enqueue(enc.encode(first));
-      try {
-        for (;;) {
-          const { value, done } = await it.next();
-          if (done) break;
-          if (value.type === 'content_block_delta' && value.delta.type === 'text_delta') ctrl.enqueue(enc.encode(value.delta.text));
-        }
-        const msg = await stream.finalMessage();
-        if (msg.stop_reason === 'max_tokens') ctrl.enqueue(enc.encode('…'));
-        if (msg.stop_reason === 'refusal' && !first) ctrl.enqueue(enc.encode(lang === 'en'
-          ? 'I can only help with Uslub Al-Umran and its engineering services. You can reach the team on 059 999 7373 or work@uslub-sa.com.'
-          : 'أستطيع مساعدتك فقط فيما يخص أسلوب العمران وخدماتها الهندسية. يسعد فريقنا تواصلك على 059 999 7373 أو work@uslub-sa.com.'));
-        const u = msg.usage;
-        console.log(`shatha in=${u.input_tokens} cached=${u.cache_read_input_tokens ?? 0} wrote=${u.cache_creation_input_tokens ?? 0} out=${u.output_tokens}`);
-      } catch (e) {
-        console.error('stream', String(e));
-        ctrl.enqueue(enc.encode('\n\n…'));
-      }
-      ctrl.close();
-    },
-  });
-  return new Response(out, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 }

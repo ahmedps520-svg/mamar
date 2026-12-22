@@ -257,6 +257,36 @@ export function cfg(c, b) {
   };
 }
 
+// ───────────────────────── limits on public forms ─────────────────────────
+
+/** One caller = one IPv4 address, or one IPv6 /64 (a phone or a home gets a whole /64). Only a hash is stored. */
+export function callerHash(ip, salt = '') {
+  if (!ip) return null;
+  let who = String(ip).toLowerCase();
+  if (who.includes(':') && !who.includes('.')) {
+    const [a, b] = who.split('::');
+    const head = a ? a.split(':') : [];
+    const tail = b ? b.split(':') : [];
+    const full = b === undefined ? head : [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill('0'), ...tail];
+    who = full.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':');
+  }
+  return hash(`${salt}:${who}`);
+}
+
+/**
+ * Allow `max` accepted calls per `windowMs` from this caller and refuse the rest. A refused call rolls back, so it
+ * isn't counted. Calls with no address (the server itself, the local dev server) are not limited.
+ */
+export function limit(c, bucket, max, windowMs) {
+  const who = callerHash(c.ip, 'limit');
+  if (!who) return;
+  if (val(c.db, 'SELECT count(*) FROM rate_hits WHERE bucket = ? AND who = ? AND at > ?', bucket, who, iso(c.now - windowMs)) >= max) {
+    err('RATE_LIMITED');
+  }
+  run(c.db, 'DELETE FROM rate_hits WHERE at < ?', iso(c.now - 2 * DAY));
+  run(c.db, 'INSERT INTO rate_hits (bucket, who, at) VALUES (?, ?, ?)', bucket, who, c.nowIso);
+}
+
 // ───────────────────────── live doorbell and notifications ─────────────────────────
 
 /** _ping(): bump a version counter by hand (table triggers do it for ordinary writes). */
@@ -283,6 +313,11 @@ export function notification(c, n) {
   });
   c.after.push({ type: 'notify', id });
   return id;
+}
+
+/** Tell a business's own people, on their phones, once the call has committed. what: 'booked' | 'cancelled' | 'moved' */
+export function ownerAlert(c, what, bookingId) {
+  c.after.push({ type: 'owner', what, booking_id: bookingId });
 }
 
 /** Live counters for one business (the `live` block several reads include). */

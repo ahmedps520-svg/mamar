@@ -7,9 +7,10 @@
 import { all, one, val, run, insert, update, rowOut, j } from '../lib/db.js';
 import {
   err, txt, uuid, int, bool, len, left, btrim, EMAIL_RE, newId, ref, phone, DAY, iso, today, at, addDays, date,
-  daysBetween, needAdmin, business, cfg, ping, notification, liveOf, ADMIN_BID,
+  daysBetween, needAdmin, business, cfg, ping, notification, limit, ADMIN_BID,
 } from '../lib/core.js';
-import { price } from './booking.js';
+import { bookingRow, overviewOf } from './owner.js';
+import { CITIES, topUpCity } from '../lib/prayer-times.js';
 
 const HOUR = 3600e3;
 const KINDS = ['salon', 'carwash', 'activity', 'other'];
@@ -272,9 +273,10 @@ export function pub_submit_setup(c, p) {
   if (len(v.contact_name) < 2) err('BAD_NAME', { field: 'contact' });
   if (v.phone === null) err('BAD_PHONE');
   if (val(c.db, 'SELECT count(*) FROM setup_requests WHERE phone = ? AND created_at > ?', v.phone, iso(c.now - DAY)) >= 3
-    || val(c.db, `SELECT count(*) FROM setup_requests WHERE created_at > ? AND source = 'web'`, iso(c.now - HOUR)) >= 30) {
+    || val(c.db, `SELECT count(*) FROM setup_requests WHERE created_at > ? AND source = 'web'`, iso(c.now - HOUR)) >= 200) {
     err('RATE_LIMITED');
   }
+  limit(c, 'setup', 5, HOUR);
   const id = newId();
   insert(c.db, 'setup_requests', {
     id, ref: newRequestRef(c), status: 'new', source: 'web', ...requestCols(a, v),
@@ -625,74 +627,13 @@ export function adm_businesses(c) {
   };
 }
 
-/** _booking_row() (003): one booking as the owner and admin apps list it. */
-function bookingRow(bk) {
-  return {
-    id: bk.id, ref: bk.ref, status: bk.status, starts_at: bk.starts_at, ends_at: bk.ends_at,
-    busy_until: bk.busy_to, hold_until: bk.hold_until,
-    section_id: bk.section_id, service_id: bk.service_id, staff_id: bk.staff_id, resource_id: bk.resource_id,
-    qty: bk.qty, service_name_ar: bk.service_name_ar, service_name_en: bk.service_name_en,
-    staff_label_ar: bk.staff_label_ar, staff_label_en: bk.staff_label_en,
-    name: bk.name, phone: bk.phone, email: bk.email, note: bk.note,
-    location: bk.location, address: bk.address, lat: bk.lat, lng: bk.lng,
-    price_halalas: bk.price_halalas, discount_halalas: bk.discount_halalas, fee_halalas: bk.fee_halalas,
-    total_halalas: bk.total_halalas, due_now_halalas: bk.due_now_halalas, paid_halalas: bk.paid_halalas,
-    pay_flag: bk.pay_flag, source: bk.source, lang: bk.lang, created_at: bk.created_at,
-    cancel_reason: bk.cancel_reason,
-  };
-}
-
-/**
- * own_overview() (003) for one business, which adm_business extends. A private copy: rpc/owner.js is
- * written separately and this module may not import it. Keep the two in step.
- */
-function ownerOverview(c, b) {
-  const cf = cfg(c, b);
-  const t0 = today(c);
-  const rows = (table, sql, ...a) => all(c.db, sql, b.id, ...a).map((r) => rowOut(table, r));
-  const n = (sql, ...a) => val(c.db, sql, b.id, ...a);
-  const sub = one(c.db, 'SELECT * FROM subscriptions WHERE business_id = ?', b.id);
-  return {
-    business: {
-      id: b.id, slug: b.slug, status: b.status, is_demo: b.is_demo, kind: b.kind,
-      name_ar: b.name_ar, name_en: b.name_en, tagline_ar: b.tagline_ar, tagline_en: b.tagline_en,
-      phone: b.phone, address_ar: b.address_ar, address_en: b.address_en, maps_url: b.maps_url,
-      site_url: b.site_url, instagram: b.instagram, lat: b.lat, lng: b.lng, city: b.city,
-      langs: b.langs, look: b.look, theme: b.theme,
-      entitlements: b.entitlements, settings: b.settings, moyasar_ready: b.moyasar_pk != null,
-      setup_halalas: b.setup_halalas, created_at: b.created_at,
-    },
-    cfg: cf,
-    sections: rows('sections', 'SELECT * FROM sections WHERE business_id = ? ORDER BY sort, id'),
-    categories: rows('categories', 'SELECT * FROM categories WHERE business_id = ? ORDER BY sort, id'),
-    services: rows('services', 'SELECT * FROM services WHERE business_id = ? ORDER BY sort, created_at')
-      .map((s) => ({ ...s, price: price(c, s, null, 1, 'shop', cf) })),
-    staff: rows('staff', 'SELECT * FROM staff WHERE business_id = ? ORDER BY sort, id'),
-    resources: rows('resources', 'SELECT * FROM resources WHERE business_id = ? ORDER BY sort, id'),
-    offers: rows('offers', 'SELECT * FROM offers WHERE business_id = ? ORDER BY created_at DESC'),
-    hours: all(c.db, `SELECT section_id, weekday, open_min, close_min FROM hours WHERE business_id = ?
-        ORDER BY weekday, open_min`, b.id),
-    special_hours: rows('special_hours', 'SELECT * FROM special_hours WHERE business_id = ? AND to_date >= ? ORDER BY from_date',
-      addDays(t0, -1)),
-    subscription: sub ? rowOut('subscriptions', sub) : null,
-    counts: {
-      today: n(`SELECT count(*) FROM bookings WHERE business_id = ? AND status IN ('pending_payment','confirmed','completed')
-          AND starts_at >= ? AND starts_at < ?`, iso(at(t0, 0)), iso(at(addDays(t0, 1), 0))),
-      upcoming: n(`SELECT count(*) FROM bookings WHERE business_id = ? AND status IN ('pending_payment','confirmed')
-          AND starts_at >= ?`, c.nowIso),
-      waitlist: n(`SELECT count(*) FROM waitlist WHERE business_id = ? AND status = 'waiting' AND day >= ?`, t0),
-    },
-    live: liveOf(c, b.id),
-  };
-}
-
 export function adm_business(c, p) {
   needAdmin(c);
   const b = business(c, uuid(p.business_id));
   if (!b) err('NOT_FOUND');
   const req = b.request_id ? one(c.db, 'SELECT * FROM setup_requests WHERE id = ?', b.request_id) : null;
   return {
-    ...ownerOverview(c, b),
+    ...overviewOf(c, b),
     members: all(c.db, `SELECT m.user_id, u.email, m.role FROM members m JOIN users u ON u.id = m.user_id
         WHERE m.business_id = ?`, b.id),
     request: req ? rowOut('setup_requests', req) : null,
@@ -717,6 +658,11 @@ export function adm_business_update(c, p) {
   if (status !== null && !BIZ_STATUSES.includes(status)) err('BAD_INPUT');
   if (look !== null && !['standard', 'custom'].includes(look)) err('BAD_INPUT');
   if (kind !== null && !KINDS.includes(kind)) err('BAD_INPUT');
+  const city = jt(x, 'city');
+  if (city !== null) {
+    if (!Object.hasOwn(CITIES, city)) err('BAD_INPUT');
+    topUpCity(c.db, city, c.now);                                   // its prayer times, from the first booking on
+  }
   if (slug !== null && (!SLUG_RE.test(slug) || val(c.db, 'SELECT 1 FROM businesses WHERE slug = ? AND id <> ?', slug, b.id))) {
     err('SLUG_TAKEN');
   }
@@ -739,7 +685,7 @@ export function adm_business_update(c, p) {
     entitlements: has(x, 'entitlements') ? JSON.stringify(jmerge(parseJ(b.entitlements), x.entitlements)) : b.entitlements,
     settings: has(x, 'settings') ? JSON.stringify(jmerge(parseJ(b.settings), x.settings)) : b.settings,
     is_demo: bool(jt(x, 'is_demo'), null) ?? b.is_demo,
-    city: jt(x, 'city') ?? b.city,
+    city: city ?? b.city,
     setup_halalas: has(x, 'setup_halalas') ? int(jt(x, 'setup_halalas'), b.setup_halalas) : b.setup_halalas,
     phone: has(x, 'phone') ? phone(jt(x, 'phone')) : b.phone,
     updated_at: c.nowIso,
@@ -947,7 +893,7 @@ export function svc_notification(c, p) {
     notification: n,
     request: req ? rowOut('setup_requests', req) : null,
     contact: con ? contactOut(con) : null,
-    targets: all(c.db, 'SELECT s.endpoint, s.keys, s.lang FROM push_subscriptions s JOIN admins a ON a.user_id = s.user_id')
+    targets: all(c.db, 'SELECT s.endpoint, s.keys, s.lang FROM push_subscriptions s JOIN admins a ON a.user_id = s.user_id WHERE s.app = \'admin\'')
       .map((t) => rowOut('push_subscriptions', t)),
   };
 }

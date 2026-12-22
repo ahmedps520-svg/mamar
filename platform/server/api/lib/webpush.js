@@ -91,6 +91,7 @@ export async function sendPush(sub, payload, { vapid, subject = 'mailto:contact@
       urgency,
     },
     body: await encrypt(sub.keys, payload),
+    signal: AbortSignal.timeout(8000),               // a stuck push service must not hold anything up
   });
   const detail = res.ok ? '' : (await res.text().catch(() => '')).slice(0, 200);
   return { ok: res.ok, status: res.status, detail };

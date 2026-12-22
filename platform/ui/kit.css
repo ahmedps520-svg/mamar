@@ -934,6 +934,7 @@ html.b-locked, html.b-locked body { overflow: hidden; }
 }
 .b-toast {
   pointer-events: auto;
+  font-family: var(--b-font-b);
   display: flex; align-items: center; gap: var(--b-s-3);
   max-width: min(440px, 100%);
   min-height: 48px; padding: var(--b-s-3) var(--b-s-4);

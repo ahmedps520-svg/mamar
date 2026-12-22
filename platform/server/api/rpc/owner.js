@@ -7,7 +7,7 @@ import {
   err, ApiError, txt, uuid, int, intOr, bool, num, obj, left, btrim, blank, newId, phone, DAY, iso, ms, riyadhDay, today, at,
   addDays, daysBetween, date, instant, isAdmin, needMember, business, cfg, notification, liveOf,
 } from '../lib/core.js';
-import { slots, price, bookCore, serviceRow } from './booking.js';
+import { slots, price, bookCore, serviceRow, roomFor, onceOnly } from './booking.js';
 
 // ───────────────────────── helpers ─────────────────────────
 
@@ -32,7 +32,7 @@ function needOwns(c, tbl, rid, bid) {
 }
 
 /** _booking_row(): one booking as the dashboard sees it. */
-function bookingRow(bk) {
+export function bookingRow(bk) {
   return {
     id: bk.id, ref: bk.ref, status: bk.status, starts_at: bk.starts_at, ends_at: bk.ends_at,
     busy_until: bk.busy_to, hold_until: bk.hold_until,
@@ -123,7 +123,11 @@ export function own_me(c) {
 }
 
 export function own_overview(c, p) {
-  const b = biz(c, p);
+  return overviewOf(c, biz(c, p));
+}
+
+/** Everything a dashboard shows about one business (own_overview, and adm_business extends it). */
+export function overviewOf(c, b) {
   const cf = cfg(c, b);
   const t0 = today(c);
   return {
@@ -212,13 +216,13 @@ export function own_booking_create(c, p) {
     if (!force) err('SLOT_TAKEN');
     err('BAD_INPUT');
   }
-  return bookCore(c, s, b, cfg(c, b), start, uuid(p.section_id), uuid(p.staff_id), int(p.qty, 1), txt(p.location) ?? 'shop', {
+  return onceOnly(c, `own:${b.id}`, p.request_id, () => bookCore(c, s, b, cfg(c, b), start, uuid(p.section_id), uuid(p.staff_id), int(p.qty, 1), txt(p.location) ?? 'shop', {
     name: left(btrim(txt(p.name) ?? ''), 80),
     phone: vPhone,
     note: left(blank(p.note), 500),
     address: txt(p.address),
     lang: txt(p.lang) ?? 'ar',
-  }, walkin ? 'walkin' : 'owner', true, force);
+  }, walkin ? 'walkin' : 'owner', true, force));
 }
 
 export function own_booking_status(c, p) {
@@ -232,7 +236,14 @@ export function own_booking_status(c, p) {
     patch.cancelled_at = c.nowIso;
     patch.cancel_reason = left(txt(p.reason), 200) ?? 'owner';
   }
-  if (st === 'confirmed') patch.hold_until = null;
+  if (st === 'confirmed') {
+    patch.hold_until = null;
+    // Bringing a cancelled booking back: its seats may have been sold since (chairs are guarded by a trigger).
+    const bk = one(c.db, 'SELECT * FROM bookings WHERE id = ? AND business_id = ?', id, b.id);
+    if (bk && bk.resource_id && ['cancelled', 'expired', 'no_show'].includes(bk.status) && bk.ends_at > c.nowIso && !roomFor(c, bk)) {
+      err('SLOT_TAKEN');
+    }
+  }
   let r;
   try {
     r = update(c.db, 'bookings', patch, 'id = ? AND business_id = ?', id, b.id);
@@ -733,15 +744,32 @@ export function own_push_subscribe(c, p) {
   const endpoint = txt(p.endpoint) ?? '';
   const keys = obj(p.keys);
   if (!/^https:\/\//.test(endpoint) || txt(keys.p256dh) === null || txt(keys.auth) === null) err('BAD_INPUT');
-  run(c.db, `INSERT INTO push_subscriptions (id, user_id, endpoint, keys, lang, ua, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT (endpoint) DO UPDATE SET user_id = excluded.user_id, keys = excluded.keys, lang = excluded.lang, ua = excluded.ua`,
-  newId(), c.uid, endpoint, j(p.keys), txt(p.lang) === 'en' ? 'en' : 'ar', left(txt(p.ua) ?? '', 200), c.nowIso);
+  run(c.db, `INSERT INTO push_subscriptions (id, user_id, endpoint, keys, lang, ua, created_at, app) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT (endpoint) DO UPDATE SET user_id = excluded.user_id, keys = excluded.keys, lang = excluded.lang, ua = excluded.ua, app = excluded.app`,
+  newId(), c.uid, endpoint, j(p.keys), txt(p.lang) === 'en' ? 'en' : 'ar', left(txt(p.ua) ?? '', 200), c.nowIso,
+  txt(p.app) === 'manage' ? 'manage' : 'admin');
   return { ok: true };
 }
 
 export function own_push_unsubscribe(c, p) {
   const r = run(c.db, 'DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?', txt(p.endpoint), c.uid);
   return { ok: Number(r.changes) > 0 };
+}
+
+/**
+ * What the server needs to tell a business about one booking: the booking, and the phones of its members that
+ * turned alerts on in the owner app. Read when the push is sent, so someone removed from the business hears nothing.
+ */
+export function svc_owner_alert(c, p) {
+  const bk = one(c.db, 'SELECT * FROM bookings WHERE id = ?', uuid(p.booking_id));
+  if (!bk) err('NOT_FOUND');
+  return {
+    booking: bookingRow(bk),
+    business: one(c.db, 'SELECT id, slug, name_ar, name_en FROM businesses WHERE id = ?', bk.business_id),
+    targets: all(c.db, `SELECT s.endpoint, s.keys, s.lang FROM push_subscriptions s
+        JOIN members m ON m.user_id = s.user_id AND m.business_id = ? WHERE s.app = 'manage'`, bk.business_id)
+      .map((t) => rowOut('push_subscriptions', t)),
+  };
 }
 
 /** Fix a customer's details on a booking (typo in the name, a new phone, a note from the call). */

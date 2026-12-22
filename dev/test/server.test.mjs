@@ -316,6 +316,20 @@ describe('the Home Screen app: signs in with the code and stays signed in', () =
     assert.equal(client.currentUser(), null);
   });
 
+  test('an expired token while the server is unreachable is an error, not a sign-out', async () => {
+    await client.sendMagicLink('phone@mamar.test', '/admin/');
+    assert.equal(client.pendingCode(), 'phone@mamar.test');      // the app reopens where the code is typed
+    await client.verifyCode('phone@mamar.test', codeOf(outbox.at(-1)));
+    assert.equal(client.pendingCode(), null);
+    const good = session();
+    storage.set('mamar-session-cf', JSON.stringify({ ...good, access_token: good.access_token.replace(/.$/, (c) => (c === 'A' ? 'B' : 'A')), expires_at: 1 }));
+    hiccups = 2;
+    await assert.rejects(client.rpc('own_me'), { code: 'SERVER_ERROR' });
+    assert.equal(client.currentUser()?.email, 'phone@mamar.test');
+    assert.equal((await client.rpc('own_me')).is_admin, true);   // the server is back: nothing to sign in to
+    client.signOut();
+  });
+
   test('a wrong code says BAD_CODE and leaves the app signed out', async () => {
     await assert.rejects(client.verifyCode('phone@mamar.test', '000000'), { code: 'BAD_CODE' });
     assert.equal(client.currentUser(), null);

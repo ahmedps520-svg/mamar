@@ -38,9 +38,6 @@ export default {
     'theme.dark': 'داكن',
 
     /* errors the admin adds */
-    'err.PUSH_UNSUPPORTED': 'هذا المتصفح لا يدعم الإشعارات. على آيفون أضف اللوحة إلى الشاشة الرئيسية أولاً.',
-    'err.PUSH_DENIED': 'الإشعارات محظورة لهذا الموقع. فعّلها من إعدادات المتصفح.',
-    'err.PUSH_FAILED': 'تعذر الاشتراك في الإشعارات على هذا الجهاز. حاول مرة أخرى.',
 
     /* login */
     'login.eyebrow': 'ممر · الإدارة',
@@ -667,9 +664,6 @@ export default {
     'theme.dark': 'Dark',
 
     /* errors the admin adds */
-    'err.PUSH_UNSUPPORTED': 'This browser can’t receive notifications. On iPhone, add the admin to your Home Screen first.',
-    'err.PUSH_DENIED': 'Notifications are blocked for this site. Allow them in the browser settings.',
-    'err.PUSH_FAILED': 'Couldn’t subscribe this device to notifications. Please try again.',
 
     /* login */
     'login.eyebrow': 'Mamar · Admin',

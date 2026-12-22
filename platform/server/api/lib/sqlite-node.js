@@ -1,7 +1,7 @@
 // Mamar · the node:sqlite driver for lib/db.js: the local dev server (mamar/dev) and the tests.
 // On Cloudflare the same API code runs over the Durable Object's SQLite instead (lib/sqlite-do.js).
 import { DatabaseSync } from 'node:sqlite';
-import { SCHEMA_SQL } from './schema.js';
+import { applySchema } from './schema.js';
 
 // node:sqlite rows have a null prototype; make them ordinary objects.
 const plain = (r) => Object.assign({}, r);
@@ -12,7 +12,6 @@ export function openDb(file, { schema = true } = {}) {
   raw.exec('PRAGMA busy_timeout = 8000');
   raw.exec('PRAGMA foreign_keys = ON');
   if (file !== ':memory:') raw.exec('PRAGMA journal_mode = WAL');
-  if (schema) raw.exec(SCHEMA_SQL);
 
   const cache = new Map();
   const stmt = (sql) => {
@@ -21,7 +20,7 @@ export function openDb(file, { schema = true } = {}) {
     return s;
   };
   let depth = 0;
-  return {
+  const db = {
     raw,
     all: (sql, a) => stmt(sql).all(...a).map(plain),
     get: (sql, a) => { const r = stmt(sql).get(...a); return r ? plain(r) : null; },
@@ -45,4 +44,6 @@ export function openDb(file, { schema = true } = {}) {
     },
     close: () => raw.close(),
   };
+  if (schema) applySchema(db);
+  return db;
 }

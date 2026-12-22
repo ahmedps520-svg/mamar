@@ -12,7 +12,7 @@ import { rpc, currentUser, onAuthChange, signOut, errorKey } from '../platform/a
 import { live } from '../platform/live.js';
 import { lang, setLang, onLang, langToggle } from '../platform/i18n.js';
 import { sheet, skeleton, watchStuck } from '../platform/ui/kit.js';
-import { applyMode, chime } from './prefs.js';
+import { applyMode, chime, registerSW, refreshPushLang, unsubscribePush } from './prefs.js';
 import { mountLogin, archMark } from './views/login.js';
 import { openBooking, openNewBooking } from './views/booking.js';
 import * as today from './views/today.js';
@@ -31,14 +31,18 @@ let shell = null;
 
 /* ---------- boot ---------- */
 
+window.__mamarBooted = true;     // every file arrived: see the guard in index.html
+document.getElementById('stuck')?.remove();
+
 setLang(lang(), { persist: false, silent: true });
 applyMode();
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {}));
-}
+registerSW();
+navigator.serviceWorker?.addEventListener('message', (e) => {
+  if (e.data?.type === 'navigate' && e.data.url) location.href = e.data.url;
+});
 
 onAuthChange((user) => { if (!user) toLogin(); });
-onLang(() => { if (shell) { renderShell(); route(); } else if (!currentUser()) toLogin(); document.title = pageTitle(); });
+onLang((l) => { refreshPushLang(l); if (shell) { renderShell(); route(); } else if (!currentUser()) toLogin(); document.title = pageTitle(); });
 
 if (currentUser()) start(); else toLogin();
 
@@ -72,13 +76,15 @@ async function start() {
     return;
   }
   S.me = me;
+  refreshPushLang(lang());        // booking alerts arrive in the language this device last used
+  clearAlerts();
   if (!me.businesses?.length) {
     app.replaceChildren(h('div', { class: 'mg-login' },
       h('main', { class: 'mg-login__card', id: 'main' },
         h('div', { class: 'mg-login__mark', 'aria-hidden': 'true' }, archMark()),
         h('h1', { class: 'mg-login__title' }, t('mg.nobiz.title')),
         h('p', { class: 'mg-login__lede' }, t('mg.nobiz.text')),
-        h('button', { type: 'button', class: 'b-btn b-btn--ghost b-btn--block', onClick: () => signOut() }, h('span', null, t('sign_out'))))));
+        h('button', { type: 'button', class: 'b-btn b-btn--ghost b-btn--block', onClick: () => leave() }, h('span', null, t('sign_out'))))));
     return;
   }
   const params = new URLSearchParams(location.search);
@@ -87,6 +93,21 @@ async function start() {
   if (want && !find(want)) setTimeout(() => toast(t('mg.not_member'), { kind: 'err' }), 300);
   const pick = find(want) || find(pref.get(BIZ_KEY)) || me.businesses[0];
   await selectBusiness(pick.id);
+}
+
+/** Sign out here: this phone stops hearing about the business too. */
+async function leave() {
+  await unsubscribePush().catch(() => {});
+  signOut();
+}
+
+/** The app is open, so its booking alerts have been seen: clear them and the number on the icon. */
+async function clearAlerts() {
+  try {
+    navigator.clearAppBadge?.()?.catch?.(() => {});
+    const reg = await navigator.serviceWorker?.getRegistration('/manage/');
+    for (const n of (await reg?.getNotifications?.()) || []) n.close();
+  } catch { /* no notifications here */ }
 }
 
 async function selectBusiness(bid) {
@@ -294,6 +315,7 @@ window.addEventListener('offline', setOnline);
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (S.me) clearAlerts();
   // Refresh after a real absence only (phones put the app in the background; panes flicker).
   if (S.bid && shell && Date.now() - hiddenAt > 3000) loadWindow().catch(() => {});
 });

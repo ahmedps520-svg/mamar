@@ -10,6 +10,7 @@ import {
   bizName, cfg, dayRangesAll, dayRanges, L, phoneText,
 } from '../core.js';
 import { selectable } from '../../platform/ui/kit.js';
+import { attemptIds } from '../../platform/api.js';
 
 /* ---------- small pieces ---------- */
 
@@ -432,6 +433,7 @@ function detailsStep(st, ctx, services) {
     if (n) phone.input.value = fmt.formatPhone(n, 'en');
   });
 
+  const attempts = attemptIds();
   ok.addEventListener('click', () => busy(ok, async () => {
     msg.hidden = true;
     const ph = phone.input.value.trim();
@@ -439,6 +441,7 @@ function detailsStep(st, ctx, services) {
     Object.assign(st, { name: name.input.value.trim(), phone: ph, note: note.input.value.trim(), address: address?.input.value.trim() });
     try {
       const r = await call('own_booking_create', {
+        request_id: attempts.for([st.service, st.start, st.staff, st.qty, st.kind, st.name, ph]),
         service_id: st.service, start: st.start, staff_id: st.staff || undefined, qty: st.qty,
         location: st.location, address: st.address || undefined,
         name: st.name, phone: ph ? fmt.normalizePhone(ph) : undefined, note: st.note || undefined,

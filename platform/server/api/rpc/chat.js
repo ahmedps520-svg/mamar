@@ -13,10 +13,12 @@ export function svc_chat_take(c, p) {
   if (who === '' || who === '*') err('BAD_INPUT');
   const bump = (w) => val(c.db, `INSERT INTO chat_usage (day, who, n) VALUES (?, ?, 1)
     ON CONFLICT (day, who) DO UPDATE SET n = n + 1 RETURNING n`, d, w);
+  // Only a visitor still under their own cap counts toward the site's, so nobody can use it up for everyone.
   const mine = bump(who);
-  const total = bump('*');
+  const under = mine <= intOr(p.per_visitor, 25);
+  const total = under ? bump('*') : null;
   run(c.db, 'DELETE FROM chat_usage WHERE day < ?', addDays(d, -7));
-  return { ok: mine <= intOr(p.per_visitor, 25) && total <= intOr(p.per_day, 600), mine, total };
+  return { ok: under && total <= intOr(p.per_day, 600), mine, total };
 }
 
 /** The "talk to a person" form: stored with the last few chat turns, and Ahmed is notified. */
@@ -29,7 +31,7 @@ export function svc_chat_contact(c, p) {
   if (name === '' || !ph) err('BAD_INPUT');
   const since = iso(c.now - 864e5);
   if (val(c.db, `SELECT count(*) FROM chat_contacts WHERE created_at > ? AND ((? <> '' AND who = ?) OR phone = ?)`, since, who, who, ph) >= 3
-    || val(c.db, 'SELECT count(*) FROM chat_contacts WHERE created_at > ?', since) >= 40) err('RATE_LIMITED');
+    || val(c.db, 'SELECT count(*) FROM chat_contacts WHERE created_at > ?', since) >= 200) err('RATE_LIMITED');
   // keep at most the last 8 turns, each trimmed, as plain {role, content}
   const tr = (Array.isArray(p.transcript) ? p.transcript : []).slice(-8).map((e) => ({
     role: e && e.role === 'assistant' ? 'assistant' : 'user',

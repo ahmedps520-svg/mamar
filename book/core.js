@@ -7,6 +7,7 @@
 
 import { rpc, errorKey } from '../platform/api.js';
 import { pick, URLS } from '../platform/contract.js';
+import { PLATFORM_ORIGIN } from '../platform/config.js';
 import * as F from '../platform/fmt.js';
 import { register, t, tn, lang, setLang, allowLangs, langToggle } from '../platform/i18n.js';
 import errors from '../platform/i18n/errors.js';
@@ -23,9 +24,9 @@ export { rpc, errorKey, pick, URLS, F, t, tn, lang, h, icon, toast, sheet, selec
 
 /* ---------- page setup ---------- */
 
-const FONTS_URL = 'https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;600;700'
-  + '&family=JetBrains+Mono:wght@400;500&family=Noto+Kufi+Arabic:wght@400;500;600;700'
-  + '&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap';
+const FONTS_URL = 'https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;600'
+  + '&family=JetBrains+Mono:wght@400;500&family=Noto+Kufi+Arabic:wght@400;500;600'
+  + '&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap';
 
 /** Fonts + theme-color meta, once per page. */
 export function pageSetup() {
@@ -789,6 +790,8 @@ export function confirmationStep(view, token, data, { onAnother, back } = {}) {
       h('b', { class: 'bk-ref__v', dir: 'ltr' }, b.ref),
       copy),
     h('div', { class: 'b-card bk-card' }, detailsList(view, data)),
+    biz.is_demo && h('a', { class: 'b-btn b-btn--primary b-btn--block', href: `${PLATFORM_ORIGIN}${URLS.start()}?lang=${lang()}`, target: '_blank', rel: 'noopener' },
+      h('span', null, t('bk.demo_cta'))),
     bookingActions(view, token, data),
     h('p', { class: 'bk-note' }, t('bk.done.saved')),
     (onAnother || back) && h('div', { class: 'bk-actions__row bk-actions__row--quiet' },

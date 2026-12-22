@@ -5,7 +5,7 @@
 import { all, one, val, run, insert, update } from '../lib/db.js';
 import {
   err, ApiError, txt, uuid, int, intOr, bool, num, obj, len, left, btrim, blank, EMAIL_RE, newId, ref, token, hash,
-  phone, MIN, iso, ms, riyadhDay, today, at, addDays, dow, date, instant, isMember, business, cfg, notification, liveOf,
+  phone, MIN, iso, ms, riyadhDay, today, at, addDays, dow, date, instant, isMember, business, cfg, notification, liveOf, limit, ownerAlert,
 } from '../lib/core.js';
 
 const LIVE = `status = 'confirmed' OR (status = 'pending_payment' AND hold_until > ?)`;
@@ -145,6 +145,17 @@ export function slots(c, { svc, day, section = null, staff = null, qty = 1, loc 
     }
   }
   return out.sort((x, y) => x.st - y.st);
+}
+
+/** Is there still room for this capacity booking (seats, bays) at its own time, leaving itself out of the count? */
+export function roomFor(c, bk) {
+  const cap = val(c.db, 'SELECT capacity FROM resources WHERE id = ?', bk.resource_id);
+  if (cap === null) return true;
+  const others = all(c.db, `SELECT qty, busy_from, busy_to FROM bookings WHERE resource_id = ? AND id <> ? AND (${LIVE})
+      AND busy_to > ? AND busy_from < ?`, bk.resource_id, bk.id, c.nowIso, bk.busy_from, bk.busy_to);
+  const points = [bk.busy_from, ...others.map((o) => o.busy_from).filter((t) => t > bk.busy_from)];
+  const peak = Math.max(...points.map((t) => others.reduce((n, o) => n + (o.busy_from <= t && t < o.busy_to ? o.qty : 0), 0)));
+  return cap - peak >= bk.qty;
 }
 
 /** _price(): offers live now apply; weekday offers apply only when `when` (ms) falls on that day. */
@@ -367,6 +378,22 @@ export function pub_slots(c, p) {
 
 // ───────────────────────── public writes ─────────────────────────
 
+/**
+ * Answer a repeated request with its first answer. The app makes one random request_id per attempt to book; if the
+ * reply is lost on a bad connection and it asks again, it gets the same booking back, never a second one.
+ */
+export function onceOnly(c, scope, requestId, fn) {
+  const id = uuid(requestId);
+  if (!id) return fn();
+  const key = hash(`${scope}:${id}`);
+  const had = val(c.db, 'SELECT result FROM booking_requests WHERE id_hash = ?', key);
+  if (had) return JSON.parse(had);
+  const out = fn();
+  run(c.db, 'DELETE FROM booking_requests WHERE created_at < ?', iso(c.now - 864e5));
+  insert(c.db, 'booking_requests', { id_hash: key, result: JSON.stringify(out), created_at: c.nowIso });
+  return out;
+}
+
 export function pub_book(c, p) {
   // Honeypot: bots fill the invisible "website" field. Answer politely, store nothing.
   if ((txt(p.website) ?? '') !== '') return { ref: ref('MB'), status: 'confirmed', token: token() };
@@ -393,19 +420,26 @@ export function pub_book(c, p) {
   if (loc === 'mobile' && p.lat == null && btrim(txt(p.address)) === '') err('NEED_LOCATION');
   const staff = cf.staff_choice ? uuid(p.staff_id) : null;
 
-  // Abuse limits: a phone can hold a few upcoming bookings; a business takes a burst at most.
-  if (val(c.db, `SELECT count(*) FROM bookings WHERE business_id = ? AND phone = ? AND status IN ('pending_payment','confirmed')
-      AND starts_at > ?`, b.id, vPhone, c.nowIso) >= cf.max_per_phone) err('RATE_LIMITED');
-  if (val(c.db, `SELECT count(*) FROM bookings WHERE business_id = ? AND created_at > ? AND source IN ('web','embed','link')`,
-    b.id, iso(c.now - 10 * MIN)) >= 40) err('RATE_LIMITED');
+  return onceOnly(c, `book:${b.id}`, p.request_id, () => {
+    // Abuse limits: a phone can hold a few upcoming bookings, and one caller can make a few in a row. The cap on the
+    // whole business is a last resort, kept far above what one caller can reach, so nobody can shut the others out.
+    if (val(c.db, `SELECT count(*) FROM bookings WHERE business_id = ? AND phone = ? AND status IN ('pending_payment','confirmed')
+        AND starts_at > ?`, b.id, vPhone, c.nowIso) >= cf.max_per_phone) err('RATE_LIMITED');
+    if (val(c.db, `SELECT count(*) FROM bookings WHERE business_id = ? AND created_at > ? AND source IN ('web','embed','link')`,
+      b.id, iso(c.now - 10 * MIN)) >= 200) err('RATE_LIMITED');
+    limit(c, `book:${b.id}`, 8, 10 * MIN);
+    limit(c, `book-day:${b.id}`, 30, 864e5);
 
-  return bookCore(c, s, b, cf, start, uuid(p.section_id), staff, qty, loc, {
-    name: vName, phone: vPhone, email: vEmail,
-    note: left(blank(p.note), 500),
-    lat: p.lat ?? null, lng: p.lng ?? null,
-    address: left(blank(p.address), 300),
-    lang: txt(p.lang) === 'en' ? 'en' : 'ar',
-  }, source, false, false);
+    const out = bookCore(c, s, b, cf, start, uuid(p.section_id), staff, qty, loc, {
+      name: vName, phone: vPhone, email: vEmail,
+      note: left(blank(p.note), 500),
+      lat: p.lat ?? null, lng: p.lng ?? null,
+      address: left(blank(p.address), 300),
+      lang: txt(p.lang) === 'en' ? 'en' : 'ar',
+    }, source, false, false);
+    if (out.status === 'confirmed') ownerAlert(c, 'booked', out.booking_id);   // an unpaid one is announced once paid
+    return out;
+  });
 }
 
 /** _booking_view(): what the confirmation / manage page shows. The token is the only key. */
@@ -454,6 +488,7 @@ export function pub_cancel(c, p) {
   if (!bookingView(c, bk).can_cancel) err('TOO_LATE');
   update(c.db, 'bookings', { status: 'cancelled', cancelled_at: c.nowIso, cancel_reason: left(txt(p.reason) ?? 'customer', 200) },
     'id = ?', bk.id);
+  if (bk.status === 'confirmed') ownerAlert(c, 'cancelled', bk.id);
   return bookingView(c, one(c.db, 'SELECT * FROM bookings WHERE id = ?', bk.id));
 }
 
@@ -482,6 +517,7 @@ export function pub_reschedule(c, p) {
     if (isExclusion(e)) err('SLOT_TAKEN');
     throw e;
   }
+  if (bk.status === 'confirmed' && start !== ms(bk.starts_at)) ownerAlert(c, 'moved', bk.id);
   return bookingView(c, one(c.db, 'SELECT * FROM bookings WHERE id = ?', bk.id));
 }
 
@@ -498,6 +534,7 @@ export function pub_waitlist_join(c, p) {
     b.id, vPhone, d, s.id)) return { ok: true, already: true };
   if (val(c.db, 'SELECT count(*) FROM waitlist WHERE phone = ? AND created_at > ?', vPhone, iso(c.now - 864e5)) >= 5) err('RATE_LIMITED');
   if (d === null) err('BAD_INPUT');      // the Postgres version failed on the NOT NULL column here
+  limit(c, 'waitlist', 10, 3600e3);
   const part = ['morning', 'afternoon', 'evening'].includes(txt(p.part)) ? txt(p.part) : 'any';
   insert(c.db, 'waitlist', {
     id: newId(), business_id: b.id, service_id: s.id, day: d, part, qty: Math.max(1, int(p.qty, 1)),
@@ -557,6 +594,7 @@ export function svc_confirm_payment(c, p) {
 
   if (bk.status === 'pending_payment' || bk.status === 'confirmed') {
     update(c.db, 'bookings', { status: 'confirmed', paid_halalas: amount, moyasar_id: mid, hold_until: null }, 'id = ?', bk.id);
+    if (bk.status === 'pending_payment') ownerAlert(c, 'booked', bk.id);
     return { ok: true, status: 'confirmed' };
   }
 
@@ -568,6 +606,7 @@ export function svc_confirm_payment(c, p) {
     if (free) {
       try {
         update(c.db, 'bookings', { status: 'confirmed', paid_halalas: amount, moyasar_id: mid, hold_until: null }, 'id = ?', bk.id);
+        ownerAlert(c, 'booked', bk.id);
         return { ok: true, status: 'confirmed', late: true };
       } catch (e) {
         if (!isExclusion(e)) throw e;
@@ -580,6 +619,15 @@ export function svc_confirm_payment(c, p) {
   }
 
   return { ok: false, reason: 'BAD_STATE', status: bk.status };
+}
+
+/**
+ * Payments that were started but never settled: the customer may have paid and closed the page before it told us.
+ * The server asks Moyasar about these itself (http.js recheckPayments). Looks back one day.
+ */
+export function svc_open_payments(c) {
+  return all(c.db, `SELECT id, moyasar_id FROM bookings WHERE moyasar_id IS NOT NULL AND paid_halalas = 0
+      AND status IN ('pending_payment','expired') AND created_at > ? ORDER BY created_at LIMIT 40`, iso(c.now - 864e5));
 }
 
 export function svc_expire_holds(c) {

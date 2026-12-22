@@ -5,7 +5,7 @@
    ========================================================== */
 
 import {
-  S, t, tn, h, call, errText, cfg, ent, dur, dg, fm, group, ctlRow, seg, stepper, switchRow, selectField, sarField,
+  S, t, tn, fmt, h, call, errText, cfg, ent, dur, dg, fm, group, ctlRow, seg, stepper, switchRow, selectField, sarField,
   toast, debounce, icon, sarValue, L,
 } from '../core.js';
 
@@ -116,7 +116,7 @@ export function mount(main) {
 
     /* self-manage */
     if (e.self_manage) {
-      const hint = (v) => (v ? t('mg.st.cutoff_v', { h: tn('hours', v) }) : t('now'));
+      const hint = (v) => (v ? t('mg.st.cutoff_v', { h: fmt.afterPreposition(tn('hours', v)) }) : t('now'));
       const push = debounce((v) => save({ self_manage: { cutoff_hours: v } }), 500);
       const cut = stepper({
         value: c.self_manage?.cutoff_hours ?? 3, min: 0, max: 72, label: t('mg.st.cutoff'),

@@ -1,5 +1,8 @@
 // Mamar admin — things that belong to this device: the chime, Web Push, the app badge.
-import { rpc, vapidPublicKey, ApiError } from '../platform/api.js';
+import { pushClient } from '../platform/push.js';
+
+export { isStandalone, isIOS } from '../platform/push.js';
+export const { registerSW, pushState, subscribePush, refreshPushLang, unsubscribePush } = pushClient('admin');
 
 /* ---------- chime (WebAudio, a soft two-note bell) ---------- */
 
@@ -55,85 +58,6 @@ export function chime({ force = false } = {}) {
       }
     });
   } catch { /* audio unavailable */ }
-}
-
-/* ---------- service worker + Web Push ---------- */
-
-export const swSupported = () => 'serviceWorker' in navigator;
-export const pushSupported = () => swSupported() && 'PushManager' in window && 'Notification' in window;
-export const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
-export const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-export function registerSW() {
-  if (!swSupported()) return Promise.resolve(null);
-  return navigator.serviceWorker.register('/admin/sw.js', { scope: '/admin/' }).catch(() => null);
-}
-
-function urlBase64ToUint8Array(b64) {
-  const pad = '='.repeat((4 - (b64.length % 4)) % 4);
-  const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
-  const out = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
-  return out;
-}
-
-export async function currentSubscription() {
-  if (!pushSupported()) return null;
-  const reg = await navigator.serviceWorker.getRegistration('/admin/');
-  return reg ? reg.pushManager.getSubscription() : null;
-}
-
-/** 'unsupported' | 'denied' | 'on' | 'off' */
-export async function pushState() {
-  if (!pushSupported()) return 'unsupported';
-  if (Notification.permission === 'denied') return 'denied';
-  const sub = await currentSubscription().catch(() => null);
-  return sub && Notification.permission === 'granted' ? 'on' : 'off';
-}
-
-async function save(sub, lang) {
-  const j = sub.toJSON();
-  await rpc('own_push_subscribe', { endpoint: j.endpoint, keys: j.keys, lang, ua: navigator.userAgent.slice(0, 200) });
-}
-
-/** Ask permission, subscribe with the server's VAPID key and register the endpoint. */
-export async function subscribePush(lang) {
-  if (!pushSupported()) throw new ApiError('PUSH_UNSUPPORTED');
-  const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
-  if (perm !== 'granted') throw new ApiError('PUSH_DENIED');
-  await registerSW();
-  const reg = await navigator.serviceWorker.ready;
-  const key = await vapidPublicKey();
-  if (!key) throw new ApiError('NOT_CONFIGURED');
-  const appKey = urlBase64ToUint8Array(key);
-  let sub = await reg.pushManager.getSubscription();
-  // A subscription made with an older key can't be reused.
-  if (sub && sub.options?.applicationServerKey) {
-    const old = new Uint8Array(sub.options.applicationServerKey);
-    if (old.length !== appKey.length || old.some((v, i) => v !== appKey[i])) { await sub.unsubscribe(); sub = null; }
-  }
-  if (!sub) {
-    try {
-      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey });
-    } catch (e) {
-      throw new ApiError('PUSH_FAILED', e?.message || String(e));
-    }
-  }
-  await save(sub, lang);
-  return sub;
-}
-
-/** Keep the server's copy in the current language (pushes arrive in it). */
-export async function refreshPushLang(lang) {
-  const sub = await currentSubscription().catch(() => null);
-  if (sub && Notification.permission === 'granted') await save(sub, lang).catch(() => {});
-}
-
-export async function unsubscribePush() {
-  const sub = await currentSubscription();
-  if (!sub) return;
-  await rpc('own_push_unsubscribe', { endpoint: sub.endpoint }).catch(() => {});
-  await sub.unsubscribe().catch(() => {});
 }
 
 /* ---------- app icon badge ---------- */

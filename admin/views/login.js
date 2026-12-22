@@ -1,10 +1,10 @@
 // Sign-in gate: login · "not an admin" · can't reach the server.
 import { h, codeInput } from '../../platform/ui/kit.js';
 import { t, langToggle } from '../../platform/i18n.js';
-import { signIn, signOut, rpc, errorKey, mode, sendMagicLink, verifyCode, authRedirectError } from '../../platform/api.js';
+import { signIn, signOut, rpc, errorKey, mode, sendMagicLink, verifyCode, authRedirectError, pendingCode, setPendingCode } from '../../platform/api.js';
 import { ic, arch, field } from '../ui.js';
 
-export default function login({ kind = 'login', err, onDone }) {
+export default function login({ kind = 'login', err, onDone, email: known = '' }) {
   const toggle = h('button', { type: 'button', class: 'b-lang' }, h('span', { 'data-lang-label': '' }));
   langToggle(toggle);
   // The gate re-renders itself when the language changes.
@@ -97,11 +97,7 @@ export default function login({ kind = 'login', err, onDone }) {
       linkBtn.setAttribute('aria-busy', 'true');
       try {
         await sendMagicLink(email, location.pathname + location.search);
-        card.replaceChildren(...head(t('login.magic_sent_title'), t('login.magic_sent_sub', { email })), codeForm(email),
-          h('div', { class: 'adm-gate__actions' },
-            h('button', { type: 'button', class: 'b-btn b-btn--ghost b-btn--block', onClick: () => wrap.replaceWith(login({ kind, onDone })) },
-              h('span', null, t('login.magic_again')))));
-        queueMicrotask(() => card.querySelector('.b-code')?.focus());
+        enterCode(email);
       } catch (e3) {
         linkBtn.removeAttribute('aria-busy');
         msg.textContent = t(errorKey(e3));
@@ -109,6 +105,15 @@ export default function login({ kind = 'login', err, onDone }) {
       }
     };
     linkBtn.addEventListener('click', sendLink);
+  }
+
+  function enterCode(email) {
+    card.replaceChildren(...head(t('login.magic_sent_title'), t('login.magic_sent_sub', { email })), codeForm(email),
+      h('div', { class: 'adm-gate__actions' },
+        h('button', { type: 'button', class: 'b-btn b-btn--ghost b-btn--block',
+          onClick: () => { setPendingCode(null); wrap.replaceWith(login({ kind, onDone, email })); } },
+        h('span', null, t('login.magic_again')))));
+    queueMicrotask(() => card.querySelector('.b-code')?.focus());
   }
 
   // The code from the same email, typed here: the only way in from the iPhone Home Screen app, because iOS
@@ -136,6 +141,9 @@ export default function login({ kind = 'login', err, onDone }) {
     return f;
   }
 
+  user.input.value = known;
+  const waiting = mode() === 'cloud' && !authRedirectError && pendingCode();
+  if (waiting) { enterCode(waiting); return wrap; }      // back from Mail: straight to typing the code
   card.append(...head(t('login.title'), t('login.sub')), form,
     h('p', { class: 'adm-gate__note' }, t('login.owner_note'), ' ',
       h('a', { href: '/manage/' }, t('login.owner_link'))));

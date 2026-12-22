@@ -12,11 +12,11 @@ import { DurableObject } from 'cloudflare:workers';
 import { connect } from 'cloudflare:sockets';
 import crypto from 'node:crypto';
 import { doDb } from './api/lib/sqlite-do.js';
-import { SCHEMA_SQL } from './api/lib/schema.js';
+import { SCHEMA_SQL, ADDED_COLUMNS, applySchema } from './api/lib/schema.js';
 import { importData } from './api/lib/import.js';
-import { all, run, val } from './api/lib/db.js';
-import { createApi } from './api/http.js';
-import { prayerYear } from '../prayer.js';
+import { run, val } from './api/lib/db.js';
+import { createApi, gate } from './api/http.js';
+import { topUpAll } from './api/lib/prayer-times.js';
 import demo from './seed/demo.json';
 import haircube from './seed/haircube.json';
 
@@ -36,6 +36,8 @@ export class Mamar extends DurableObject {
           const msg = JSON.stringify({ b: bid, k: kinds });
           for (const ws of ctx.getWebSockets(bid)) { try { ws.send(msg); } catch { /* closing */ } }
         },
+        later: (p) => { ctx.waitUntil(p); },            // answer first, then push and email
+        onPayment: () => { ctx.waitUntil(this.checkPaymentsSoon()); },
       });
     });
     // Keep-alive pings are answered without waking the object.
@@ -46,6 +48,16 @@ export class Mamar extends DurableObject {
     const url = new URL(req.url);
     if (url.pathname.replace(/^\/api(?=\/)/, '') === '/live') return this.live(req, url);
     return this.api.handle(req);
+  }
+
+  /** A customer opened a payment: look at it again in a few minutes, in case they pay and close the page. */
+  async checkPaymentsSoon() {
+    if (await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + 4 * 60e3);
+  }
+
+  async alarm() {
+    const open = await this.api.recheckPayments();
+    if (open) await this.ctx.storage.setAlarm(Date.now() + 15 * 60e3);   // each is followed for a day
   }
 
   /** GET /live?b=<business id> (WebSocket): rings { b, k: ['catalog'|'slots'|'admin', …] } when that business changes. */
@@ -66,7 +78,14 @@ export class Mamar extends DurableObject {
 }
 
 export default {
-  fetch(req, env) {
+  async fetch(req, env) {
+    const own = gate(req);
+    if (own) return own;
+    // One address hammering the API would use up the whole day's free allowance for everyone.
+    const who = req.headers.get('cf-connecting-ip');
+    if (env.LIMITER && who && !(await env.LIMITER.limit({ key: who })).success) {
+      return Response.json({ code: 'RATE_LIMITED', detail: null }, { status: 429, headers: { 'access-control-allow-origin': '*', 'retry-after': '60' } });
+    }
     return env.MAMAR.get(env.MAMAR.idFromName('mamar')).fetch(req);
   },
 };
@@ -79,13 +98,13 @@ export default {
 function prepare(db, env) {
   const admins = [...new Set([...ADMIN_EMAILS, env.GMAIL_USER, env.NOTIFY_EMAIL].filter(Boolean).map((e) => String(e).trim().toLowerCase()))];
   const config = { price_items: demo.price_items, plans: demo.plans };
-  const version = crypto.createHash('sha256').update(JSON.stringify([SCHEMA_SQL, config, admins])).digest('hex');
+  const version = crypto.createHash('sha256').update(JSON.stringify([SCHEMA_SQL, ADDED_COLUMNS, config, admins])).digest('hex');
   let have = null;
   try { have = val(db, `SELECT value FROM app_secrets WHERE key = 'version'`); } catch { /* first start: no tables yet */ }
 
   if (have !== version) {
     db.tx(() => {
-      db.exec(SCHEMA_SQL);
+      applySchema(db);
       const fresh = !val(db, 'SELECT 1 FROM businesses LIMIT 1');
       importData(db, fresh ? demo : config);
       if (fresh) importData(db, haircube);
@@ -96,17 +115,6 @@ function prepare(db, env) {
     });
   }
 
-  const last = all(db, `SELECT max(day) AS d FROM prayer_times WHERE city = 'jeddah'`)[0]?.d;
-  const horizon = new Date(Date.now() + 90 * 864e5).toISOString().slice(0, 10);
-  if (!last || last < horizon) {
-    const from = new Date(Date.now() + 3 * 3600e3 - 7 * 864e5).toISOString().slice(0, 10);
-    db.tx(() => {
-      for (const p of prayerYear(from, 400)) {
-        run(db, `INSERT INTO prayer_times (city, day, fajr, dhuhr, asr, maghrib, isha) VALUES ('jeddah', ?, ?, ?, ?, ?, ?)
-          ON CONFLICT (city, day) DO UPDATE SET fajr = excluded.fajr, dhuhr = excluded.dhuhr, asr = excluded.asr,
-          maghrib = excluded.maghrib, isha = excluded.isha`, p.day, p.fajr, p.dhuhr, p.asr, p.maghrib, p.isha);
-      }
-    });
-    console.log(`prayer times from ${from}`);
-  }
+  const cities = db.tx(() => topUpAll(db));
+  if (cities.length) console.log('prayer times topped up:', cities.join(', '));
 }

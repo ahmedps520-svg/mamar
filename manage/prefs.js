@@ -5,6 +5,10 @@
 
 import { applyTheme } from '../platform/theme.js';
 import { pref } from './core.js';
+import { pushClient } from '../platform/push.js';
+
+export { isStandalone, isIOS } from '../platform/push.js';
+export const { registerSW, pushState, subscribePush, refreshPushLang, unsubscribePush } = pushClient('manage');
 
 const THEME_KEY = 'mamar-manage-theme';
 const CHIME_KEY = 'mamar-manage-chime';
@@ -80,5 +84,3 @@ document.addEventListener('pointerdown', function wake() {
 
 export const install = { evt: null };
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); install.evt = e; });
-export const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-export const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

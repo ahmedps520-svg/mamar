@@ -24,7 +24,7 @@ export const mode = () => backend();
 // ───────────── RPC ─────────────
 
 /** Call a server function: rpc('pub_slots', {service_id, day}). Throws ApiError(code). */
-export async function rpc(name, args = {}, { retried = false } = {}) {
+export async function rpc(name, args = {}, { retried = false, anon = false } = {}) {
   const s = store.get();
   let res;
   try {
@@ -36,10 +36,12 @@ export async function rpc(name, args = {}, { retried = false } = {}) {
       });
     } else {
       if (!cloudReady()) throw new ApiError('NOT_CONFIGURED');
-      if (s?.refresh_token && s.expires_at && s.expires_at - 60 < Date.now() / 1000 && !retried) await refresh();
+      if (s?.refresh_token && s.expires_at && s.expires_at - 60 < Date.now() / 1000 && !retried) {
+        await refresh().catch(() => {});                 // a hiccup: the old token may still have its last minute
+      }
       res = await fetch(`${API}/rpc/${name}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', ...cloudHeaders() },
+        headers: { 'content-type': 'application/json', ...(anon ? {} : cloudHeaders()) },
         body: JSON.stringify(args ?? {}),
       });
     }
@@ -54,8 +56,11 @@ export async function rpc(name, args = {}, { retried = false } = {}) {
 
   // Expired session → refresh once and retry.
   if (backend() === 'cloud' && res.status === 401 && !retried && store.get()?.access_token) {
-    // a dead session must not break public pages: refresh it, or carry on signed out
-    if (await refresh() || name.startsWith('pub_')) return rpc(name, args, { retried: true });
+    // A session problem must not break public pages: they carry on signed out. Elsewhere, only a session the server
+    // refused counts as signed out; if it couldn't be reached, refresh() throws that instead.
+    const open = name.startsWith('pub_');
+    const ok = await refresh().catch((e) => { if (open) return false; throw e; });
+    if (ok || open) return rpc(name, args, { retried: true, anon: !ok });
   }
   throw toError(res.status, data);
 }
@@ -104,26 +109,71 @@ export async function signIn(identifier, password) {
   return s.user;
 }
 
-async function refresh() {
+let refreshing = null;
+/**
+ * Renew the hour-long token. → true, or false when the server refused the session (you are now signed out).
+ * Throws NETWORK / SERVER_ERROR when it couldn't tell: the session is kept for the next try, because the Home
+ * Screen app has no emailed link to fall back on. Calls made at the same time share one request.
+ */
+function refresh() {
+  refreshing ??= renew().finally(() => { refreshing = null; });
+  return refreshing;
+}
+async function renew() {
   const s = store.get();
   if (!s?.refresh_token) { if (s) { store.set(null); emit(); } return false; }
+  let r;
   try {
-    const r = await fetch(`${API}/auth/token?grant_type=refresh_token`, {
+    r = await fetch(`${API}/auth/token?grant_type=refresh_token`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ refresh_token: s.refresh_token }),
     });
-    // Only a refused session signs you out; a server hiccup keeps it for the next try (the Home Screen app
-    // has no emailed link to fall back on).
-    if (r.status === 400 || r.status === 401) { store.set(null); emit(); return false; }
-    if (!r.ok) return false;
-    const d = await r.json();
-    store.set({ ...s, access_token: d.access_token, refresh_token: d.refresh_token,
-      expires_at: d.expires_at || Math.floor(Date.now() / 1000) + (d.expires_in || 3600) });
-    return true;
-  } catch { return false; }
+  } catch (e) { throw new ApiError('NETWORK', e?.message); }
+  if (r.status === 400 || r.status === 401) { store.set(null); emit(); return false; }
+  const d = r.ok ? await r.json().catch(() => null) : null;
+  if (!d?.access_token) throw new ApiError('SERVER_ERROR', null, r.status);
+  store.set({ ...s, access_token: d.access_token, refresh_token: d.refresh_token,
+    expires_at: d.expires_at || Math.floor(Date.now() / 1000) + (d.expires_in || 3600) });
+  return true;
+}
+
+/**
+ * A request_id for pub_book / own_booking_create: the same attempt (same `what`) keeps its id, so sending it again
+ * after a lost reply returns the booking already made instead of making another.
+ */
+export function attemptIds() {
+  let id = null;
+  let last = null;
+  return {
+    for(what) {
+      const key = JSON.stringify(what);
+      if (key !== last) {
+        last = key;
+        const b = crypto.getRandomValues(new Uint8Array(16));
+        b[6] = (b[6] & 0x0f) | 0x40;
+        b[8] = (b[8] & 0x3f) | 0x80;
+        id = [...b].map((x) => x.toString(16).padStart(2, '0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-');
+      }
+      return id;
+    },
+    clear() { id = last = null; },
+  };
 }
 
 // ───────────── sign in with an emailed link (cloud) ─────────────
+
+// The address a code was just sent to, kept for as long as the code works: iOS often restarts the app while the
+// owner is in Mail reading it, and it must reopen where they can type it.
+const SENT_KEY = 'mamar-code-sent';
+export function pendingCode() {
+  try {
+    const p = JSON.parse(localStorage.getItem(SENT_KEY) || 'null');
+    return p && Date.now() - p.at < 60 * 60e3 ? p.email : null;
+  } catch { return null; }
+}
+export function setPendingCode(email) {
+  try { email ? localStorage.setItem(SENT_KEY, JSON.stringify({ email, at: Date.now() })) : localStorage.removeItem(SENT_KEY); } catch { /* private mode */ }
+}
 
 /**
  * Email a one-time sign-in link and 6-digit code (only addresses Mamar knows get one). Nobody sets a password.
@@ -143,6 +193,7 @@ export async function sendMagicLink(email, returnPath) {
   if (r.status === 429) throw new ApiError('LINK_LIMIT', null, 429);
   if (r.status === 502) throw new ApiError('EMAIL_FAILED', null, 502);
   if (!r.ok) throw new ApiError('SERVER_ERROR', await r.text().catch(() => null), r.status);
+  setPendingCode(addr);
   return true;
 }
 
@@ -158,6 +209,7 @@ export async function verifyCode(email, code) {
   } catch (e) { throw new ApiError('NETWORK', e?.message); }
   const d = await r.json().catch(() => null);
   if (!r.ok) throw toError(r.status, d);
+  setPendingCode(null);
   store.set({ access_token: d.access_token, refresh_token: d.refresh_token,
     expires_at: d.expires_at || Math.floor(Date.now() / 1000) + (d.expires_in || 3600), user: d.user });
   emit();
@@ -168,9 +220,11 @@ export async function verifyCode(email, code) {
 export let authRedirectError = null;
 
 // The emailed link returns here as #access_token=…&refresh_token=…; store the session and clean the URL
-// before any router reads the hash. Runs once, synchronously, when api.js is first imported.
+// before any router reads the hash. Runs once, synchronously, when api.js is first imported. Only on the pages the
+// link can return to: the booking widget loads this file on clients' own sites, whose logins may use the same words.
 (function consumeAuthRedirect() {
   try {
+    if (location.origin !== PLATFORM_ORIGIN || !/^\/(manage|admin|start)\//.test(location.pathname)) return;
     const hash = globalThis.location?.hash || '';
     if (!/(^#|&)(access_token|error_code)=/.test(hash)) return;
     const q = new URLSearchParams(hash.slice(1));
@@ -182,6 +236,7 @@ export let authRedirectError = null;
       store.set({ access_token: at, refresh_token: q.get('refresh_token'),
         expires_at: +q.get('expires_at') || Math.floor(Date.now() / 1000) + (+q.get('expires_in') || 3600),
         user: { id: claims.sub, email: claims.email } });
+      setPendingCode(null);
     }
     history.replaceState(null, '', location.pathname + location.search);
   } catch { /* not a browser, or a malformed link */ }

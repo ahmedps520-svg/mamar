@@ -358,7 +358,8 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
   keys       TEXT NOT NULL,                        -- JSON {p256dh, auth}
   lang       TEXT NOT NULL DEFAULT 'ar',
   ua         TEXT NOT NULL DEFAULT '',
-  created_at TEXT NOT NULL DEFAULT ${NOW}
+  created_at TEXT NOT NULL DEFAULT ${NOW},
+  app        TEXT NOT NULL DEFAULT 'admin'         -- the app this device subscribed from: 'admin' | 'manage'
 );
 
 -- Everything Ahmed should hear about. The api function sends push + email after the call commits.
@@ -478,6 +479,24 @@ CREATE TABLE IF NOT EXISTS bet_matches (
   updated_at TEXT NOT NULL DEFAULT ${NOW}
 );
 
+-- Public forms, counted per caller (a hash of the address, never the address) by core.js limit(). Kept two days.
+CREATE TABLE IF NOT EXISTS rate_hits (
+  bucket TEXT NOT NULL,
+  who    TEXT NOT NULL,
+  at     TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS rate_hits_idx ON rate_hits(bucket, who, at);
+CREATE INDEX IF NOT EXISTS rate_hits_at_idx ON rate_hits(at);
+
+-- What each booking request was answered, so a phone that lost the reply can ask again without booking twice.
+-- The key is a hash of a random id only that phone knows. Kept one day.
+CREATE TABLE IF NOT EXISTS booking_requests (
+  id_hash    TEXT PRIMARY KEY,
+  result     TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS booking_requests_at_idx ON booking_requests(created_at);
+
 CREATE TABLE IF NOT EXISTS bet_votes (
   slug   TEXT NOT NULL REFERENCES bet_matches(slug) ON DELETE CASCADE,
   device TEXT NOT NULL,
@@ -560,6 +579,24 @@ BEGIN UPDATE ${t} SET updated_at = ${NOW} WHERE ${pk} = NEW.${pk}; END;`).join('
 
 export const SCHEMA_SQL = [TABLES, EXCLUSION, liveTriggers(), touchTriggers()].join('\n');
 export { ADMIN_BID };
+
+/**
+ * Columns added to tables that already exist in the live database. CREATE TABLE IF NOT EXISTS skips those, so a
+ * new column goes in two places: its CREATE TABLE above (new databases) and one line here (the live one).
+ * Each needs a constant default. Never remove a line: an old backup may still need it.
+ */
+export const ADDED_COLUMNS = [
+  ['push_subscriptions', 'app', `TEXT NOT NULL DEFAULT 'admin'`],
+];
+
+/** Bring any database, new or old, to the current schema. Safe to run again; never deletes data. */
+export function applySchema(db) {
+  for (const [table, column, def] of ADDED_COLUMNS) {
+    const have = db.all(`SELECT name FROM pragma_table_info('${table}')`, []).map((c) => c.name);
+    if (have.length && !have.includes(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${def}`);
+  }
+  db.exec(SCHEMA_SQL);
+}
 
 /**
  * How each non-text column is stored, so rows read from SQLite come back exactly as the Postgres

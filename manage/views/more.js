@@ -10,9 +10,9 @@ import {
 } from '../core.js';
 import { skeleton, confirmDialog } from '../../platform/ui/kit.js';
 import { setLang, lang } from '../../platform/i18n.js';
-import { signOut } from '../../platform/api.js';
+import { signOut, errorKey } from '../../platform/api.js';
 import { URLS } from '../../platform/contract.js';
-import { themePref, setThemePref, chimeOn, setChime, install, isStandalone, isIOS } from '../prefs.js';
+import { themePref, setThemePref, chimeOn, setChime, install, isStandalone, isIOS, pushState, subscribePush, unsubscribePush } from '../prefs.js';
 import { waIcon } from './booking.js';
 import * as hours from './hours.js';
 import * as team from './team.js';
@@ -217,8 +217,27 @@ function mountAccount(main) {
     const chime = switchRow({ label: t('mg.ac.chime'), hint: t('mg.ac.chime_hint'), checked: chimeOn(), onChange: (v) => setChime(v) });
     const out = btn(t('sign_out'), {
       kind: 'ghost', size: null, block: true, danger: true,
-      onClick: async () => { if (await confirmDialog({ title: t('mg.ac.signout_q'), confirm: t('sign_out'), danger: true })) signOut(); },
+      onClick: async () => { if (await confirmDialog({ title: t('mg.ac.signout_q'), confirm: t('sign_out'), danger: true })) { await unsubscribePush().catch(() => {}); signOut(); } },
     });
+    /* Alerts on this phone, even with the app closed. */
+    const alerts = h('div');
+    const paintAlerts = async () => {
+      const st = await pushState();
+      alerts.replaceChildren(switchRow({
+        label: t('mg.ac.push'),
+        hint: t(st === 'unsupported' ? (isIOS() && !isStandalone() ? 'mg.ac.push_ios' : 'err.PUSH_UNSUPPORTED')
+          : st === 'denied' ? 'err.PUSH_DENIED' : 'mg.ac.push_hint'),
+        checked: st === 'on', disabled: st === 'unsupported' || st === 'denied',
+        onChange: async (v, input) => {
+          input.disabled = true;
+          try {
+            if (v) { await subscribePush(lang()); toast(t('mg.ac.push_on'), { kind: 'ok' }); } else await unsubscribePush();
+          } catch (e) { toast(t(errorKey(e)), { kind: 'err', timeout: 6000 }); }
+          paintAlerts();
+        },
+      }));
+    };
+    paintAlerts();
     let installRow = null;
     if (!isStandalone()) {
       if (install.evt) {
@@ -238,7 +257,7 @@ function mountAccount(main) {
           S.me?.is_admin && h('span', { class: 'b-badge b-badge--soft' }, t('mg.admin')))),
       group(t('mg.ac.lang'), langSeg),
       group(t('mg.ac.theme'), theme, h('p', { class: 'mg-fine' }, t('mg.ac.auto_hint'))),
-      group(t('mg.ac.sound'), chime),
+      group(t('mg.ac.alerts'), alerts, chime),
       installRow && group(null, installRow),
       out,
       h('div', { class: 'mg-center' }, madeByLink())));

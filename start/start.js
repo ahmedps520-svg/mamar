@@ -10,7 +10,7 @@ import { boot, register, t, tn, lang, onLang } from '../platform/i18n.js';
 import common from '../platform/i18n/common.js';
 import errors from '../platform/i18n/errors.js';
 import dict from './i18n.js';
-import { rpc, errorKey, signIn, signOut, currentUser, mode, sendMagicLink, verifyCode } from '../platform/api.js';
+import { rpc, errorKey, signIn, signOut, currentUser, mode, sendMagicLink, verifyCode, pendingCode, setPendingCode } from '../platform/api.js';
 import { estimate, deltaFor } from '../platform/estimate.js';
 import { money, plusMoney, included, digits, toLatin, normalizePhone, formatPhone, durationMin } from '../platform/fmt.js';
 import { pick } from '../platform/contract.js';
@@ -481,9 +481,9 @@ function renderContact() {
   site.input.setAttribute('dir', 'ltr');
   contactFields = { name, phone, email };
 
-  const hp = h('input', { type: 'text', name: 'website', tabindex: '-1', autocomplete: 'off', value: S.honey });
+  const hp = h('input', { type: 'text', name: 'mmr-x', tabindex: '-1', autocomplete: 'off', value: S.honey });
   hp.addEventListener('input', () => { S.honey = hp.value; });
-  const honeypot = !ASSIST && h('div', { class: 'st-hp', 'aria-hidden': 'true' }, h('label', null, 'Website', hp));
+  const honeypot = !ASSIST && h('div', { class: 'st-hp', 'aria-hidden': 'true' }, h('label', null, '—', hp));
 
   return shell(ASSIST ? 'st.contact.q_assist' : 'st.contact.q', ASSIST ? 'st.contact.hint_assist' : 'st.contact.hint',
     h('div', { class: 'st-form' }, name.el, phone.el, email.el, site.el, honeypot));
@@ -1431,10 +1431,11 @@ async function submitAssisted(create) {
 
 /* ───────────── assisted: sign-in ───────────── */
 
-function renderLogin({ notAdmin = false } = {}) {
+function renderLogin({ notAdmin = false, email: known = '' } = {}) {
   S.authed = false;
   const id = field({ label: t('st.as.identifier'), autocomplete: 'username', inputmode: 'email', maxlength: 120 });
   const pw = field({ label: t('st.as.password'), type: 'password', autocomplete: 'current-password', maxlength: 200 });
+  id.input.value = known;
   id.input.setAttribute('dir', 'ltr');
   pw.input.setAttribute('dir', 'ltr');
   const err = groupError();
@@ -1488,7 +1489,12 @@ function renderLogin({ notAdmin = false } = {}) {
   $('#foot').hidden = true;
   $('#barActions').replaceChildren();
   S.loginRender = () => renderLogin({ notAdmin });
-  (notAdmin ? btn : id.input).focus?.({ preventScroll: true });
+  const waiting = byLink && !notAdmin && pendingCode();
+  if (waiting) {                                         // back from Mail: straight to typing the code
+    const next = codeStep(waiting, notAdmin);
+    form.replaceWith(next);
+    next.querySelector('.b-code').focus();
+  } else (notAdmin ? btn : id.input).focus?.({ preventScroll: true });
 }
 
 /**
@@ -1518,7 +1524,7 @@ function codeStep(email, notAdmin) {
     h('span', { class: 'st-login__mark', 'aria-hidden': 'true' }, mark()),
     h('h1', { class: 'b-step__q', id: 'q-login', tabindex: '-1' }, t('st.as.link_sent', { email })),
     code.el, err.el, go,
-    h('button', { type: 'button', class: 'b-btn b-btn--ghost b-btn--block', onClick: () => renderLogin({ notAdmin }) },
+    h('button', { type: 'button', class: 'b-btn b-btn--ghost b-btn--block', onClick: () => { setPendingCode(null); renderLogin({ notAdmin, email }); } },
       h('span', null, t('st.as.code_again'))));
   form.addEventListener('submit', (e) => { e.preventDefault(); check(code.input.value); });
   return form;

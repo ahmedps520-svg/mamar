@@ -110,7 +110,7 @@ export function mount(main) {
         h('span', { class: 'mg-next__sub' }, [nm(b, 'service_name'), staff].filter(Boolean).join(' · '))),
       h('span', { class: 'mg-next__end' },
         h('span', { class: 'mg-next__time' }, tm(b.starts_at)),
-        h('span', { class: 'mg-next__in' }, cur ? t('mg.next_now') : t('mg.next_in', { mins: dur(mins) })))));
+        h('span', { class: 'mg-next__in' }, cur ? t('mg.next_now') : t('mg.next_in', { mins: fmt.afterPreposition(dur(mins)) })))));
   }
 
   function paintAttention() {

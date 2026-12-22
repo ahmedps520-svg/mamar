@@ -378,6 +378,8 @@ function start() {
 
 /* ---------- once per page ---------- */
 
+window.__mamarBooted = true;     // every file arrived: see the guard in index.html
+
 device.registerSW();
 device.primeAudio();
 if (navigator.serviceWorker) {

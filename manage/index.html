@@ -3,13 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- These pages hold sign-ins: only our own code runs here, and it may talk only to these addresses.
+     Changed the inline script below? dev/test/static.test.mjs prints its new sha256. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ktABFLTdDhurwVPq5EYLpPFc5lqcF95lPGEp4qbkN90='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://mamar-api.alfikr.workers.dev wss://mamar-api.alfikr.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="theme-color" content="#08090B">
 <meta name="color-scheme" content="dark light">
 <meta name="robots" content="noindex">
 <meta name="description" content="لوحة المالك من ممر: الحجوزات والأسعار والعروض مباشرة.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Mamar">
 <title>ممر · لوحة المالك</title>
 <link rel="manifest" href="./manifest.webmanifest">
@@ -18,7 +21,7 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Kufi+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Kufi+Arabic:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../platform/ui/tokens.css">
 <link rel="stylesheet" href="../platform/ui/kit.css">
 <link rel="stylesheet" href="./manage.css">
@@ -36,6 +39,23 @@
     d.style.colorScheme = dark ? 'dark' : 'light';
     document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#08090B' : '#F4F0EA');
   } catch (e) {}
+
+  /* If the app's files don't arrive (or one is missing), say so and offer a reload instead of a logo forever. */
+  (function () {
+    function stuck() {
+      if (window.__mamarBooted || document.getElementById('stuck')) return;
+      if (!document.body) { document.addEventListener('DOMContentLoaded', stuck); return; }
+      var en = document.documentElement.lang === 'en', box = document.createElement('div'), p = document.createElement('p'), b = document.createElement('button');
+      box.id = 'stuck'; box.setAttribute('role', 'alert');
+      box.style.cssText = 'position:fixed;inset:auto 0 0 0;padding:24px 24px max(32px,env(safe-area-inset-bottom));text-align:center;font-family:system-ui';
+      p.textContent = en ? 'The app is taking too long to open.' : 'التطبيق يستغرق وقتاً طويلاً للفتح.';
+      b.type = 'button'; b.className = 'b-btn b-btn--primary'; b.textContent = en ? 'Reload' : 'إعادة التحميل';
+      b.addEventListener('click', function () { location.reload(); });
+      box.append(p, b); document.body.append(box);
+    }
+    window.addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') stuck(); }, true);
+    setTimeout(stuck, 8000);
+  })();
 </script>
 <script type="module" src="./app.js"></script>
 </head>

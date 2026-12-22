@@ -15,6 +15,7 @@ import {
 import { live } from '../platform/live.js';
 import { EMBED } from '../platform/contract.js';
 import { VENDOR } from '../platform/config.js';
+import { attemptIds } from '../platform/api.js';
 import { onLang } from '../platform/i18n.js';
 import { stepTransition, animateNumber, haptic } from '../platform/ui/kit.js';
 
@@ -496,9 +497,9 @@ export async function mountBooking({ slug, source = 'web', embed = false, servic
     if (leafletP) return leafletP;
     leafletP = new Promise((res, rej) => {
       if (!document.querySelector('link[data-leaflet]')) {
-        document.head.append(h('link', { rel: 'stylesheet', href: VENDOR.leafletCss, 'data-leaflet': '', crossorigin: '' }));
+        document.head.append(h('link', { rel: 'stylesheet', href: VENDOR.leafletCss, integrity: VENDOR.leafletCssHash, 'data-leaflet': '', crossorigin: '' }));
       }
-      const sc = h('script', { src: VENDOR.leafletJs, async: true, crossorigin: '' });
+      const sc = h('script', { src: VENDOR.leafletJs, integrity: VENDOR.leafletJsHash, async: true, crossorigin: '' });
       sc.onload = () => (window.L?.map ? res(window.L) : rej(new Error('leaflet')));
       sc.onerror = () => { leafletP = null; sc.remove(); rej(new Error('leaflet')); };
       document.head.append(sc);
@@ -639,7 +640,7 @@ export async function mountBooking({ slug, source = 'web', embed = false, servic
       optional: mode === 'optional', maxlength: 120, dir: 'ltr', hint: t('bk.email_hint'), onInput: (v) => { S.email = v; },
     }) : null;
     const note = field({ label: t('bk.note'), name: 'note', multiline: true, optional: true, value: S.note, maxlength: 500, onInput: (v) => { S.note = v; } });
-    const hp = h('input', { type: 'text', name: 'website', tabindex: '-1', autocomplete: 'off', value: S.website });
+    const hp = h('input', { type: 'text', name: 'mmr-x', tabindex: '-1', autocomplete: 'off', value: S.website });
     hp.addEventListener('input', () => { S.website = hp.value; });
     phone.input.addEventListener('blur', () => {
       const n = F.normalizePhone(phone.input.value);
@@ -653,7 +654,7 @@ export async function mountBooking({ slug, source = 'web', embed = false, servic
       onSubmit: (e) => { e.preventDefault(); onCta(); },
     },
     name.el, phone.el, email?.el, note.el,
-    h('div', { class: 'bk-hp', 'aria-hidden': 'true' }, h('label', null, 'Website', hp)),
+    h('div', { class: 'bk-hp', 'aria-hidden': 'true' }, h('label', null, '—', hp)),
     h('button', { type: 'submit', hidden: true, tabindex: '-1' }));
     return h('section', { class: 'b-step' },
       stepHead(...HEADS.details()),
@@ -735,6 +736,7 @@ export async function mountBooking({ slug, source = 'web', embed = false, servic
   }
 
   /* ---------- submit ---------- */
+  const attempts = attemptIds();
   async function onCta() {
     if (sum.cta.disabled && S.cur !== 'details') return;
     if (S.cur === 'details') { if (validateDetails()) next(); return; }
@@ -746,6 +748,7 @@ export async function mountBooking({ slug, source = 'web', embed = false, servic
     const loc = locFor(s);
     try {
       const r = await rpc('pub_book', {
+        request_id: attempts.for([s.id, S.slot.t, S.staff, S.qty, loc, S.name.trim(), F.normalizePhone(S.phone)]),
         service_id: s.id, start: S.slot.t, name: S.name.trim(), phone: F.normalizePhone(S.phone) || S.phone,
         email: S.email.trim() || undefined, note: S.note.trim() || undefined,
         section_id: showSections() ? secOf(s) : undefined,
@@ -755,6 +758,7 @@ export async function mountBooking({ slug, source = 'web', embed = false, servic
         address: loc === 'mobile' ? S.address.trim() || undefined : undefined,
         lang: lang(), source, website: S.website,
       });
+      attempts.clear();
       invalidate('pub_days');
       invalidate('pub_slots');
       if (!r.booking_id) { // the honeypot answer: polite, stores nothing

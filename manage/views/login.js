@@ -3,12 +3,13 @@
    ========================================================== */
 
 import { t, h, icon, field, studioWa, btn } from '../core.js';
-import { signIn, errorKey, mode, sendMagicLink, verifyCode, authRedirectError } from '../../platform/api.js';
+import { signIn, errorKey, mode, sendMagicLink, verifyCode, authRedirectError, pendingCode, setPendingCode } from '../../platform/api.js';
 import { langToggle } from '../../platform/i18n.js';
 import { madeBy, codeInput } from '../../platform/ui/kit.js';
 
-export function mountLogin(root, { onDone }) {
+export function mountLogin(root, { onDone, email: known = '' }) {
   const id = field({ label: mode() === 'cloud' ? t('mg.login.email') : t('mg.login.id'), autocomplete: 'username', dir: 'ltr', name: 'username', inputmode: 'email' });
+  id.input.value = known;
   id.input.setAttribute('autocapitalize', 'none');
   id.input.setAttribute('spellcheck', 'false');
   const pw = field({ label: t('mg.login.pw'), type: 'password', autocomplete: 'current-password', dir: 'ltr', name: 'password' });
@@ -27,6 +28,16 @@ export function mountLogin(root, { onDone }) {
   const submit = h('button', { type: 'submit', class: 'b-btn b-btn--primary b-btn--block b-btn--lg' }, h('span', null, t('mg.login.submit')));
   const form = h('form', { class: 'mg-loginform', novalidate: true }, id, pw, err, submit);
   let sendLink = null;   // cloud: Enter sends the link (there is no password)
+  const enterCode = (email) => {
+    const sent = h('div', { class: 'mg-loginform' },
+      h('h2', { class: 'mg-login__title', tabindex: '-1' }, t('mg.login.magic_sent_title')),
+      h('p', { class: 'mg-login__lede' }, t('mg.login.magic_sent_sub', { email })),
+      codeForm(email, onDone),
+      h('button', { type: 'button', class: 'b-btn b-btn--ghost b-btn--block', onClick: () => { setPendingCode(null); mountLogin(root, { onDone, email }); } },
+        h('span', null, t('mg.login.magic_again'))));
+    form.replaceWith(sent);
+    sent.querySelector('.b-code').focus();
+  };
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (sendLink) { sendLink(); return; }
@@ -62,14 +73,7 @@ export function mountLogin(root, { onDone }) {
       linkBtn.setAttribute('aria-busy', 'true');
       try {
         await sendMagicLink(email, location.pathname + location.search);
-        const sent = h('div', { class: 'mg-loginform' },
-          h('h2', { class: 'mg-login__title', tabindex: '-1' }, t('mg.login.magic_sent_title')),
-          h('p', { class: 'mg-login__lede' }, t('mg.login.magic_sent_sub', { email })),
-          codeForm(email, onDone),
-          h('button', { type: 'button', class: 'b-btn b-btn--ghost b-btn--block', onClick: () => mountLogin(root, { onDone }) },
-            h('span', null, t('mg.login.magic_again'))));
-        form.replaceWith(sent);
-        sent.querySelector('.b-code').focus();
+        enterCode(email);
       } catch (ex) {
         err.textContent = t(errorKey(ex));
       } finally {
@@ -93,7 +97,9 @@ export function mountLogin(root, { onDone }) {
         help && h('a', { href: help, target: '_blank', rel: 'noopener' }, t('mg.login.help_cta')))),
     h('footer', { class: 'mg-login__foot' }, madeBy())));
   langToggle(lang);
-  requestAnimationFrame(() => id.input.focus({ preventScroll: true }));
+  const waiting = mode() === 'cloud' && !authRedirectError && pendingCode();
+  if (waiting) enterCode(waiting);                       // back from Mail: straight to typing the code
+  else requestAnimationFrame(() => id.input.focus({ preventScroll: true }));
 }
 
 /**

@@ -25,6 +25,14 @@
     d.setAttribute('data-route', m ? 'booking' : 'nf');
     if (m) {
       window.__mamarSlug = m[1].toLowerCase();
+      /* Fetch the booking page's modules together instead of one after another (same list as book/index.html). */
+      ['book/core', 'book/i18n', 'book/book', 'platform/api', 'platform/config', 'platform/contract', 'platform/fmt', 'platform/i18n',
+        'platform/i18n/common', 'platform/i18n/errors', 'platform/theme', 'platform/prayer', 'platform/ics', 'platform/ui/kit', 'platform/live'
+      ].forEach(function (f) {
+        var k = document.createElement('link');
+        k.rel = 'modulepreload'; k.href = '/' + f + '.js';
+        document.head.appendChild(k);
+      });
       try {
         var q = new URLSearchParams(location.search).get('lang');
         var l = q === 'en' || q === 'ar' ? q : localStorage.getItem('mamar-lang');
@@ -165,7 +173,7 @@
 
       <div class="nf__actions">
         <a class="nf__btn" href="/"><span class="ar" lang="ar">الرئيسية</span><span class="sep" aria-hidden="true">·</span><span lang="en">Home</span></a>
-        <a class="nf__btn nf__btn--ghost" href="/#talk"><span class="ar" lang="ar">تواصل معنا</span><span class="sep" aria-hidden="true">·</span><span lang="en">Contact</span></a>
+        <a class="nf__btn nf__btn--ghost" href="/#contact"><span class="ar" lang="ar">تواصل معنا</span><span class="sep" aria-hidden="true">·</span><span lang="en">Contact</span></a>
       </div>
     </div>
   </main>
@@ -179,7 +187,14 @@
   if (window.__mamarSlug) {
     import('/book/book.js')
       .then((m) => m.mountBooking({ slug: window.__mamarSlug, source: 'link' }))
-      .catch(() => { document.documentElement.setAttribute('data-route', 'nf'); });
+      .catch(() => {
+        // The page exists; its files just didn't load. Say so, instead of "not found".
+        document.getElementById('app').innerHTML = `<div class="b-empty" style="min-height:70vh;align-content:center">
+          <h1 class="b-empty__title">${document.documentElement.lang === 'en' ? 'Couldn’t load the page' : 'تعذر تحميل الصفحة'}</h1>
+          <p class="b-empty__text">${document.documentElement.lang === 'en' ? 'Check your internet and try again.' : 'تحقق من الإنترنت وحاول مرة أخرى.'}</p>
+          <button type="button" class="b-btn b-btn--primary"><span>${document.documentElement.lang === 'en' ? 'Try again' : 'إعادة المحاولة'}</span></button></div>`;
+        document.querySelector('#app button').addEventListener('click', () => location.reload());
+      });
   } else {
     document.title = 'الصفحة غير موجودة · Page not found — Mamar';
     const p = document.getElementById('nfPath');

@@ -12,6 +12,7 @@ import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import webpush from 'web-push';
+import { ownerPayload } from '../platform/server/api/lib/owner-alert.js';
 import { fileURLToPath } from 'node:url';
 import { emailFor, testEmail } from '../platform/email.js';
 import { openDb, rpc, ApiError, toApiError, ensureUser, findUser, checkPassword, isAdmin, seedPrayerTimes, ROOT } from './db.js';
@@ -90,28 +91,38 @@ setInterval(() => { for (const res of clients) res.write(': keep-alive\n\n'); },
 
 // ───────────── notifications: push + email outbox ─────────────
 db.onAfter = async (after) => {
-  for (const a of after) if (a.type === 'notify') await notify(a.id).catch((e) => log('notify failed', e.message));
+  for (const a of after) {
+    await (a.type === 'owner' ? notifyOwner(a) : notify(a.id)).catch((e) => log('notify failed', e.message));
+  }
 };
 
-async function notify(id) {
-  const n = await rpc(db, 'svc_notification', { id }, { role: 'service_role' });
-  const note = n.notification;
+async function push(targets, payloadFor) {
   let pushed = 0;
-  for (const t of n.targets) {
-    const ar = t.lang !== 'en';
-    const payload = JSON.stringify({
-      title: ar ? note.title_ar : note.title_en,
-      body: ar ? note.body_ar : note.body_en,
-      url: note.url, tag: `mamar-${note.kind}-${note.ref_id || note.id}`, lang: t.lang,
-    });
+  for (const t of targets) {
     try {
-      await webpush.sendNotification({ endpoint: t.endpoint, keys: t.keys }, payload, { TTL: 86400, urgency: 'high' });
+      await webpush.sendNotification({ endpoint: t.endpoint, keys: t.keys }, payloadFor(t.lang), { TTL: 86400, urgency: 'high' });
       pushed++;
     } catch (e) {
       if (e.statusCode === 404 || e.statusCode === 410) await rpc(db, 'svc_push_gone', { endpoint: t.endpoint }, { role: 'service_role' });
       else log('push failed', e.statusCode || '', e.body || e.message);
     }
   }
+  return pushed;
+}
+
+async function notifyOwner({ what, booking_id }) {
+  const a = await rpc(db, 'svc_owner_alert', { booking_id }, { role: 'service_role' });
+  log(`owner alert ${what}: push ${await push(a.targets, (lang) => ownerPayload(what, a, lang))}/${a.targets.length}`);
+}
+
+async function notify(id) {
+  const n = await rpc(db, 'svc_notification', { id }, { role: 'service_role' });
+  const note = n.notification;
+  const pushed = await push(n.targets, (lang) => JSON.stringify({
+    title: lang !== 'en' ? note.title_ar : note.title_en,
+    body: lang !== 'en' ? note.body_ar : note.body_en,
+    url: note.url, tag: `mamar-${note.kind}-${note.ref_id || note.id}`, lang,
+  }));
   const mail = emailFor(n);
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   fs.writeFileSync(path.join(DATA, 'outbox', `${stamp}-${note.kind}.html`), mail.html);

@@ -21,7 +21,8 @@
 import crypto from 'node:crypto';
 import { one, run, all } from './lib/db.js';
 import { createBackend } from './backend.js';
-import { ApiError } from './lib/core.js';
+import { ApiError, callerHash } from './lib/core.js';
+import { ownerPayload } from './lib/owner-alert.js';
 import { emailFor, testEmail, authEmail } from './email.js';
 import { chat } from './chat.js';
 import { shatha } from './shatha.js';
@@ -53,6 +54,24 @@ const fail = (e) => {
 
 const IMAGE_EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/svg+xml': 'svg' };
 const MAX_LOGO = 2 * 1024 * 1024;
+const MAX_BODY = 256 * 1024;             // the biggest honest JSON is a /start/ request, about 60,000 characters
+const ALERT_EMAILS_DAY = 100;            // Gmail allows about 500 a day; the rest is kept for sign-in codes
+
+/**
+ * What the Worker answers by itself, before waking the Durable Object: preflights, /health, and bodies that are
+ * too big. → a Response, or null to pass the request on.
+ */
+export function gate(req) {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  const path = new URL(req.url).pathname.replace(/^\/api(?=\/)/, '');
+  if (path === '/health') return withCors(json({ ok: true }));
+  if (req.method === 'POST' && req.body) {
+    const size = req.headers.get('content-length');
+    const max = path === '/upload' ? MAX_LOGO : MAX_BODY;
+    if (size === null || !(Number(size) <= max)) return withCors(json({ code: 'TOO_LARGE', detail: null }, 413));
+  }
+  return null;
+}
 
 /**
  * deps = {
@@ -61,9 +80,11 @@ const MAX_LOGO = 2 * 1024 * 1024;
  *   open     (host, port) → TLS socket for email (cloudflare:sockets on Workers)
  *   onPing   (businessId, kinds[]) → ring the live sockets listening to that business
  *   ip       fallback caller address when there is no CF-Connecting-IP header (tests)
+ *   later    (promise) → finish this after answering (ctx.waitUntil); by default the answer waits for it (tests)
+ *   onPayment  () → a payment was started, so recheckPayments() should run in a few minutes
  * }
  */
-export function createApi({ db, env = {}, open, onPing = () => {}, ip: fallbackIp = null }) {
+export function createApi({ db, env = {}, open, onPing = () => {}, ip: fallbackIp = null, later = (p) => p, onPayment = () => {} }) {
   const backend = createBackend({ db });
   const clientIp = (req) => (req.headers.get('cf-connecting-ip') || '').trim() || fallbackIp;
   const callerOf = (req) => auth.caller(db, req.headers.get('authorization'));
@@ -96,32 +117,59 @@ export function createApi({ db, env = {}, open, onPing = () => {}, ip: fallbackI
     return vapidKeys;
   }
 
+  /** Push to every device at once; forget the ones that are gone. payloadFor(lang) → JSON text. Returns how many arrived. */
+  async function pushAll(targets, payloadFor) {
+    const keys = targets.length ? await vapid() : null;
+    const done = await Promise.all(targets.map(async (t) => {
+      try {
+        const r = await sendPush({ endpoint: t.endpoint, keys: t.keys }, payloadFor(t.lang), { vapid: keys });
+        if (r.ok) return 1;
+        if (r.status === 404 || r.status === 410) backend.call('svc_push_gone', { endpoint: t.endpoint }, { role: 'service_role' });
+        else console.warn('push failed', r.status, r.detail);
+      } catch (e) { console.warn('push failed', e?.message || e); }
+      return 0;
+    }));
+    return done.reduce((a, b) => a + b, 0);
+  }
+
+  /** May one more alert email go out today? Keeps a flood of forms from using up what sign-in codes need. */
+  function alertEmailAllowed() {
+    return db.tx(() => {
+      const now = Date.now();
+      const since = new Date(now - 864e5).toISOString();
+      if (one(db, `SELECT count(*) AS n FROM rate_hits WHERE bucket = 'alert-email' AND at > ?`, since).n >= ALERT_EMAILS_DAY) return false;
+      run(db, `INSERT INTO rate_hits (bucket, who, at) VALUES ('alert-email', '*', ?)`, new Date(now).toISOString());
+      return true;
+    });
+  }
+
   async function notify(id) {
     const n = backend.call('svc_notification', { id }, { role: 'service_role' }).result;
     const note = n.notification;
     const targets = n.targets || [];
-    let pushed = 0;
-    for (const t of targets) {
-      const ar = t.lang !== 'en';
-      const payload = JSON.stringify({ title: ar ? note.title_ar : note.title_en, body: ar ? note.body_ar : note.body_en,
-        url: note.url, tag: `mamar-${note.kind}-${note.ref_id || note.id}`, lang: t.lang });
-      try {
-        const r = await sendPush({ endpoint: t.endpoint, keys: t.keys }, payload, { vapid: await vapid() });
-        if (r.ok) pushed++;
-        else if (r.status === 404 || r.status === 410) backend.call('svc_push_gone', { endpoint: t.endpoint }, { role: 'service_role' });
-        else console.warn('push failed', r.status, r.detail);
-      } catch (e) { console.warn('push failed', e?.message || e); }
-    }
+    const pushed = await pushAll(targets, (lang) => JSON.stringify({
+      title: lang !== 'en' ? note.title_ar : note.title_en, body: lang !== 'en' ? note.body_ar : note.body_en,
+      url: note.url, tag: `mamar-${note.kind}-${note.ref_id || note.id}`, lang,
+    }));
     const to = env.NOTIFY_EMAIL || env.GMAIL_USER;
-    const sent = to ? await mail(to, emailFor(n)) : { ok: false, error: 'NOTIFY_EMAIL is not set' };
+    const sent = !to ? { ok: false, error: 'NOTIFY_EMAIL is not set' }
+      : !alertEmailAllowed() ? { ok: false, error: 'skipped: daily alert limit reached' } : await mail(to, emailFor(n));
     console.log(`notify ${note.kind}: push ${pushed}/${targets.length}, email ${sent.ok ? 'sent' : sent.error}`);
+  }
+
+  /** A customer booked, cancelled or moved: push to the phones of that business's people. */
+  async function notifyOwner({ what, booking_id }) {
+    const a = backend.call('svc_owner_alert', { booking_id }, { role: 'service_role' }).result;
+    if (a.targets.length) await pushAll(a.targets, (lang) => ownerPayload(what, a, lang));
   }
 
   /** Work a call queued (new notifications), once it has committed. Never fails the call. */
   async function afterCommit(after) {
     for (const a of after) {
-      if (a.type !== 'notify') continue;
-      try { await notify(a.id); } catch (e) { console.error('notify failed', e?.message || e); }
+      try {
+        if (a.type === 'notify') await notify(a.id);
+        else if (a.type === 'owner') await notifyOwner(a);
+      } catch (e) { console.error('notify failed', e?.message || e); }
     }
   }
 
@@ -136,7 +184,8 @@ export function createApi({ db, env = {}, open, onPing = () => {}, ip: fallbackI
     if (name.startsWith('svc_')) return json({ code: 'NOT_ALLOWED' }, 403);
     const body = req.headers.get('content-type')?.includes('json') ? await req.json().catch(() => null) : null;
     const { result, after } = backend.call(name, body ?? {}, callerOf(req), { ip: clientIp(req) });
-    if (after.length) await afterCommit(after);
+    if (after.length) await later(afterCommit(after));
+    if (name === 'pub_attach_payment') onPayment();
     return json(result);
   }
 
@@ -168,19 +217,38 @@ export function createApi({ db, env = {}, open, onPing = () => {}, ip: fallbackI
     // The token proves the caller is the customer who made this booking.
     backend.call('pub_payment_status', { booking_id, token }, { role: 'anon' });
     backend.call('pub_attach_payment', { booking_id, token, moyasar_id }, { role: 'anon' });
+    onPayment();
+    return json(await settlePayment(booking_id, moyasar_id));
+  }
+
+  /** Ask Moyasar what really happened to a payment and record it. */
+  async function settlePayment(booking_id, moyasar_id) {
     const pc = backend.call('svc_payment_context', { booking_id }, { role: 'service_role' }).result;
-    if (!pc.secret_key) return json({ code: 'NOT_CONFIGURED' }, 500);
+    if (!pc.secret_key) throw new ApiError('NOT_CONFIGURED', null, 500);
     const r = await fetch(`https://api.moyasar.com/v1/payments/${encodeURIComponent(moyasar_id)}`, {
-      headers: { authorization: `Basic ${btoa(`${pc.secret_key}:`)}` },
+      headers: { authorization: `Basic ${btoa(`${pc.secret_key}:`)}` }, signal: AbortSignal.timeout(15_000),
     });
-    if (!r.ok) return json({ code: 'NOT_FOUND' }, 404);
+    if (!r.ok) throw new ApiError('NOT_FOUND', null, 404);
     const pay = await r.json();
-    if (pay.metadata?.booking_id && pay.metadata.booking_id !== booking_id) return json({ code: 'NOT_ALLOWED' }, 403);
+    if (pay.metadata?.booking_id && pay.metadata.booking_id !== booking_id) throw new ApiError('NOT_ALLOWED', null, 403);
     const { result, after } = backend.call('svc_confirm_payment', {
       booking_id, moyasar_id, status: pay.status, currency: pay.currency, amount_halalas: pay.amount,
     }, { role: 'service_role' });
-    if (after.length) await afterCommit(after);
-    return json(result);
+    if (after.length) await later(afterCommit(after));
+    return result;
+  }
+
+  /**
+   * Customers who paid and closed the page before it could tell us: settle those payments from here (confirm the
+   * booking, or flag a refund if its time is gone). Run by the object's alarm. → how many are still open.
+   */
+  async function recheckPayments() {
+    const open = () => backend.call('svc_open_payments', {}, { role: 'service_role' }).result;
+    for (const p of open()) {
+      try { await settlePayment(p.id, p.moyasar_id); } catch (e) { console.warn('payment recheck', p.id, e?.code || e?.message || e); }
+    }
+    ring();
+    return open().length;
   }
 
   async function authRoute(req, url, path) {
@@ -223,7 +291,7 @@ export function createApi({ db, env = {}, open, onPing = () => {}, ip: fallbackI
     if (path.startsWith('/rpc/') && req.method === 'POST') return rpcRoute(req, path.slice(5));
     if (path.startsWith('/auth/')) return authRoute(req, url, path);
     if (path === '/chat' && req.method === 'POST') {
-      const visitor = crypto.createHash('sha256').update(`mamar-chat:${clientIp(req) || 'unknown'}`).digest('hex').slice(0, 32);
+      const visitor = crypto.createHash('sha256').update(`mamar-chat:${callerHash(clientIp(req)) || 'unknown'}`).digest('hex').slice(0, 32);
       return chat(req, {
         env, visitor,
         call: (name, p) => {
@@ -233,7 +301,7 @@ export function createApi({ db, env = {}, open, onPing = () => {}, ip: fallbackI
         },
       });
     }
-    if (path === '/shatha') return shatha(req, { env, db, ip: clientIp(req) });
+    if (path === '/shatha') return shatha(req, { env, db, ip: callerHash(clientIp(req)) });
     if (path === '/vapid' && req.method === 'GET') return json({ vapid_public: (await vapid()).publicKey });
     if (path === '/test-email' && req.method === 'POST') {
       needAdmin(req);
@@ -262,5 +330,5 @@ export function createApi({ db, env = {}, open, onPing = () => {}, ip: fallbackI
     return withCors(res);
   }
 
-  return { handle, backend, notify };
+  return { handle, backend, notify, recheckPayments };
 }

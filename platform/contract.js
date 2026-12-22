@@ -24,7 +24,7 @@ export const RPC = {
   pub_business: '{slug | business_id} → {business{id,slug,status,is_demo,kind,name_*,tagline_*,phone,address_*,maps_url,site_url,instagram,lat,lng,langs[],look,theme{mode,accent,bg,ink,font,radius,logo_url},moyasar_pk}, flow{notice_min,horizon_days,staff_choice,sections,hijri,home{on,fee_halalas,travel_min},prayer{on,…},payment{mode:"shop"|"deposit"|"full",deposit_kind,deposit_value,ready},customer{email:"off"|"optional"|"required"},self_manage{on,cutoff_hours},waitlist,hold_min}, sections[{id,name_*,audience}], categories[{id,section_id,name_*}], services[{id,section_id,category_id,name_*,desc_*,duration_min,mode,max_qty,per_person,price_from,location:"shop"|"mobile"|"both",price{price,discount,fee,total,offer_id,offer_ar,offer_en}}], staff[{id,section_id,label_*,services}] (only when staff_choice), offers[{id,kind,value,title_*,service_ids,weekdays,starts_at,ends_at}], hours[{section_id,weekday,open_min,close_min}], live{catalog,slots}}',
   pub_days: '{service_id, section_id?, staff_id?, qty?, location?} → {days:[{day:"YYYY-MM-DD", n}]}  (n = bookable starts that day; may include yesterday if its late-night slots are still open)',
   pub_slots: '{service_id, day, section_id?, staff_id?, qty?, location?} → {day, slots:[{t, end, n}], price{price,discount,fee,total,offer_*}}  (n = free staff or places left)',
-  pub_book: '{service_id, start(ISO), name, phone, email?, note?, section_id?, staff_id?, qty?, location?:"shop"|"mobile", lat?, lng?, address?, lang, source:"web"|"embed"|"link", website(honeypot: always "")} → {booking_id, ref, token, status:"confirmed"|"pending_payment", starts_at, ends_at, hold_until, qty, location, service_name_*, staff_label_*, price_halalas, discount_halalas, fee_halalas, total_halalas, due_now_halalas}',
+  pub_book: '{service_id, start(ISO), name, phone, email?, note?, section_id?, staff_id?, qty?, location?:"shop"|"mobile", lat?, lng?, address?, lang, source:"web"|"embed"|"link", website(honeypot: always ""), request_id?(random uuid per attempt: repeating it returns the same booking)} → {booking_id, ref, token, status:"confirmed"|"pending_payment", starts_at, ends_at, hold_until, qty, location, service_name_*, staff_label_*, price_halalas, discount_halalas, fee_halalas, total_halalas, due_now_halalas}',
   pub_booking: '{token} → {booking{…}, business{id,slug,name_*,phone,address_*,maps_url,langs,look,theme,is_demo,moyasar_pk}, can_cancel, can_reschedule, cutoff_hours}',
   pub_cancel: '{token, reason?} → same as pub_booking',
   pub_reschedule: '{token, start} → same as pub_booking',
@@ -40,7 +40,7 @@ export const RPC = {
   own_overview: '{business_id} → {business{…, entitlements, settings, moyasar_ready, setup_halalas}, cfg (=flow), sections, categories, services (raw rows + price), staff, resources, offers, hours, special_hours, subscription, counts{today,upcoming,waitlist}, live}',
   own_bookings: '{business_id, from:"YYYY-MM-DD", to:"YYYY-MM-DD", all?} → {bookings:[BookingRow], blocks:[{id,section_id,staff_id,resource_id,starts_at,ends_at,reason}]}',
   own_slots: '{business_id, service_id, day, section_id?, staff_id?, qty?, location?, ignore?(booking_id)} → {slots:[{t,end,n,staff_ids}]}  (owner view: no notice/horizon/prayer limits)',
-  own_booking_create: '{business_id, service_id, start, staff_id?, qty?, name?, phone?, note?, walkin?, force?} → booking (like pub_book)',
+  own_booking_create: '{business_id, service_id, start, staff_id?, qty?, name?, phone?, note?, walkin?, force?, request_id?} → booking (like pub_book)',
   own_booking_status: '{business_id, booking_id, status:"confirmed"|"completed"|"no_show"|"cancelled", reason?} → BookingRow',
   own_booking_move: '{business_id, booking_id, start, staff_id?, force?} → BookingRow',
   own_booking_bulk_cancel: '{business_id, booking_ids:[]} → {cancelled}',
@@ -66,7 +66,7 @@ export const RPC = {
   own_waitlist_update: '{business_id, id, status:"waiting"|"contacted"|"booked"|"removed"} → {ok}',
   own_billing: '{business_id} → {subscription{plan_code,interval,status,requested_code,requested_interval,period_end}, plans[…,yearly_saving_halalas], setup_halalas}',
   own_plan_request: '{business_id, plan_code:"care"|"live"|"none", interval:"monthly"|"yearly"} → own_billing  (notifies Ahmed)',
-  own_push_subscribe: '{endpoint, keys{p256dh,auth}, lang, ua} → {ok}',
+  own_push_subscribe: '{endpoint, keys{p256dh,auth}, lang, ua, app:"admin"|"manage"} → {ok}',
   own_push_unsubscribe: '{endpoint} → {ok}',
 
   // ── Ahmed (admin) ──

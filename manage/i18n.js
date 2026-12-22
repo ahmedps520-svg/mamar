@@ -527,7 +527,11 @@ export default {
     'mg.ac.install_ios': 'في سفاري: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».',
     'mg.ac.install_btn': 'تثبيت',
     'mg.ac.signout_q': 'تسجيل الخروج من هذا الجهاز؟',
-    'mg.ac.sound': 'الصوت',
+    'mg.ac.alerts': 'التنبيهات',
+    'mg.ac.push': 'إشعار عند كل حجز',
+    'mg.ac.push_hint': 'يصلك على هذا الجهاز عند حجز العميل أو إلغائه أو تعديله، حتى والتطبيق مغلق.',
+    'mg.ac.push_ios': 'أضف التطبيق إلى الشاشة الرئيسية وافتحه منها، ثم فعّل الإشعارات من هنا.',
+    'mg.ac.push_on': 'سيصلك إشعار عند كل حجز.',
 
     /* plurals & misc */
     'mg.services.zero': 'لا خدمات',
@@ -1072,7 +1076,11 @@ export default {
     'mg.ac.install_ios': 'In Safari: tap Share, then “Add to Home Screen”.',
     'mg.ac.install_btn': 'Install',
     'mg.ac.signout_q': 'Sign out on this device?',
-    'mg.ac.sound': 'Sound',
+    'mg.ac.alerts': 'Alerts',
+    'mg.ac.push': 'Notify me about every booking',
+    'mg.ac.push_hint': 'On this device, when a customer books, cancels or moves a booking, even with the app closed.',
+    'mg.ac.push_ios': 'Add the app to your Home Screen and open it from there, then turn this on.',
+    'mg.ac.push_on': 'You’ll be notified about every booking.',
 
     /* plurals & misc */
     'mg.services.zero': 'No services',
