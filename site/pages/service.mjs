@@ -1,9 +1,7 @@
 // One page per service (×2 languages), so each thing Mamar does has its own address on Google.
-import { SITE, wa, SERVICES, PROJECTS, PLANS, FAQ, INVTRA } from '../content.mjs';
-import { pick, esc, head, header, footer, scripts, sh, I, SICON, ORG, WEBSITE, homeUrl, serviceUrl, other } from '../lib.mjs';
+import { SITE, wa, SERVICES, PROJECTS, PLANS, FAQ, INVTRA, PRICE, BOOKING, nf, plus, startUrl } from '../content.mjs';
+import { pick, head, header, footer, scripts, sh, I, SICON, ORG, WEBSITE, homeUrl, serviceUrl, other, workCard } from '../lib.mjs';
 import { visual } from '../visuals.mjs';
-
-const nf = (n) => n.toLocaleString('en-US');
 
 export function service(lang, s) {
   const L = pick(lang), ar = lang === 'ar', T = (a, e) => (ar ? a : e), P = s.page;
@@ -17,7 +15,7 @@ export function service(lang, s) {
     { '@type': 'Service', '@id': SITE + path + '#service', name: L(s.name), alternateName: s.name[other(lang)], serviceType: s.name.en,
       description: L(P.desc), url: SITE + path, provider: { '@id': `${SITE}/#org` },
       areaServed: [{ '@type': 'City', name: 'Jeddah' }, { '@type': 'Country', name: 'Saudi Arabia' }], availableLanguage: ['ar', 'en'],
-      ...(s.slug === 'booking' ? { offers: { '@type': 'Offer', priceCurrency: 'SAR', price: '3999', description: 'Setup, Standard package' } } : {}),
+      ...(s.slug === 'booking' ? { offers: { '@type': 'Offer', priceCurrency: 'SAR', price: String(PRICE.base), description: 'Setup, Standard package (one language; add-ons priced separately)' } } : {}),
       ...(s.slug === 'care' ? { offers: PLANS.map((p) => ({ '@type': 'Offer', name: p.name.en, priceCurrency: 'SAR', price: String(p.monthly), priceSpecification: { '@type': 'UnitPriceSpecification', price: String(p.monthly), priceCurrency: 'SAR', unitCode: 'MON' } })) } : {}) },
     { '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: T('ممر', 'Mamar'), item: SITE + homeUrl(lang) },
@@ -27,7 +25,7 @@ export function service(lang, s) {
   ] };
 
   const primary = s.slug === 'booking'
-    ? `<a class="btn btn--acc btn--lg" href="/start/">${I.spark}<span>${T('صمّم نظامك واعرف السعر', 'Build yours and see the price')}</span></a><a class="btn btn--ghost btn--lg" href="${ask}" target="_blank" rel="noopener">${I.wa}<span>${T('اسألنا على واتساب', 'Ask us on WhatsApp')}</span></a>`
+    ? `<a class="btn btn--acc btn--lg" href="${startUrl(lang)}">${I.spark}<span>${T('صمّم نظامك واعرف السعر', 'Build yours and see the price')}</span></a><a class="btn btn--ghost btn--lg" href="${ask}" target="_blank" rel="noopener">${I.wa}<span>${T('اسألنا على واتساب', 'Ask us on WhatsApp')}</span></a>`
     : s.slug === 'ai-assistant'
       ? `<button class="btn btn--acc btn--lg" type="button" data-open-chat>${I.spark}<span>${T('جرّب المساعد الآن', 'Try the assistant now')}</span></button><a class="btn btn--ghost btn--lg" href="${ask}" target="_blank" rel="noopener">${I.wa}<span>${T('أبغى واحداً لنشاطي', 'I want one for my business')}</span></a>`
       : `<a class="btn btn--acc btn--lg" href="${ask}" target="_blank" rel="noopener">${I.wa}<span>${T('اسألنا على واتساب', 'Ask us on WhatsApp')}</span></a><a class="btn btn--ghost btn--lg" href="${homeUrl(lang)}#work"><span>${T('شاهد الأعمال', 'See the work')}</span>${I.arrow}</a>`;
@@ -36,14 +34,13 @@ export function service(lang, s) {
   <div class="phero__bg" aria-hidden="true"></div>
   <div class="wrap phero__in">
     <div class="phero__txt">
-      <nav class="crumbs rv" aria-label="${T('مسار الصفحة', 'Breadcrumb')}"><a href="${homeUrl(lang)}">${T('ممر', 'Mamar')}</a>${I.chev}<a href="${homeUrl(lang)}#services">${T('الخدمات', 'Services')}</a>${I.chev}<span aria-current="page">${L(s.name)}</span></nav>
-      <span class="lbl rv"><i></i>${L(s.name)}</span>
-      <h1 class="phero__h rv">${L(P.h1)}</h1>
-      <p class="phero__p rv">${L(P.intro)}</p>
-      <div class="hero__cta rv">${primary}</div>
-      ${s.price ? `<p class="phero__price rv">${I.check}${L(s.price)}${s.slug === 'care' ? T(' أو 5,000 ر.س سنوياً', ' or 5,000 SAR a year') : ''}</p>` : ''}
+      <nav class="crumbs" aria-label="${T('مسار الصفحة', 'Breadcrumb')}"><a href="${homeUrl(lang)}">${T('ممر', 'Mamar')}</a>${I.chev}<a href="${homeUrl(lang)}#services">${T('الخدمات', 'Services')}</a>${I.chev}<span aria-current="page">${L(s.name)}</span></nav>
+      <h1 class="phero__h"><span class="lbl phero__k"><i></i>${L(P.kicker)}</span>${L(P.h1)}</h1>
+      <p class="phero__p">${L(P.intro)}</p>
+      <div class="hero__cta">${primary}</div>
+      ${s.price ? `<p class="phero__price">${I.check}${L(s.price)}${s.priceNote ? L(s.priceNote) : ''}${s.slug === 'booking' ? `<a href="#price">${T('ماذا يشمل؟', 'What’s included?')}</a>` : ''}</p>` : ''}
     </div>
-    <div class="phero__vis rv">${visual(s.visual, lang)}</div>
+    <div class="phero__vis">${visual(s.visual, lang)}</div>
   </div>
 </section>`;
 
@@ -53,6 +50,18 @@ export function service(lang, s) {
     <div class="feats">${P.features.map((f, i) => { const [h, p] = f[lang]; return `<article class="feat rv" style="--d:${(i % 3) * 0.07}s"><span class="feat__n">0${i + 1}</span><h3>${h}</h3><p>${p}</p></article>`; }).join('')}</div>
   </div>
 </section>`;
+
+  const pricing = s.slug === 'booking' ? `<section class="sec" id="price"><div class="wrap">
+    ${sh({ label: T('السعر', 'Price'), h2: T('ماذا يشمل السعر، <em>وماذا يُضاف.</em>', 'What the price includes, <em>and what’s extra.</em>'), sub: T(`مثال: نظام بلغتين، مع إيقاف وقت الصلاة واختيار الموظف = ${nf(BOOKING.example)} ر.س تأسيساً. والباقة الشهرية اختيارية.`, `For example: both languages, prayer-time pauses and staff choice come to ${nf(BOOKING.example)} SAR setup. The monthly plan is optional.`) })}
+    <div class="plans">
+      <article class="plan plan--hi rv"><h3>${T('الباقة القياسية', 'Standard package')}</h3>
+        <div class="plan__price"><b>${nf(PRICE.base)}</b><span>${T('ر.س تأسيس، مرة واحدة', 'SAR setup, once')}</span></div>
+        <ul class="plan__list">${L(BOOKING.included).map((x) => `<li>${I.check}<span>${x}</span></li>`).join('')}</ul>
+        <a class="btn btn--acc" href="${startUrl(lang)}">${I.spark}<span>${T('صمّم نظامك واعرف السعر', 'Build yours and see the price')}</span></a></article>
+      <article class="plan rv" style="--d:.08s"><h3>${T('إضافات بسعر معلن', 'Add-ons, at listed prices')}</h3>
+        <ul class="plan__list plan__list--add">${BOOKING.addons.map((a) => `<li><span>${L(a.label)}</span><b>${plus(a.amount, lang, a.each)}</b></li>`).join('')}</ul></article>
+    </div>
+  </div></section>` : '';
 
   const steps = P.steps ? `<section class="sec">
   <div class="wrap">
@@ -64,19 +73,19 @@ export function service(lang, s) {
   /* the proof that fits this service */
   let related = '';
   if (P.related === 'work') {
-    const pick6 = [...PROJECTS.filter((p) => !p.spec), ...PROJECTS.filter((p) => p.spec)].slice(0, 6);
+    const pick6 = [...PROJECTS.filter((p) => !p.concept), ...PROJECTS.filter((p) => p.concept)].slice(0, 6);
     related = `<section class="sec"><div class="wrap">
     ${sh({ label: T('من أعمالنا', 'From our work'), h2: T('لا يتشابه منها اثنان.', 'No two alike.') })}
-    <div class="wgrid wgrid--static">${pick6.map((p) => `<a class="wcard rv" href="${p.url}" target="_blank" rel="noopener"><div class="wcard__shot"><span class="wcard__bar"><i></i><i></i><i></i></span><img src="/assets/img/work/${p.slug}.webp" width="1440" height="900" loading="lazy" decoding="async" alt="${esc(T(`الصفحة الرئيسية لموقع ${p.ar}`, `The ${p.name} home page`))}"></div><div class="wcard__body"><div class="wcard__ti"><b>${ar ? p.ar : p.name}</b><span>${ar ? p.name : p.ar}</span></div><small>${L(p.sub)}</small><div class="wcard__ft">${p.spec ? `<span class="badge badge--spec">${T('نموذج تجريبي', 'Spec build')}</span>` : `<span class="badge">${T('عميل', 'Client')}</span>`}<span class="wcard__go">${I.ext}</span></div></div></a>`).join('')}</div>
+    <div class="wgrid wgrid--static">${pick6.map((p) => workCard(p, lang)).join('')}</div>
     <p class="more-link rv"><a class="lnk" href="${homeUrl(lang)}#work">${T('كل الأعمال', 'All the work')}${I.arrow}</a></p>
   </div></section>`;
   } else if (P.related === 'demos') {
     const demos = [['barber', T('صالون حلاقة', 'Barbershop'), T('ورد للحلاقة', 'Ward Barbers')], ['carwash', T('مغسلة سيارات', 'Car wash'), T('لمعة لغسيل السيارات', 'Lamaa Car Spa')], ['karting', T('نشاط ترفيهي', 'Activity'), T('سرعة كارتنق', 'Sura Karting')]];
-    const hc = PROJECTS.find((p) => p.slug === 'haircube-salon');
+    const hc = PROJECTS.find((p) => p.booking);
     related = `<section class="sec"><div class="wrap">
     ${sh({ label: T('جرّبه بنفسك', 'Try it yourself'), h2: T('ثلاثة عروض، وموقع حقيقي.', 'Three demos, and a real site.'), sub: T('احجز في أي منها كما يفعل عملاؤك. مواقع العرض لأنشطة وهمية.', 'Book on any of them the way your customers would. The demo sites use made-up businesses.') })}
     <div class="bk__demos bk__demos--row">${demos.map(([d, k, n]) => `<a class="demo rv" href="/demo/${d}/"><span class="demo__k">${k}</span><b>${n}</b><span class="demo__go">${T('جرّب العرض', 'Try the demo')}${I.arrow}</span></a>`).join('')}
-      <a class="demo demo--real rv" href="${hc.url}" target="_blank" rel="noopener"><span class="demo__k">${T('موقع بنظام الحجز مدمجاً', 'A site with booking built in')}</span><b>${ar ? hc.ar : hc.name}</b><span class="demo__go">${T('نموذج تجريبي — زيارة', 'Spec build — visit')}${I.ext}</span></a></div>
+      <a class="demo demo--real rv" href="${hc.url}" target="_blank" rel="noopener"><span class="demo__k">${T('موقع بنظام الحجز مدمجاً', 'A site with booking built in')}</span><b>${L(hc.title)}</b><span class="demo__go">${T(hc.concept ? 'نموذج تجريبي — زيارة' : 'زيارة الموقع', hc.concept ? 'Concept — visit' : 'Visit the site')}${I.ext}</span></a></div>
   </div></section>`;
   } else if (P.related === 'invtra') {
     related = `<section class="sec"><div class="wrap">
@@ -133,6 +142,6 @@ export function service(lang, s) {
 
   return head({ lang, path, alt, title: L(P.title), desc: L(P.desc), og: `/assets/img/og/${s.slug}-${lang}.jpg`, jsonld })
     + header({ lang, path, alt, onHome: false })
-    + `\n<main id="main">\n${hero}\n${features}\n${steps}\n${related}\n${faq}\n${others}\n${band}\n</main>\n`
+    + `\n<main id="main">\n${hero}\n${features}\n${pricing}\n${steps}\n${related}\n${faq}\n${others}\n${band}\n</main>\n`
     + footer({ lang, path, alt, onHome: false }) + scripts();
 }

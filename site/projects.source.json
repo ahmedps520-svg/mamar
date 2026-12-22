@@ -59,7 +59,7 @@
   "name": "Haircube Salon",
   "ar": "صالون هيركيوب",
   "spec": true,
-  "url": "https://ahmedps520-svg.github.io/haircube/",
+  "url": "https://projects.mamar.site/haircube/",
   "sub": {
    "en": "Barbershop — Al Naeem, Jeddah · with online booking",
    "ar": "صالون حلاقة — النعيم، جدة · مع حجز إلكتروني"
@@ -106,14 +106,15 @@
     "en": "Arabic-first + RTL",
     "ar": "عربي أولاً + RTL"
    }
-  ]
+  ],
+  "img": "concept-barbershop-1"
  },
  {
   "idx": "03",
   "name": "Kleza Car Wash",
   "ar": "مغسلة كليزا",
   "spec": false,
-  "url": "https://ahmedps520-svg.github.io/kleza/",
+  "url": "https://projects.mamar.site/kleza/",
   "sub": {
    "en": "Car wash — Al Sharafeyah, Jeddah",
    "ar": "مغسلة سيارات — الشرفية، جدة"
@@ -167,7 +168,7 @@
   "name": "Eco Car Wash",
   "ar": "ايكو مغسلة سيارات",
   "spec": false,
-  "url": "https://ahmedps520-svg.github.io/ecocarwash/",
+  "url": "https://projects.mamar.site/ecocarwash/",
   "sub": {
    "en": "Car wash — Mishrifah, Jeddah",
    "ar": "مغسلة سيارات — مشرفة، جدة"
@@ -221,7 +222,7 @@
   "name": "Alkhayyel",
   "ar": "صالون الخيّال",
   "spec": false,
-  "url": "https://ahmedps520-svg.github.io/Saloon-Alkhayyal/",
+  "url": "https://projects.mamar.site/Saloon-Alkhayyal/",
   "sub": {
    "en": "Barbershop — Al Zahra, Jeddah",
    "ar": "صالون حلاقة — الزهراء، جدة"
@@ -275,7 +276,7 @@
   "name": "High End Care",
   "ar": "صالون العناية الرفيعة",
   "spec": false,
-  "url": "https://ahmedps520-svg.github.io/High-End-Care/",
+  "url": "https://projects.mamar.site/High-End-Care/",
   "sub": {
    "en": "Barbershop — Ar Rawdah, Jeddah",
    "ar": "صالون حلاقة — الروضة، جدة"
@@ -329,7 +330,7 @@
   "name": "Yazan Car Wash",
   "ar": "مغسلة يزن للسيارات",
   "spec": true,
-  "url": "https://ahmedps520-svg.github.io/YAZAN-Car-Wash/",
+  "url": "https://projects.mamar.site/YAZAN-Car-Wash/",
   "sub": {
    "en": "Car wash — Al Rehab, Jeddah",
    "ar": "مغسلة سيارات — الرحاب، جدة"
@@ -376,14 +377,15 @@
     "en": "Arabic-first + RTL",
     "ar": "عربي أولاً + RTL"
    }
-  ]
+  ],
+  "img": "concept-car-wash-1"
  },
  {
   "idx": "08",
   "name": "Majed Barbershop",
   "ar": "صالون ماجد للحلاقة",
   "spec": true,
-  "url": "https://ahmedps520-svg.github.io/Majed-Barbershop/",
+  "url": "https://projects.mamar.site/Majed-Barbershop/",
   "sub": {
    "en": "Barbershop — Al Nahdah, Jeddah",
    "ar": "صالون حلاقة — النهضة، جدة"
@@ -430,14 +432,15 @@
     "en": "Arabic-first + RTL",
     "ar": "عربي أولاً + RTL"
    }
-  ]
+  ],
+  "img": "concept-barbershop-2"
  },
  {
   "idx": "09",
   "name": "H Alami",
   "ar": "اتش العالمي",
   "spec": true,
-  "url": "https://ahmedps520-svg.github.io/H-alami/",
+  "url": "https://projects.mamar.site/H-alami/",
   "sub": {
    "en": "Barbershop — Al Mohammadiyyah, Jeddah",
    "ar": "صالون حلاقة — المحمدية، جدة"
@@ -484,14 +487,15 @@
     "en": "Arabic-first + RTL",
     "ar": "عربي أولاً + RTL"
    }
-  ]
+  ],
+  "img": "concept-barbershop-3"
  },
  {
   "idx": "10",
   "name": "Club Wash",
   "ar": "مغسلة كلوب واش",
   "spec": true,
-  "url": "https://ahmedps520-svg.github.io/CLUB-WASH/",
+  "url": "https://projects.mamar.site/CLUB-WASH/",
   "sub": {
    "en": "Car wash — Mishrifah, Jeddah",
    "ar": "مغسلة سيارات — مشرفة، جدة"
@@ -538,14 +542,15 @@
     "en": "Arabic-first + RTL",
     "ar": "عربي أولاً + RTL"
    }
-  ]
+  ],
+  "img": "concept-car-wash-2"
  },
  {
   "idx": "11",
   "name": "Jeddah Kart",
   "ar": "جدة كارت",
   "spec": true,
-  "url": "https://ahmedps520-svg.github.io/jeddah-kart/",
+  "url": "https://projects.mamar.site/jeddah-kart/",
   "sub": {
    "en": "Karting track — Al Mohammadiyyah, Jeddah",
    "ar": "حلبة كارتينج — المحمدية، جدة"
@@ -596,6 +601,7 @@
     "en": "What you get",
     "ar": "ما ستحصل عليه"
    }
-  ]
+  ],
+  "img": "concept-karting-1"
  }
 ]

@@ -1,6 +1,6 @@
 // The homepage, rendered once per language by site/build.mjs.
-import { SITE, wa, SERVICES, PROJECTS, INVTRA, FILTERS, STACK, FAQ, HOME_FAQ, QUIZ, WA_SHOW, EMAIL } from '../content.mjs';
-import { pick, esc, head, header, footer, quizDialog, scripts, sh, I, SICON, ORG, WEBSITE, homeUrl, serviceUrl, other } from '../lib.mjs';
+import { SITE, WA, wa, SERVICES, PROJECTS, FILTERS, STACK, FAQ, HOME_FAQ, QUIZ, WA_SHOW, EMAIL, PRICE, BOOKING, COUNTS, nf, plus, arNoun, startUrl } from '../content.mjs';
+import { pick, esc, head, header, footer, quizDialog, scripts, sh, I, SICON, ORG, WEBSITE, homeUrl, serviceUrl, other, workCard } from '../lib.mjs';
 import { visual } from '../visuals.mjs';
 
 /* the passage: nested arches receding to a lit point — the whole group zooms forward forever */
@@ -23,15 +23,15 @@ export function home(lang) {
 
   const faqItems = HOME_FAQ.map((k) => FAQ[k][lang]);
   const jsonld = { '@context': 'https://schema.org', '@graph': [
-    { ...ORG, hasOfferCatalog: { '@type': 'OfferCatalog', name: 'Mamar services', itemListElement: SERVICES.map((s) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: s.name.en, alternateName: s.name.ar, url: SITE + serviceUrl('en', s.slug) } })) } },
+    { ...ORG, hasOfferCatalog: { '@type': 'OfferCatalog', name: 'Mamar services', itemListElement: SERVICES.map((s) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: s.name.en, alternateName: s.name.ar, url: SITE + serviceUrl(lang, s.slug) } })) } },
     WEBSITE,
     { '@type': 'WebPage', '@id': SITE + path + '#page', url: SITE + path, inLanguage: lang, isPartOf: { '@id': `${SITE}/#website` }, about: { '@id': `${SITE}/#org` },
-      name: T('ممر — مواقع ونظام حجز ومساعد ذكي في جدة', 'Mamar — websites, booking and AI assistants in Jeddah') },
+      name: T('ممر — نظام حجز ومواقع للشركات وتطبيقات آيفون في جدة', 'Mamar — booking systems, company websites and iPhone apps in Jeddah') },
     { '@type': 'FAQPage', mainEntity: faqItems.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
   ] };
 
   const quizData = {
-    lang, wa: '966559797724',
+    lang, wa: WA, start: startUrl(lang),
     q: QUIZ.map((x) => ({ q: x.q[lang], key: x.key, opts: x.opts.map((o) => ({ t: o[lang], s: o.s })) })),
     services: Object.fromEntries(SERVICES.map((s) => [s.slug, { name: s.name[lang], lede: s.lede[lang], url: serviceUrl(lang, s.slug), svg: SICON[s.icon] }])),
     t: ar ? { of: 'من', back: 'رجوع', result: 'نقترح أن تبدأ بـ', then: 'ثم أضف', send: 'أرسل النتيجة على واتساب', more: 'اعرف أكثر', build: 'صمّم نظامك واعرف السعر', again: 'أعد الاختبار',
@@ -40,31 +40,41 @@ export function home(lang) {
       msg: 'Hi Mamar, I took the Mamar check:', k: { kind: 'Business', pain: 'Challenge', site: 'Current site', goal: 'First goal' }, rec: 'Result' },
   };
 
-  const words = T(['موقع يعرّف بك', 'نظام حجز', 'مساعد ذكي', 'تطبيق خاص', 'فيديو إعلاني'], ['A website', 'Online booking', 'An AI assistant', 'A web app', 'A promo video']);
+  const words = T(['نظام حجز', 'موقع لشركتك', 'تطبيق آيفون', 'حضور الموظفين', 'مساعد ذكي'], ['Online booking', 'A company website', 'An iPhone app', 'Staff check-in', 'An AI assistant']);
+  // "4 client sites", "6 concept sites": counted from projects.source.json, with the right Arabic plural
+  const NOUNS = { clients: [['موقع لعميل', 'موقعان لعملاء', 'مواقع لعملاء', 'موقعاً لعملاء'], 'client site', 'client sites'],
+    concepts: [['نموذج تجريبي', 'نموذجان تجريبيان', 'نماذج تجريبية', 'نموذجاً تجريبياً'], 'concept site', 'concept sites'] };
+  const count = (k) => { const c = COUNTS[k], [arF, en1, enN] = NOUNS[k]; return `<b>${c}</b> ${ar ? arNoun(c, arF) : c === 1 ? en1 : enN}`; };
+  const offers = [
+    ['booking', 'calendar', T('نظام حجز', 'Online booking'), T(`من ${nf(PRICE.base)} ر.س`, `from ${nf(PRICE.base)} SAR`)],
+    ['companies', 'building', T('مواقع وأنظمة للشركات', 'Company sites & systems'), ''],
+    ['iphone-apps', 'phone', T('تطبيقات آيفون', 'iPhone apps'), ''],
+  ];
 
   /* ───────── sections ───────── */
   const hero = `<section class="hero" id="top">
   <div class="hero__bg" aria-hidden="true">${tunnel()}<div class="hero__glow"></div></div>
   <div class="wrap hero__in">
     <div class="hero__txt">
-      <p class="eyebrow rv">${I.pin}<span>${T('استوديو مواقع وأنظمة · جدة، السعودية', 'Web studio · Jeddah, Saudi Arabia')}</span></p>
-      <h1 class="hero__h rv">${T('نبني لنشاطك موقعاً <em>يشتغل عنك.</em>', 'Websites that work <em>for your business.</em>')}</h1>
-      <p class="hero__p rv">${T('مواقع عربية وإنجليزية مكتوبة من الصفر، ونظام حجز، ومساعد ذكي يرد على عملائك — نصمّمها في جدة، وتكون ملكك بالكامل.', 'Arabic and English websites written from scratch, online booking, and an AI assistant that answers your customers — designed in Jeddah, and fully yours.')}</p>
-      <div class="hero__cta rv">
+      <p class="eyebrow">${I.pin}<span>${T('استوديو أنظمة ومواقع وتطبيقات · جدة، السعودية', 'Systems & apps studio · Jeddah')}</span></p>
+      <h1 class="hero__h">${T('نظام حجز، ومواقع، وتطبيقات آيفون <em>تشتغل عنك.</em>', 'Booking, websites and iPhone apps <em>that work for you.</em>')}</h1>
+      <p class="hero__p">${T('لصالونات الحلاقة والمشاغل ومغاسل السيارات والشركات في جدة وكل السعودية. نصمّمها ونبنيها في جدة، ونكتب كل سطر لنشاطك أنت.', 'For barbershops, salons, car washes and companies in Jeddah and across Saudi Arabia. Designed and built in Jeddah, with every line written for your business.')}</p>
+      <ul class="hero__offers">${offers.map(([slug, ic, name, price]) => `<li><a href="${serviceUrl(lang, slug)}">${SICON[ic]}<span>${name}</span>${price ? `<b>${price}</b>` : ''}</a></li>`).join('')}</ul>
+      <div class="hero__cta">
         <a class="btn btn--acc btn--lg" href="${start}" target="_blank" rel="noopener">${I.wa}<span>${T('ابدأ مشروعك', 'Start your project')}</span></a>
         <a class="btn btn--ghost btn--lg" href="#work"><span>${T('شاهد الأعمال', 'See the work')}</span>${I.arrow}</a>
       </div>
-      <p class="hero__proof rv"><span><b>11</b> ${T('موقعاً منشوراً', 'sites live')}</span><i></i><span>${T('عربي وإنجليزي', 'Arabic & English')}</span><i></i><span><b>0</b> ${T('قوالب جاهزة', 'templates')}</span></p>
+      <p class="hero__proof"><span>${count('clients')}</span><i></i><span>${count('concepts')}</span><i></i><span><b>0</b> ${T('قوالب جاهزة', 'templates')}</span></p>
     </div>
-    <div class="hero__side rv">
+    <div class="hero__side">
       <aside class="qcard" aria-label="${T('اختبار ممر', 'The Mamar check')}">
         <div class="qcard__hd"><span class="qcard__mk">${I.mark}</span><div><b>${T('اختبار ممر', 'The Mamar check')}</b><small><i class="live"></i>${T('4 أسئلة · 30 ثانية', '4 questions · 30 seconds')}</small></div></div>
         <span class="qcard__lbl">${T('ما يحتاجه نشاطك', 'What your business needs')}</span>
         <p class="qcard__word"><span class="tw" data-words="${esc(JSON.stringify(words))}">${words[0]}</span><i class="caret"></i></p>
         <div class="qcard__chips">
-          <button type="button" data-quiz-start data-goal="0">${T('مظهر احترافي', 'A pro look')}</button>
           <button type="button" data-quiz-start data-goal="1">${T('حجوزات أسهل', 'Easier bookings')}</button>
-          <button type="button" data-quiz-start data-goal="2">${T('رد أسرع', 'Faster replies')}</button>
+          <button type="button" data-quiz-start data-goal="0">${T('مظهر احترافي', 'A pro look')}</button>
+          <button type="button" data-quiz-start data-goal="4">${T('تطبيق لعملائي', 'An app for my customers')}</button>
           <button type="button" class="ai" data-open-chat>${I.spark}${T('اسأل المساعد الذكي', 'Ask the AI assistant')}</button>
         </div>
         <button class="qcard__go" type="button" data-quiz-start><span>${T('ابدأ الاختبار', 'Start the check')}</span><i>${I.up}</i></button>
@@ -101,7 +111,9 @@ export function home(lang) {
   ];
   const work = `<section class="sec" id="work">
   <div class="wrap">
-    ${sh({ label: T('الأعمال', 'Work'), h2: T('أعمال حقيقية، وأرقام تثبتها.', 'Real work, and numbers that prove it.'), sub: T('إنفيترا منتج بنيناه ونشغّله، والعشرة التالية مواقع لأنشطة في جدة — أربعة لعملاء، وستة نماذج تجريبية صمّمناها قبل أن يطلبها أحد.', 'INVTRA is a product we built and run; the ten below are sites for Jeddah businesses — four for clients, and six spec builds we made before anyone asked.') })}
+    ${sh({ label: T('الأعمال', 'Work'), h2: T('أعمال حقيقية، وأرقام تثبتها.', 'Real work, and numbers that prove it.'), sub: T(
+      `إنفيترا منتج بنيناه ونشغّله. وتحته مواقع لأنشطة في جدة: ${count('clients')}، و${count('concepts')} صمّمناها من تلقاء أنفسنا، فنعرضها بنوع النشاط لا باسمه.`,
+      `INVTRA is a product we built and run. Below it are sites for Jeddah businesses: ${count('clients')}, and ${count('concepts')} we made on our own initiative, so they’re shown by type of business, not by name.`).replace(/<\/?b>/g, '') })}
     <article class="case rv">
       <figure class="case__img"><img src="/assets/img/invtra.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="${T('الصفحة الرئيسية لإنفيترا: دعوة ومحادثة واتساب يقبل فيها أحد المدعوين', 'The INVTRA home page: an invitation and a WhatsApp chat where a guest accepts')}"></figure>
       <div class="case__body">
@@ -118,18 +130,11 @@ export function home(lang) {
     </div>
     <div class="car car--work" data-car>
       <div class="car__track wgrid" id="wgrid">
-        ${PROJECTS.map((p, i) => `<a class="wcard rv" style="--d:${(i % 3) * 0.06}s" href="${p.url}" target="_blank" rel="noopener" data-kind="${p.kind}">
-          <div class="wcard__shot"><span class="wcard__bar"><i></i><i></i><i></i></span><img src="/assets/img/work/${p.slug}.webp" width="1440" height="900" loading="lazy" decoding="async" alt="${esc(T(`الصفحة الرئيسية لموقع ${p.ar}`, `The ${p.name} home page`))}"></div>
-          <div class="wcard__body">
-            <div class="wcard__ti"><b>${ar ? p.ar : p.name}</b><span>${ar ? p.name : p.ar}</span></div>
-            <small>${L(p.sub)}</small>
-            <div class="wcard__ft">${p.spec ? `<span class="badge badge--spec">${T('نموذج تجريبي', 'Spec build')}</span>` : `<span class="badge">${T('عميل', 'Client')}</span>`}${/booking|حجز/i.test(L(p.sub)) ? `<span class="badge badge--acc">${T('حجز إلكتروني', 'Online booking')}</span>` : ''}<span class="wcard__go">${I.ext}</span></div>
-          </div>
-        </a>`).join('\n        ')}
+        ${PROJECTS.map((p, i) => workCard(p, lang, ` style="--d:${(i % 3) * 0.06}s" data-kind="${p.kind}"`)).join('\n        ')}
       </div>
       <div class="car__ctl"><button class="ibtn" type="button" data-car-prev aria-label="${T('السابق', 'Previous')}">${I.chevBack}</button><button class="ibtn" type="button" data-car-next aria-label="${T('التالي', 'Next')}">${I.chev}</button><span class="car__dots" data-car-dots></span><span class="car__n" data-car-n></span></div>
     </div>
-    <p class="work__next rv">${T('نشاطك يمكن أن يكون رقم 12.', 'Your business could be number 12.')}</p>
+    <p class="work__next rv">${T('نشاطك يمكن أن يكون التالي.', 'Your business could be next.')}</p>
   </div>
 </section>`;
 
@@ -167,7 +172,7 @@ export function home(lang) {
     [T('العربية', 'Arabic'), T('ترجمة تُضاف لاحقاً', 'Translated and added later'), T('العربية أولاً بتخطيط حقيقي', 'Arabic first, with real RTL layout')],
     [T('السرعة', 'Speed'), T('صفحات تثقلها الإضافات', 'Pages weighed down by plugins'), T('كود خفيف مكتوب يدوياً', 'Light, hand-written code')],
     [T('الملكية', 'Ownership'), T('اشتراك شهري للمنصة', 'A monthly platform subscription'), T('ملفات تملكها بلا رسوم', 'Files you own, no fees')],
-    [T('الحجز', 'Booking'), T('تطبيق منفصل بألوانه هو', 'A separate app in its own colours'), T('حجز داخل موقعك وبألوانك', 'Booking inside your site, in your colours')],
+    [T('الحجز', 'Booking'), T('تطبيق منفصل بألوانه هو', 'A separate app in its own colours'), T('حجز داخل موقعك وبرابطك الخاص', 'Booking inside your site, on your own link')],
     [T('الدعم', 'Support'), T('تذكرة تنتظر في طابور', 'A ticket waiting in a queue'), T('واتساب مباشرة لمن بنى موقعك', 'WhatsApp the person who built it')],
   ];
   const compare = `<section class="sec" id="compare">
@@ -189,9 +194,12 @@ export function home(lang) {
   <div class="wrap bk">
     <div class="bk__txt">
       ${sh({ label: T('نظام حجز ممر', 'Mamar Booking'), h2: T('نظام حجز يبدو وكأنه <em>صُنع لك وحدك.</em>', 'A booking system that feels <em>like your own.</em>'), sub: T('يحجز عملاؤك من موقعك أو من رابط حسابك في إنستغرام أو من خرائط جوجل في أقل من دقيقة. وتديره أنت من تطبيق على جوالك.', 'Customers book from your website, your Instagram bio or Google Maps in under a minute. You run it from an app on your phone.') })}
-      <ul class="bk__chips rv">${T(['عربي وإنجليزي', 'إيقاف وقت الصلاة', 'التاريخ الهجري', 'أسعار وعروض مباشرة', 'لا حجز مكرر', 'تطبيق للمالك'], ['Arabic & English', 'Pauses at prayer times', 'Hijri dates', 'Live prices & offers', 'No double bookings', 'Owner app']).map((c) => `<li>${I.check}${c}</li>`).join('')}</ul>
-      <div class="bk__cta rv"><a class="btn btn--acc btn--lg" href="/start/">${I.spark}<span>${T('صمّم نظامك واعرف السعر', 'Build yours and see the price')}</span></a><a class="btn btn--ghost btn--lg" href="${serviceUrl(lang, 'booking')}"><span>${T('كل التفاصيل', 'All the details')}</span>${I.arrow}</a></div>
-      <p class="bk__fine rv">${T('التأسيس يبدأ من 3,999 ر.س ويتحدد السعر حسب اختياراتك · الباقة الشهرية اختيارية · مواقع العرض لأنشطة وهمية', 'Setup from 3,999 SAR, priced as you choose · monthly care is optional · demo sites use made-up businesses')}</p>
+      <p class="bk__k rv">${T(`يشمل التأسيس بـ${nf(PRICE.base)} ر.س`, `The ${nf(PRICE.base)} SAR setup includes`)}</p>
+      <ul class="bk__chips rv">${T(['لغة واحدة', 'لا حجز مكرر', 'أسعار وعروض مباشرة', 'تطبيق للمالك', ...(PRICE.hijri === 0 ? ['التاريخ الهجري'] : [])], ['One language', 'No double bookings', 'Live prices & offers', 'Owner app', ...(PRICE.hijri === 0 ? ['Hijri dates'] : [])]).map((c) => `<li>${I.check}${c}</li>`).join('')}</ul>
+      <p class="bk__k rv">${T('إضافات بسعر معلن', 'Add-ons, at listed prices')}</p>
+      <ul class="bk__chips bk__chips--add rv">${[['langs', T('العربية والإنجليزية', 'Arabic & English')], ['prayer', T('إيقاف وقت الصلاة', 'Prayer-time pauses')], ['staff', T('اختيار الموظف', 'Choose a staff member')], ['look', T('بألوانك وشعارك', 'Your colours & logo')]].map(([k, c]) => `<li>${I.plus}${c}<b>${plus(PRICE[k], lang)}</b></li>`).join('')}</ul>
+      <div class="bk__cta rv"><a class="btn btn--acc btn--lg" href="${startUrl(lang)}">${I.spark}<span>${T('صمّم نظامك واعرف السعر', 'Build yours and see the price')}</span></a><a class="btn btn--ghost btn--lg" href="${serviceUrl(lang, 'booking')}"><span>${T('كل التفاصيل', 'All the details')}</span>${I.arrow}</a></div>
+      <p class="bk__fine rv">${T(`مثال: لغتان مع إيقاف وقت الصلاة واختيار الموظف = ${nf(BOOKING.example)} ر.س تأسيساً · الباقة الشهرية اختيارية · مواقع العرض لأنشطة وهمية`, `Example: both languages, prayer-time pauses and staff choice = ${nf(BOOKING.example)} SAR setup · monthly care is optional · demo sites use made-up businesses`)}</p>
     </div>
     <div class="bk__side">
       <div class="bk__vis rv">${visual('book', lang)}</div>
@@ -260,19 +268,20 @@ export function home(lang) {
 
   return head({
     lang, path, alt,
-    title: T('ممر Mamar | تصميم مواقع ونظام حجز ومساعد ذكي في جدة', 'Mamar (ممر) | Websites, online booking & AI assistants in Jeddah'),
-    desc: T('ممر استوديو مواقع في جدة: مواقع عربية وإنجليزية مكتوبة من الصفر، ونظام حجز إلكتروني، وتطبيقات ويب، ومساعد ذكي يرد على عملائك، وفيديوهات إعلانية. ملكك بالكامل.', 'Mamar is a web studio in Jeddah: Arabic and English websites written from scratch, online booking, web apps, AI assistants that answer your customers, and promo videos. Fully yours.'),
-    og: `/assets/img/og-${lang}.jpg`, jsonld,
+    title: T('ممر Mamar | نظام حجز، ومواقع وأنظمة للشركات، وتطبيقات آيفون في جدة', 'Mamar (ممر) | Booking systems, company websites & iPhone apps in Jeddah'),
+    desc: T(`ممر في جدة: نظام حجز لصالونات الحلاقة والمشاغل ومغاسل السيارات (التأسيس من ${nf(PRICE.base)} ر.س)، ومواقع وأنظمة للشركات، وتطبيقات آيفون — لعملاء في جدة وكل السعودية.`,
+      `Mamar, Jeddah: a booking system for barbershops, salons and car washes (setup from ${nf(PRICE.base)} SAR), websites and in-house systems for companies, and iPhone apps — for businesses across Saudi Arabia.`),
+    og: `/assets/img/og/home-${lang}.jpg`, jsonld,
   }) + header({ lang, path, alt, onHome: true }) + `
 <main id="main">
 ${hero}
 ${services}
+${booking}
 ${work}
 ${stack}
 ${qban}
 ${why}
 ${compare}
-${booking}
 ${process}
 ${mani}
 ${faq}

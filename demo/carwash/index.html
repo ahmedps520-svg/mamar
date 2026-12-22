@@ -133,7 +133,7 @@
   .way--home .btn { background: #fff; color: var(--teal2); box-shadow: none; }
   .way__fee { position: absolute; inset-inline-end: 22px; top: 22px; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.14); font-size: .82rem; font-weight: 700; }
 
-  .menu { display: grid; gap: 28px; }
+  .menu { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; } /* minmax: a long price row can't widen the page on small phones */
   @media (min-width: 920px) { .menu { grid-template-columns: .85fr 1.4fr; align-items: start; } }
   .card { padding: 8px 26px; border-radius: var(--r); background: var(--card); box-shadow: 0 0 0 1px var(--line) inset, 0 24px 50px -36px rgba(20,32,29,.4); }
   .prices { --mamar-accent: var(--teal); --mamar-accent-ink: #fff; --mamar-line: var(--line); --mamar-muted: var(--mut); --mamar-radius: 12px; min-height: 280px; }
@@ -201,6 +201,20 @@
 <body>
 <a class="skip" href="#services"><span class="ar">تخطَّ إلى الأسعار</span><span class="en">Skip to prices</span></a>
 
+<!-- mamar-demo-bar: written by site/build.mjs -->
+<style>
+  .mamar-bar { position: sticky; top: 0; z-index: 21; display: block; padding: calc(env(safe-area-inset-top) + 8px) max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left));
+    background: #0D101B; color: #F4F1EA; font-size: 13px; line-height: 20px; font-weight: 500; text-align: center; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.1);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mamar-bar b { color: #FF7A59; font-weight: 600; }
+  .mamar-bar:hover b, .mamar-bar:focus-visible b { text-decoration: underline; text-underline-offset: 3px; }
+  .mamar-bar:focus-visible { outline: 2px solid #FF7A59; outline-offset: -4px; }
+  .top { top: calc(env(safe-area-inset-top) + 37px); }
+  @media (max-width: 380px) { .mamar-bar { font-size: 12px; padding-inline: max(10px, env(safe-area-inset-left)); } }
+</style>
+<a class="mamar-bar ar" href="/start/">عرض تجريبي لنظام حجز ممر · <b>احصل عليه من 3,999 ر.س ←</b></a>
+<a class="mamar-bar en" href="/start/?lang=en">Demo of Mamar Booking · <b>get it from 3,999 SAR →</b></a>
+<!-- /mamar-demo-bar -->
 <header class="top">
   <div class="wrap top__in">
     <a class="brand" href="#top" aria-label="Lamaa Car Spa · لمعة">

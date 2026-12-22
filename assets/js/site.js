@@ -61,6 +61,8 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu && !menu.hidden) setMenu(false); });
 
   /* ---------- reveal on scroll + start the little UIs only while they're on screen ---------- */
+  // (.rv only starts hidden under html.js, set in <head>; the head drops it again if this file never gets here)
+  window.__mamarReveal = true;
   var revs = $$('.rv, .wy');
   if (reduced || !('IntersectionObserver' in window)) revs.forEach(function (el) { el.classList.add('in'); });
   else {
@@ -87,12 +89,21 @@
     vids.forEach(function (v) { vio.observe(v); });
   } else vids.forEach(function (v) { v.classList.add('play'); });
 
-  /* ---------- the hero card's rotating answer ---------- */
-  var tw = $('.tw');
+  /* ---------- looping animations pause while they're off screen (.off → animation-play-state: paused) ---------- */
+  if ('IntersectionObserver' in window) {
+    var aio = new IntersectionObserver(function (es) {
+      es.forEach(function (en) { en.target.classList.toggle('off', !en.isIntersecting); });
+    });
+    $$('.hero, .marquee, .why__grid, .mani, .compose').forEach(function (el) { aio.observe(el); });
+  }
+
+  /* ---------- the hero card's rotating answer (waits while the hero is off screen or the tab is hidden) ---------- */
+  var tw = $('.tw'), hero = $('.hero');
   if (tw && !reduced) {
     var words = []; try { words = JSON.parse(tw.getAttribute('data-words')); } catch (e) {}
     var wi = 0;
     (function cycle() {
+      if (document.hidden || (hero && hero.classList.contains('off'))) { setTimeout(cycle, 800); return; }
       var w = words[wi % words.length], n = w.length;
       // erase, then type the next one
       var erase = setInterval(function () {
@@ -217,7 +228,7 @@
         + (adds.length ? '<div class="quiz__then"><span>' + Q.t.then + ':</span>' + adds.map(function (k) { var x = Q.services[k]; return '<a href="' + x.url + '">' + x.svg + esc(x.name) + '</a>'; }).join('') + '</div>' : '')
         + '<div class="quiz__act">'
         + '<a class="btn btn--wa btn--lg" href="' + waUrl + '" target="_blank" rel="noopener">' + waSvg + '<span>' + Q.t.send + '</span></a>'
-        + (top === 'booking' ? '<a class="btn btn--acc" href="/start/">' + Q.t.build + '</a>' : '')
+        + (top === 'booking' ? '<a class="btn btn--acc" href="' + (Q.start || '/start/') + '">' + Q.t.build + '</a>' : '')
         + '<a class="btn btn--ghost" href="' + S.url + '">' + Q.t.more + ': ' + esc(S.name) + '</a>'
         + '</div>'
         + '<button type="button" class="quiz__again" data-again>' + Q.t.again + '</button></div>';

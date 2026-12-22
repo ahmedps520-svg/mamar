@@ -1,5 +1,5 @@
 // Shared pieces for every page: <head> (SEO), header, footer, floating buttons, the quiz dialog, icons.
-import { SITE, WA_SHOW, EMAIL, wa, NAV, SERVICES } from './content.mjs';
+import { SITE, WA, WA_SHOW, EMAIL, wa, NAV, SERVICES, PRICE, PLANS, nf, startUrl } from './content.mjs';
 
 export const pick = (lang) => (o) => (o == null ? '' : typeof o === 'string' ? o : o[lang]);
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -40,10 +40,8 @@ export const I = {
 export const SICON = { browser: I.browser, calendar: I.calendar, building: I.building, layers: I.layers, phone: I.phone, chat: I.chat, play: I.play, shield: I.shield };
 
 /* ───────────── <head> ───────────── */
-const FONTS = {
-  ar: 'https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap',
-  en: 'https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Readex+Pro:wght@500;600&display=swap',
-};
+// build.mjs swaps this for the Google Fonts links once every page is rendered (see fonts.mjs)
+export const FONTS_SLOT = '<!--fonts-->';
 
 export function head({ lang, path, alt, title, desc, og, jsonld }) {
   const url = SITE + path, altUrl = SITE + alt;
@@ -53,7 +51,7 @@ export function head({ lang, path, alt, title, desc, og, jsonld }) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script>try{var t=localStorage.getItem('mamar-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<script>(function(d){d.classList.add('js');setTimeout(function(){if(!window.__mamarReveal)d.classList.remove('js')},4000);try{var t=localStorage.getItem('mamar-theme');if(t==='light'||t==='dark')d.setAttribute('data-theme',t)}catch(e){}})(document.documentElement)</script>
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${url}">
@@ -76,7 +74,7 @@ export function head({ lang, path, alt, title, desc, og, jsonld }) {
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="${FONTS[lang]}">
+${FONTS_SLOT}
 <link rel="stylesheet" href="/assets/css/site.css">
 <link rel="stylesheet" href="/assets/css/chat.css">
 <script type="application/ld+json">${JSON.stringify(jsonld)}</script>
@@ -90,9 +88,13 @@ export function head({ lang, path, alt, title, desc, og, jsonld }) {
 export const ORG = {
   '@type': ['Organization', 'ProfessionalService'], '@id': `${SITE}/#org`,
   name: 'Mamar', alternateName: ['ممر', 'Mamar Studio', 'mamar.site'],
-  url: `${SITE}/`, logo: `${SITE}/assets/img/logo-512.png`, image: `${SITE}/assets/img/og-ar.jpg`,
-  email: EMAIL, telephone: '+966559797724',
-  description: 'Mamar (ممر) is a web studio in Jeddah, Saudi Arabia: bilingual Arabic/English websites written from scratch, the Mamar Booking system, web apps, AI chat assistants, promo videos and monthly care.',
+  url: `${SITE}/`, logo: `${SITE}/assets/img/logo-512.png`, image: `${SITE}/assets/img/og/home-ar.jpg`,
+  email: EMAIL,
+  // WhatsApp messages only (the site says "no calls"), so no telephone here
+  contactPoint: { '@type': 'ContactPoint', contactType: 'customer service', url: `https://wa.me/${WA}`, email: EMAIL, availableLanguage: ['ar', 'en'] },
+  // only the booking system and the care plans have list prices; everything else is quoted
+  priceRange: `Booking setup from ${nf(PRICE.base)} SAR; care from ${nf(Math.min(...PLANS.map((p) => p.monthly)))} SAR a month`,
+  description: 'Mamar (ممر) is a studio in Jeddah, Saudi Arabia, for barbershops, salons, car washes and companies: the Mamar Booking system, company websites and in-house systems, and iPhone apps — plus websites, web apps, AI chat assistants, promo videos and monthly care.',
   address: { '@type': 'PostalAddress', addressLocality: 'Jeddah', addressRegion: 'Makkah Province', addressCountry: 'SA' },
   areaServed: [{ '@type': 'City', name: 'Jeddah' }, { '@type': 'Country', name: 'Saudi Arabia' }],
   knowsLanguage: ['ar', 'en'],
@@ -137,7 +139,7 @@ export function footer({ lang, path, alt, onHome }) {
       <p>${lang === 'ar' ? 'ممر — بالعربية: الطريق. الطريق من نشاطك إلى موقع يعمل لأجله فعلاً. استوديو مواقع وأنظمة في جدة.' : 'Mamar — ‘passage’ in Arabic. The route from your business to a website that actually works for it. A web studio in Jeddah.'}</p>
     </div>
     <div class="ft__col"><h3>${lang === 'ar' ? 'الصفحة' : 'Navigate'}</h3>${NAV.map((n) => `<a href="${h}#${n.id}">${L(n)}</a>`).join('')}</div>
-    <div class="ft__col"><h3>${lang === 'ar' ? 'الخدمات' : 'Services'}</h3>${SERVICES.map((s) => `<a href="${serviceUrl(lang, s.slug)}">${L(s.name)}</a>`).join('')}<a href="/start/">${lang === 'ar' ? 'صمّم نظام حجزك' : 'Build your booking system'}</a></div>
+    <div class="ft__col"><h3>${lang === 'ar' ? 'الخدمات' : 'Services'}</h3>${SERVICES.map((s) => `<a href="${serviceUrl(lang, s.slug)}">${L(s.name)}</a>`).join('')}<a href="${startUrl(lang)}">${lang === 'ar' ? 'صمّم نظام حجزك' : 'Build your booking system'}</a></div>
     <div class="ft__col"><h3>${lang === 'ar' ? 'تواصل' : 'Contact'}</h3>
       <a class="ft__ico" href="${msg}" target="_blank" rel="noopener">${I.wa}<span dir="ltr">${WA_SHOW}</span></a>
       <a class="ft__ico" href="mailto:${EMAIL}">${I.mail}<span>${EMAIL}</span></a>
@@ -173,11 +175,28 @@ export function quizDialog({ lang, data }) {
 <script type="application/json" id="quizData">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 }
 
-export const scripts = () => `<script src="/assets/js/site.js" defer></script>
+// if site.js can't load, drop the "js" class so the reveal-on-scroll sections show anyway
+export const scripts = () => `<script src="/assets/js/site.js" defer onerror="document.documentElement.classList.remove('js')"></script>
 <script type="module" src="/assets/js/chat.js"></script>
 </body>
 </html>
 `;
+
+/* ───────────── a project card (home + websites page) ───────────── */
+// Concepts (sites we made for businesses that never asked) show the type of business, never its name.
+export function workCard(p, lang, attrs = '') {
+  const L = pick(lang), ar = lang === 'ar';
+  const alt = p.concept ? (ar ? `الصفحة الرئيسية لنموذج تجريبي: ${p.title.ar}` : `Home page of a concept site for a ${p.title.en.toLowerCase().replace('jeddah', 'Jeddah')}`)
+    : (ar ? `الصفحة الرئيسية لموقع ${p.ar}` : `The ${p.name} home page`);
+  return `<a class="wcard rv"${attrs} href="${p.url}" target="_blank" rel="noopener">
+          <div class="wcard__shot"><span class="wcard__bar"><i></i><i></i><i></i></span><img src="/assets/img/work/${p.img}.webp" width="1440" height="900" loading="lazy" decoding="async" alt="${esc(alt)}"></div>
+          <div class="wcard__body">
+            <div class="wcard__ti"><b>${L(p.title)}</b>${p.second ? `<span>${L(p.second)}</span>` : ''}</div>
+            <small>${L(p.line)}</small>
+            <div class="wcard__ft">${p.concept ? `<span class="badge badge--spec">${ar ? 'نموذج تجريبي' : 'Concept'}</span>` : `<span class="badge">${ar ? 'عميل' : 'Client'}</span>`}${p.booking ? `<span class="badge badge--acc">${ar ? 'حجز إلكتروني' : 'Online booking'}</span>` : ''}<span class="wcard__go">${I.ext}</span></div>
+          </div>
+        </a>`;
+}
 
 /* ───────────── small bits ───────────── */
 export const sh = ({ label, h2, sub, center }) => `<header class="sh${center ? ' sh--c' : ''} rv">

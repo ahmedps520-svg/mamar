@@ -1,13 +1,55 @@
-// Every word on mamar.site, in both languages. Facts only: prices come from the live price sheet
-// (pub_price_sheet), project facts from the old homepage, the INVTRA ranking was checked on Google (Saudi) in Oct 2026.
+// Every word on mamar.site, in both languages. Facts only: prices come from the Mamar Booking price sheet
+// (site/prices.mjs: the live pub_price_sheet, or the seed it's prepared from), counts come from projects.source.json,
+// project facts from the old homepage, the INVTRA ranking was checked on Google (Saudi) in Oct 2026.
+// Never type a price or a count into the copy: use PRICE, PLANS, BOOKING and COUNTS below.
 import fs from 'node:fs';
+import { SHEET, sar, nf } from './prices.mjs';
 
+export { nf };
 export const SITE = 'https://mamar.site';
 export const WA = '966559797724';
 export const WA_SHOW = '055 979 7724';
 export const EMAIL = 'contact@mamar.site';
 
 export const wa = (text) => `https://wa.me/${WA}?text=${encodeURIComponent(text)}`;
+/** The booking configurator, in the page's language. */
+export const startUrl = (lang) => (lang === 'en' ? '/start/?lang=en' : '/start/');
+
+/* ───────────── prices (riyals, from the price sheet) ───────────── */
+export const PRICE = {
+  base: sar('base_standard'), look: sar('look_custom'), langs: sar('langs_both'),
+  staff: sar('staff_choice'), prayer: sar('prayer'), hijri: sar('hijri'),
+};
+export const PLANS = SHEET.plans.map((p) => ({
+  code: p.code, name: { ar: p.name_ar, en: p.name_en }, monthly: p.monthly_halalas / 100, yearly: p.yearly_halalas / 100,
+  desc: { ar: p.desc_ar, en: p.desc_en },
+}));
+export const CARE = PLANS.find((p) => p.code === 'care') || PLANS[0];
+const LIVE = PLANS.find((p) => p.code === 'live') || PLANS[PLANS.length - 1];
+const latinDigits = (s) => String(s).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+
+/** What the booking setup price includes, and what costs extra. Mirrors platform/estimate.js chosenKeys():
+ *  one language, the Mamar look, up to 15 services, one branch and paying at the shop are the base. */
+export const BOOKING = {
+  included: {
+    ar: ['نافذة حجز فوق موقعك، ورابطك الخاص لإنستغرام وخرائط جوجل', 'لغة واحدة: العربية أو الإنجليزية', 'أوقات متاحة فعلاً — بلا حجز مكرر',
+      'تطبيق للمالك بأسعار وعروض تتحدث فوراً', 'تأكيد للعميل مع إضافة الموعد للتقويم', ...(PRICE.hijri === 0 ? ['التاريخ الهجري بجانب الميلادي'] : []),
+      'حتى 15 خدمة وفرع واحد، بتصميم ممر'],
+    en: ['A booking window on your site, plus your own link for Instagram and Google Maps', 'One language: Arabic or English', 'Only truly free times — no double bookings',
+      'An owner app with prices and offers that update instantly', 'Confirmations with add-to-calendar', ...(PRICE.hijri === 0 ? ['Hijri dates beside Gregorian'] : []),
+      'Up to 15 services and one branch, in the Mamar look'],
+  },
+  // every paid line on the sheet except the base, in the sheet's own order and words
+  addons: SHEET.items.filter((i) => i.key !== 'base_standard' && i.amount_halalas !== 0).map((i) => ({
+    key: i.key, label: { ar: latinDigits(i.label_ar), en: i.label_en },
+    amount: i.amount_halalas == null ? null : i.amount_halalas / 100, each: !!i.per_unit,
+  })),
+  example: PRICE.base + PRICE.langs + PRICE.prayer + PRICE.staff,
+};
+/** "+900 ر.س" / "+900 SAR", or "quoted" for lines the sheet leaves unpriced.
+ *  In Arabic the "+900" is wrapped in a left-to-right isolate (U+2066…U+2069), or the plus sign would land after the number. */
+export const plus = (n, lang, each) => (n == null ? (lang === 'ar' ? 'بعرض سعر' : 'Quoted')
+  : lang === 'ar' ? `\u2066+${nf(n)}\u2069 ر.س${each ? ' لكل فرع' : ''}` : `+${nf(n)} SAR${each ? ' each' : ''}`);
 
 /* ───────────── navigation ───────────── */
 export const NAV = [
@@ -29,6 +71,8 @@ export const SERVICES = [
       en: ['Arabic and English, with real right-to-left layout', 'Designed from scratch around your colours and space', 'Found on Google, with structured data for your address and hours', 'Files you own — no monthly platform fee'],
     },
     page: {
+      // the phrase people search for, shown as the label inside the <h1>
+      kicker: { ar: 'تصميم مواقع إلكترونية في جدة', en: 'Website design in Jeddah' },
       title: { ar: 'تصميم مواقع إلكترونية في جدة — عربي وإنجليزي | ممر', en: 'Website design in Jeddah — Arabic & English | Mamar' },
       desc: { ar: 'مواقع عربية وإنجليزية مكتوبة من الصفر حول هوية نشاطك: سريعة على الجوال، وظاهرة على جوجل، وملكك بالكامل. من ممر في جدة.', en: 'Arabic and English websites written from scratch around your brand: fast on phones, found on Google, and fully yours. By Mamar in Jeddah.' },
       h1: { ar: 'موقع يعرّف بنشاطك <em>كما يستحق.</em>', en: 'A website that presents your business <em>the way it deserves.</em>' },
@@ -50,22 +94,26 @@ export const SERVICES = [
     name: { ar: 'نظام الحجز', en: 'Online booking' },
     lede: { ar: 'عملاؤك يحجزون في أقل من دقيقة، وأنت تدير كل شيء من جوالك.', en: 'Customers book in under a minute; you run it all from your phone.' },
     points: {
-      ar: ['حجز من موقعك أو إنستغرام أو خرائط جوجل', 'أوقات متاحة فعلاً — بلا حجز مكرر', 'إيقاف وقت الصلاة والتاريخ الهجري', 'تطبيق للمالك: حجوزات اليوم والأسعار والعروض'],
-      en: ['Book from your site, Instagram or Google Maps', 'Only truly free times — no double bookings', 'Prayer-time pauses and Hijri dates', 'An owner app: today’s bookings, prices and offers'],
+      ar: ['حجز من موقعك أو إنستغرام أو خرائط جوجل', 'أوقات متاحة فعلاً — بلا حجز مكرر', 'تطبيق للمالك: حجوزات اليوم والأسعار والعروض', 'إضافات بسعر معلن: اللغتان، ووقت الصلاة، واختيار الموظف'],
+      en: ['Book from your site, Instagram or Google Maps', 'Only truly free times — no double bookings', 'An owner app: today’s bookings, prices and offers', 'Add-ons at listed prices: both languages, prayer pauses, staff choice'],
     },
-    price: { ar: 'التأسيس من 3,999 ر.س', en: 'Setup from 3,999 SAR' },
+    price: { ar: `التأسيس من ${nf(PRICE.base)} ر.س`, en: `Setup from ${nf(PRICE.base)} SAR` },
     page: {
-      title: { ar: 'نظام حجز إلكتروني للصالونات والمغاسل والأنشطة | ممر', en: 'Online booking system for salons, car washes & activities | Mamar' },
-      desc: { ar: 'نظام حجز عربي وإنجليزي بألوان نشاطك: حجز من موقعك أو إنستغرام أو خرائط جوجل، بلا حجز مكرر، مع إيقاف وقت الصلاة وتطبيق للمالك. التأسيس من 3,999 ر.س.', en: 'An Arabic and English booking system in your colours: book from your site, Instagram or Google Maps, no double bookings, prayer-time pauses and an owner app. Setup from 3,999 SAR.' },
+      // the phrase people search for, shown as the label inside the <h1>
+      kicker: { ar: 'نظام حجز مواعيد للصالونات والمغاسل', en: 'Online booking system for salons & car washes' },
+      title: { ar: 'نظام حجز مواعيد إلكتروني للصالونات والمغاسل والأنشطة | ممر', en: 'Online booking system for salons, car washes & activities | Mamar' },
+      desc: { ar: `نظام حجز مواعيد لصالونات الحلاقة والمشاغل ومغاسل السيارات: حجز من موقعك أو إنستغرام أو خرائط جوجل، بلا حجز مكرر، مع تطبيق للمالك. التأسيس من ${nf(PRICE.base)} ر.س بلغة واحدة، والإضافات مثل اللغتين ووقت الصلاة بسعر معلن.`,
+        en: `A booking system for barbershops, salons and car washes: bookings from your site, Instagram or Google Maps, no double bookings, and an owner app. Setup from ${nf(PRICE.base)} SAR in one language; add-ons like both languages or prayer-time pauses have listed prices.` },
       h1: { ar: 'عملاؤك يحجزون في دقيقة. <em>وأنت تدير كل شيء من جوالك.</em>', en: 'Customers book in a minute. <em>You run it all from your phone.</em>' },
       intro: { ar: 'يحجز عملاؤك من موقعك أو من رابط حسابك في إنستغرام أو من خرائط جوجل، بالعربية أو الإنجليزية. وتديره أنت من تطبيق على جوالك: حجوزات اليوم، والحضور المباشر، والأوقات المغلقة، والأسعار والعروض التي تعدّلها مرة فتظهر على موقعك فوراً.', en: 'Customers book from your website, your Instagram bio or Google Maps, in Arabic or English. You run it from an app on your phone: today’s bookings, walk-ins, closed hours, and prices or offers you change once and see on your site straight away.' },
       features: [
         { ar: ['من أي مكان', 'من موقعك، أو رابط حسابك في إنستغرام، أو خرائط جوجل — برابط خاص مثل mamar.site/b/اسم-نشاطك.'], en: ['From anywhere', 'From your website, your Instagram bio or Google Maps — with your own link, like mamar.site/b/your-name.'] },
         { ar: ['لا حجز مكرر', 'يرى العميل الأوقات المتاحة فعلاً فقط، حسب الموظف أو حسب عدد المقاعد والمغاسل.'], en: ['No double bookings', 'Customers only see times that are really free, by staff member or by seats and bays.'] },
-        { ar: ['وقت الصلاة والتاريخ الهجري', 'إيقاف تلقائي للحجز وقت الصلاة، والتاريخ الهجري بجانب الميلادي.'], en: ['Prayer times and Hijri dates', 'Bookings pause automatically at prayer times, with Hijri dates next to Gregorian.'] },
+        { ar: ['التاريخ الهجري ووقت الصلاة', `${PRICE.hijri === 0 ? 'التاريخ الهجري بجانب الميلادي مشمول في السعر.' : `التاريخ الهجري بجانب الميلادي إضافة بـ${nf(PRICE.hijri)} ر.س.`} وإيقاف الحجز تلقائياً وقت الصلاة إضافة بـ${nf(PRICE.prayer)} ر.س.`],
+          en: ['Hijri dates and prayer times', `${PRICE.hijri === 0 ? 'Hijri dates beside Gregorian are included.' : `Hijri dates beside Gregorian are a ${nf(PRICE.hijri)} SAR add-on.`} Pausing bookings automatically at prayer times is a ${nf(PRICE.prayer)} SAR add-on.`] },
         { ar: ['أسعار وعروض مباشرة', 'عدّل السعر أو أضف عرضاً مرة واحدة، فيظهر على موقعك فوراً.'], en: ['Live prices and offers', 'Change a price or add an offer once, and your website updates straight away.'] },
         { ar: ['تطبيق للمالك', 'حجوزات اليوم، والحضور المباشر، والأوقات المغلقة — من تطبيق على جوالك، مع تنبيه لكل حجز جديد.'], en: ['An owner app', 'Today’s bookings, walk-ins and closed hours — from an app on your phone, with an alert for every new booking.'] },
-        { ar: ['بألوانك أنت', 'مع الباقة المخصصة يأخذ النظام ألوانك وخطك وشعارك، فيبدو جزءاً من موقعك.'], en: ['In your colours', 'With the Custom package it takes your colours, fonts and logo, so it feels like part of your site.'] },
+        { ar: ['بألوانك أنت', `مع باقة الهوية الخاصة (${plus(PRICE.look, 'ar')}) يأخذ النظام ألوانك وخطك وشعارك، فيبدو جزءاً من موقعك.`], en: ['In your colours', `With the Custom package (${plus(PRICE.look, 'en')}) it takes your colours, fonts and logo, so it feels like part of your site.`] },
       ],
       steps: {
         ar: [['صمّم نظامك', 'اختر ما تحتاجه على mamar.site/start وشاهد السعر يتغير مع كل خيار.'], ['نجهّزه لك', 'نضيف خدماتك وأسعارك وأوقاتك وموظفيك.'], ['شارك رابطك', 'زر حجز في موقعك، ورابط لإنستغرام وخرائط جوجل.'], ['استقبل الحجوزات', 'كل حجز يصلك فوراً في تطبيقك.']],
@@ -86,7 +134,9 @@ export const SERVICES = [
       en: ['An official site with your licences, services and branches', 'Staff check in and out from their own phones', 'Location and photo with every check-in', 'A dashboard for management and HR'],
     },
     page: {
-      title: { ar: 'مواقع وأنظمة للشركات: موقع رسمي وحضور الموظفين ولوحة الموارد البشرية | ممر', en: 'Company websites & in-house systems — staff attendance, HR dashboards | Mamar' },
+      // the phrase people search for, shown as the label inside the <h1>
+      kicker: { ar: 'موقع رسمي للشركة ونظام حضور وانصراف', en: 'Company websites & staff attendance systems' },
+      title: { ar: 'تصميم مواقع الشركات ونظام حضور وانصراف للموظفين | ممر', en: 'Company websites & in-house systems — staff attendance, HR dashboards | Mamar' },
       desc: { ar: 'للشركات والمكاتب الهندسية والمقاولين: موقع رسمي بالعربية والإنجليزية يعرض تراخيصك وخدماتك وفروعك، وأنظمة داخلية مثل تسجيل حضور الموظفين من الجوال بالموقع والصورة، ولوحة للموارد البشرية. من ممر في جدة.', en: 'For companies, engineering offices and contractors: an Arabic and English official site for your licences, services and branches, plus in-house systems like phone check-in for staff with location and photo, and an HR dashboard. By Mamar in Jeddah.' },
       h1: { ar: 'موقع يليق بشركتك، <em>وأنظمة تدير يومها.</em>', en: 'A site worthy of your company — <em>and tools that run its day.</em>' },
       intro: { ar: 'للشركات والمكاتب الهندسية والمقاولين: موقع رسمي يعرّف بكم أمام العملاء والجهات، وأنظمة داخلية مبنية لطريقة عملكم — من حضور الموظفين إلى لوحات الإدارة.', en: 'For companies, engineering offices and contractors: an official site that presents you to clients and authorities, and in-house tools built around the way you work — from staff attendance to management dashboards.' },
@@ -114,6 +164,8 @@ export const SERVICES = [
       en: ['Accounts and dashboards for customers and admins', 'Online payments with Stripe or Moyasar', 'Messaging over the official WhatsApp Business Platform', 'Arabic and English from the ground up'],
     },
     page: {
+      // the phrase people search for, shown as the label inside the <h1>
+      kicker: { ar: 'برمجة تطبيقات ويب ومنصات إلكترونية', en: 'Web app development' },
       title: { ar: 'تطوير تطبيقات ويب ومنصات بلغتين | ممر', en: 'Web app development — bilingual products | Mamar' },
       desc: { ar: 'منتجات ويب كاملة بحسابات ولوحات تحكم ودفع إلكتروني وإرسال عبر واتساب للأعمال — مثل إنفيترا، الأولى على جوجل باسمها.', en: 'Complete web products with accounts, dashboards, payments and WhatsApp Business messaging — like INVTRA, #1 on Google for its name.' },
       h1: { ar: 'منتجك الخاص — <em>بحساباته ولوحاته ودفعه.</em>', en: 'Your own product — <em>accounts, dashboards and payments included.</em>' },
@@ -145,7 +197,9 @@ export const SERVICES = [
       en: ['An iPhone app with your name on the App Store', 'Push notifications to your customers’ phones', 'Accounts, sign-in and payments in the app', 'We handle the upload and Apple’s review'],
     },
     page: {
-      title: { ar: 'تطوير تطبيقات آيفون للأنشطة التجارية على App Store | ممر', en: 'iPhone app development for businesses — on the App Store | Mamar' },
+      // the phrase people search for, shown as the label inside the <h1>
+      kicker: { ar: 'تصميم وبرمجة تطبيقات آيفون', en: 'iPhone app development' },
+      title: { ar: 'تصميم وبرمجة تطبيقات آيفون للأنشطة التجارية | ممر', en: 'iPhone app development for businesses — on the App Store | Mamar' },
       desc: { ar: 'تطبيق آيفون باسم نشاطك على App Store: إشعارات لعملائك، وحسابات وتسجيل دخول، ودفع داخل التطبيق — ونتولّى رفعه ومراجعة أبل.', en: 'An iPhone app with your business’s name on the App Store: push notifications, accounts and sign-in, and in-app payments — and we handle the upload and Apple’s review.' },
       h1: { ar: 'تطبيقك على <span class="nw">App Store</span> — <em>في جوال عميلك.</em>', en: 'Your app on the <span class="nw">App Store</span> — <em>on your customer’s iPhone.</em>' },
       intro: { ar: 'تطبيق آيفون باسم نشاطك وشعاره، يحمّله عملاؤك من App Store، ويصلهم منه إشعار حين تريد. نبنيه ونرفعه ونتابع مراجعة أبل حتى يظهر في المتجر.', en: 'An iPhone app with your business’s name and logo, downloaded from the App Store, that reaches your customers with a notification whenever you want. We build it, upload it, and see it through Apple’s review until it’s in the store.' },
@@ -173,6 +227,8 @@ export const SERVICES = [
       en: ['Knows your services, prices and hours', 'Stays on your business, politely declines the rest', 'Hands the customer to you when they ask for a person', 'Less than a halala per reply'],
     },
     page: {
+      // the phrase people search for, shown as the label inside the <h1>
+      kicker: { ar: 'مساعد ذكي وشات بوت لموقعك', en: 'AI chatbot for your website' },
       title: { ar: 'مساعد ذكي لموقعك يرد على العملاء بالعربي والإنجليزي | ممر', en: 'AI chat assistant for your website — Arabic & English | Mamar' },
       desc: { ar: 'مساعد ذكي على موقعك يعرف خدماتك وأسعارك، ويرد على عملائك بالعربية والإنجليزية في ثوانٍ، ويحوّلهم إليك عند الحاجة. جرّبه مباشرة على الصفحة.', en: 'An AI assistant on your site that knows your services and prices, answers customers in Arabic and English in seconds, and hands them to you when needed. Try it live on the page.' },
       h1: { ar: 'مساعد يرد على عملائك — <em>حتى وأنت مشغول.</em>', en: 'An assistant that answers your customers — <em>even when you’re busy.</em>' },
@@ -202,6 +258,8 @@ export const SERVICES = [
       en: ['Vertical 9:16 for Reels and TikTok', 'Voiceover and on-screen captions', 'Up to 4K at 60 frames a second', 'Built from your real product screens'],
     },
     page: {
+      // the phrase people search for, shown as the label inside the <h1>
+      kicker: { ar: 'تصميم فيديوهات إعلانية لتيك توك وإنستغرام', en: 'Promo videos for TikTok & Instagram' },
       title: { ar: 'تصميم فيديوهات إعلانية لتيك توك وإنستغرام | ممر', en: 'Promo videos for TikTok & Instagram | Mamar' },
       desc: { ar: 'فيديوهات إعلانية عمودية لتيك توك وإنستغرام، بتعليق صوتي وترجمة على الشاشة، مبنية من شاشات منتجك الحقيقية وبدقة تصل إلى 4K.', en: 'Vertical promo videos for TikTok and Instagram, with voiceover and on-screen captions, built from your real product screens in up to 4K.' },
       h1: { ar: 'فيديو قصير يشرح نشاطك <em>قبل أن يمرّر العميل.</em>', en: 'A short video that explains your business <em>before they scroll past.</em>' },
@@ -230,10 +288,13 @@ export const SERVICES = [
       ar: ['الاستضافة والتحديثات والصيانة', 'كل ما يحتاجه نظامك ليعمل بلا توقف', 'دعم مباشر في أي وقت مع باقة الدعم المباشر', 'اختيارية — موقعك ملكك بدونها'],
       en: ['Hosting, updates and maintenance', 'Everything your system needs to keep running', 'Live support any time with the Live support plan', 'Optional — your site is yours without it'],
     },
-    price: { ar: 'من 499 ر.س شهرياً', en: 'From 499 SAR a month' },
+    price: { ar: `من ${nf(CARE.monthly)} ر.س شهرياً`, en: `From ${nf(CARE.monthly)} SAR a month` },
+    priceNote: { ar: ` أو ${nf(CARE.yearly)} ر.س سنوياً`, en: ` or ${nf(CARE.yearly)} SAR a year` },
     page: {
+      // the phrase people search for, shown as the label inside the <h1>
+      kicker: { ar: 'استضافة وصيانة المواقع', en: 'Website hosting & maintenance' },
       title: { ar: 'باقات العناية والدعم الشهري للمواقع والأنظمة | ممر', en: 'Monthly care & support plans | Mamar' },
-      desc: { ar: 'باقة العناية بـ499 ر.س شهرياً أو 5,000 ر.س سنوياً: الاستضافة والتحديثات والصيانة. والدعم المباشر بـ2,499 ر.س شهرياً. اختيارية دائماً.', en: 'Care at 499 SAR a month or 5,000 SAR a year: hosting, updates and maintenance. Live support at 2,499 SAR a month. Always optional.' },
+      desc: { ar: `باقة العناية بـ${nf(CARE.monthly)} ر.س شهرياً أو ${nf(CARE.yearly)} ر.س سنوياً: الاستضافة والتحديثات والصيانة. والدعم المباشر بـ${nf(LIVE.monthly)} ر.س شهرياً. اختيارية دائماً.`, en: `Care at ${nf(CARE.monthly)} SAR a month or ${nf(CARE.yearly)} SAR a year: hosting, updates and maintenance. Live support at ${nf(LIVE.monthly)} SAR a month. Always optional.` },
       h1: { ar: 'موقعك يعمل دائماً، <em>وأنت مطمئن.</em>', en: 'Your site keeps running — <em>and you don’t have to think about it.</em>' },
       intro: { ar: 'الاستضافة والتحديثات والصيانة وكل ما يحتاجه نظامك ليعمل بلا توقف — في باقة شهرية أو سنوية، اختيارية دائماً.', en: 'Hosting, updates, maintenance and everything your system needs to keep running — in a monthly or yearly plan that’s always optional.' },
       features: [
@@ -248,21 +309,33 @@ export const SERVICES = [
   },
 ];
 
-/* ───────────── plans (live price sheet, Oct 2026) ───────────── */
-export const PLANS = [
-  { code: 'care', name: { ar: 'باقة العناية', en: 'Care' }, monthly: 499, yearly: 5000,
-    desc: { ar: 'الاستضافة والتحديثات والصيانة وكل ما يحتاجه نظامك ليعمل بلا توقف.', en: 'Hosting, updates, maintenance and everything your system needs to keep running.' } },
-  { code: 'live', name: { ar: 'الدعم المباشر', en: 'Live support' }, monthly: 2499, yearly: 24999,
-    desc: { ar: 'كل ما في باقة العناية، مع دعم مباشر في أي وقت من الشهر.', en: 'Everything in Care, plus live support any time of the month.' } },
-];
-
 /* ───────────── work ───────────── */
 const SRC = JSON.parse(fs.readFileSync(new URL('./projects.source.json', import.meta.url), 'utf8'));
 const KIND = { 'Haircube Salon': 'barber', 'Kleza Car Wash': 'wash', 'Eco Car Wash': 'wash', 'Alkhayyel': 'barber', 'High End Care': 'barber',
   'Yazan Car Wash': 'wash', 'Majed Barbershop': 'barber', 'H Alami': 'barber', 'Club Wash': 'wash', 'Jeddah Kart': 'other' };
 export const slugOf = (n) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-export const PROJECTS = SRC.filter((p) => p.name !== 'INVTRA').map((p) => ({ ...p, slug: slugOf(p.name), kind: KIND[p.name] || 'other' }));
+const typeOf = (p, lang) => p.sub[lang].split(' — ')[0];                         // "Barbershop — Al Naeem, Jeddah" → "Barbershop"
+const direction = (p) => (p.specs || []).find((x) => x.k === 'Direction');
+// "spec": true = a concept we made for a real business that never asked for it. Those are shown by type of business,
+// never by name (title, alt text, image file and screenshot all leave the name out); the link to the concept stays.
+// Clients ("spec": false) keep their names.
+export const PROJECTS = SRC.filter((p) => p.name !== 'INVTRA').map((p) => {
+  const concept = !!p.spec, d = direction(p);
+  if (concept && !p.img) throw new Error(`projects.source.json: concept "${p.name}" needs an "img" without the business name`);
+  return {
+    ...p, concept, slug: slugOf(p.name), kind: KIND[p.name] || 'other', img: concept ? p.img : slugOf(p.name),
+    title: concept ? { ar: `${typeOf(p, 'ar')} في جدة`, en: `${typeOf(p, 'en')} in Jeddah` } : { ar: p.ar, en: p.name },
+    second: concept ? null : { ar: p.name, en: p.ar },
+    line: concept && d ? { ar: d.ar, en: d.en } : p.sub,
+    booking: /booking|حجز/i.test(p.sub.en + p.sub.ar),
+  };
+}).sort((a, b) => a.concept - b.concept);                              // clients first
 export const INVTRA = SRC.find((p) => p.name === 'INVTRA');
+export const COUNTS = {
+  total: PROJECTS.length, clients: PROJECTS.filter((p) => !p.concept).length, concepts: PROJECTS.filter((p) => p.concept).length,
+};
+/** Arabic noun for a count: 1 → one, 2 → two, 3–10 → few (plural), otherwise many (singular accusative). */
+export const arNoun = (n, [one, two, few, many]) => (n === 1 ? one : n === 2 ? two : n % 100 >= 3 && n % 100 <= 10 ? few : many);
 
 export const FILTERS = [
   { id: 'all', ar: 'الكل', en: 'All' },
@@ -277,10 +350,10 @@ export const STACK = ['Claude by Anthropic', 'Cloudflare', 'WhatsApp Business Pl
 export const FAQ = {
   own: { ar: ['هل الموقع ملكي فعلاً؟', 'نعم. تحصل على ملفات الموقع كاملة، ولا توجد رسوم منصة شهرية. وإن أردت نقله لجهة أخرى يوماً، فهو لك.'],
     en: ['Do I really own the site?', 'Yes. You get the full site files, and there’s no monthly platform fee. If you ever want to move it elsewhere, it’s yours to take.'] },
-  monthly: { ar: ['هل أحتاج اشتراكاً شهرياً؟', 'لا. باقة العناية اختيارية: 499 ر.س شهرياً أو 5,000 ر.س سنوياً، وتشمل الاستضافة والتحديثات والصيانة.'],
-    en: ['Do I need a monthly subscription?', 'No. The Care plan is optional — 499 SAR a month or 5,000 SAR a year — and covers hosting, updates and maintenance.'] },
-  bookprice: { ar: ['كم سعر نظام الحجز؟', 'التأسيس يبدأ من 3,999 ر.س للباقة الأساسية، ويتحدد السعر النهائي حسب ما تختاره. صمّم نظامك على mamar.site/start وسترى السعر يتغير مع كل خيار.'],
-    en: ['How much is the booking system?', 'Setup starts at 3,999 SAR for the Standard package, and the final price depends on what you choose. Build yours at mamar.site/start and watch the price update with every option.'] },
+  monthly: { ar: ['هل أحتاج اشتراكاً شهرياً؟', `لا. باقة العناية اختيارية: ${nf(CARE.monthly)} ر.س شهرياً أو ${nf(CARE.yearly)} ر.س سنوياً، وتشمل الاستضافة والتحديثات والصيانة.`],
+    en: ['Do I need a monthly subscription?', `No. The Care plan is optional — ${nf(CARE.monthly)} SAR a month or ${nf(CARE.yearly)} SAR a year — and covers hosting, updates and maintenance.`] },
+  bookprice: { ar: ['كم سعر نظام الحجز؟', `التأسيس يبدأ من ${nf(PRICE.base)} ر.س للباقة القياسية، وتشمل لغة واحدة وتصميم ممر ورابطك الخاص وتطبيق المالك. والإضافات بسعر معلن، مثل اللغتين (${plus(PRICE.langs, 'ar')}) وإيقاف وقت الصلاة (${plus(PRICE.prayer, 'ar')}) وألوانك الخاصة (${plus(PRICE.look, 'ar')}). صمّم نظامك على mamar.site/start وسترى السعر يتغير مع كل خيار.`],
+    en: ['How much is the booking system?', `Setup starts at ${nf(PRICE.base)} SAR for the Standard package: one language, the Mamar look, your own link and the owner app. Add-ons have listed prices, like both languages (${plus(PRICE.langs, 'en')}), prayer-time pauses (${plus(PRICE.prayer, 'en')}) and your own colours (${plus(PRICE.look, 'en')}). Build yours at mamar.site/start and watch the price update with every option.`] },
   langs: { ar: ['هل يدعم الموقع العربية والإنجليزية؟', 'نعم، وبشكل صحيح: تخطيط حقيقي من اليمين لليسار، وخطوط عربية مختارة للعربية، واللغة التي يقرأها عملاؤك تظهر أولاً.'],
     en: ['Will my site be in Arabic and English?', 'Yes, properly: real right-to-left layout, Arabic typefaces chosen for Arabic, and the language your customers read shown first.'] },
   insta: { ar: ['هل يمكن لعملائي الحجز من إنستغرام أو خرائط جوجل؟', 'نعم. يحصل نشاطك على رابط حجز خاص مثل mamar.site/b/اسم-نشاطك تضعه في حسابك على إنستغرام أو في خرائط جوجل.'],
