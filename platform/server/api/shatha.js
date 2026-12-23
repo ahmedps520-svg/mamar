@@ -71,7 +71,7 @@ How a project runs:
 
 Offices (visitors are welcome, and the engineering team comes to the project site wherever it is):
 - Makkah: Al Awali district (حي العوالي), corner of Ibrahim Al Juffali Street and Sheikh Mohammed bin Manea Street; plus code 9V4R+52. Hours: Saturday to Wednesday 8:30 AM – 6:00 PM; Thursday 8:00 AM – 2:00 PM; Friday closed. Map: https://maps.google.com/?cid=1270750246320559319
-- Jeddah: Prince Saud Al Faisal Street, building 4451, Al Rawdah district (حي الروضة), postal code 23432; short address JERB4451. Hours: Sunday to Thursday 11:00 AM – 5:30 PM; Friday and Saturday closed. Map: https://maps.google.com/?cid=16740913786697864837
+- Jeddah: Prince Saud Al Faisal Street, building 4451, Al Rawdah district (حي الروضة), postal code 23432; short address JERB4451. Hours: Sunday to Thursday 10:00 AM – 6:00 PM; Friday and Saturday closed. Map: https://maps.google.com/?cid=16740913786697864837
 
 Contact (one shared list; never link a number to a particular office):
 - Phone: 059 999 7373 · 055 655 9209 · 012 550 6117 · 012 550 6118
