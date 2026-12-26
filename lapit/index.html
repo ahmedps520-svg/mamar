@@ -86,6 +86,7 @@ h2{font-size:clamp(21px,3.3vh,32px);font-style:italic;letter-spacing:-.04em;text
 #drive{right:var(--x)}
 .control{border:1px solid #ffffff78;border-radius:20px;width:clamp(57px,18.7vw,94px);height:clamp(66px,11vh,96px);background:#060a14a8;font-size:11px;letter-spacing:.055em;gap:7px;flex-direction:column}
 .control svg{width:32px;height:32px;stroke-width:2.8}
+#steering svg{pointer-events:none}
 #gas{height:clamp(82px,14.5vh,132px);background:#f43a1bcd;border-color:#ff9e86}
 .control.active{color:#090d19!important;background:#fff!important;transform:translateY(3px)}
 #guide,#message{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;border-radius:6px;background:#080910de;padding:10px 16px;letter-spacing:.065em;text-transform:uppercase}
@@ -926,6 +927,11 @@ for(let id of ['left','right','gas','stop']){
  };
  el.onlostpointercapture=el.onpointerup=el.onpointercancel=e=>{delete held[e.pointerId];input()}
 }
+// Consume the browser tap default only on steering. Pointer events still drive the car.
+const steeringControls=$('steering');
+steeringControls.addEventListener('touchend', e=>{
+ if(e.cancelable && e.target.closest('button.control'))e.preventDefault()
+},{passive:false});
 const binds={ArrowUp:'gas',KeyW:'gas',ArrowDown:'stop',KeyS:'stop',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'stop'};
 addEventListener('keydown',e=>{
  let key=binds[e.code];
