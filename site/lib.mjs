@@ -13,8 +13,6 @@ const sv = (d, extra = '') => `<svg class="i" viewBox="0 0 24 24" aria-hidden="t
 export const I = {
   mark: `<svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><path d="M4 30V13a13 13 0 0 1 26 0v17M11 30V13.5a6 6 0 0 1 12 0V30"/></svg>`,
   globe: sv('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
-  sun: sv('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', 'data-sun'),
-  moon: sv('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>', 'data-moon'),
   wa: `<svg class="i i--fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-3.1-.7a11 11 0 0 1-4.6-4c-.3-.5-1.1-1.7-1.1-3.2s.8-2.2 1.1-2.5a1 1 0 0 1 .8-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2 0 .4-.1.5l-.4.5c-.1.2-.3.3-.1.6a8 8 0 0 0 3.6 3.1c.3.2.5.1.6 0l.8-.9c.2-.2.3-.2.6-.1l1.9.9c.2.1.4.2.4.3z"/></svg>`,
   arrow: sv('<path d="M5 12h14M13 6l6 6-6 6"/>', 'data-dir'),
   up: sv('<path d="M12 19V5M6 11l6-6 6 6"/>'),
@@ -47,18 +45,18 @@ export function head({ lang, path, alt, title, desc, og, jsonld }) {
   const url = SITE + path, altUrl = SITE + alt;
   const arUrl = lang === 'ar' ? url : altUrl, enUrl = lang === 'en' ? url : altUrl;
   return `<!doctype html>
-<html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}" data-theme="dark">
+<html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script>(function(d){d.classList.add('js');setTimeout(function(){if(!window.__mamarReveal)d.classList.remove('js')},4000);try{var t=localStorage.getItem('mamar-theme');if(t==='light'||t==='dark')d.setAttribute('data-theme',t)}catch(e){}})(document.documentElement)</script>
+<script>(function(d){d.classList.add('js');setTimeout(function(){if(!window.__mamarReveal)d.classList.remove('js')},4000);})(document.documentElement)</script>
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${url}">
 <link rel="alternate" hreflang="ar" href="${arUrl}">
 <link rel="alternate" hreflang="en" href="${enUrl}">
 <link rel="alternate" hreflang="x-default" href="${arUrl}">
-<meta name="theme-color" content="#0D101B">
+<meta name="theme-color" content="#F6F3ED">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Mamar · ممر">
 <meta property="og:url" content="${url}">
@@ -114,7 +112,6 @@ export function header({ lang, path, alt, onHome }) {
     <nav class="hd__nav" aria-label="${lang === 'ar' ? 'القائمة' : 'Main'}">${links}</nav>
     <div class="hd__r">
       <div class="seg" role="group" aria-label="${lang === 'ar' ? 'اللغة' : 'Language'}">${I.globe}<a href="${arHref}" hreflang="ar" lang="ar" data-lang="ar"${lang === 'ar' ? ' aria-current="true"' : ''}>ع</a><a href="${enHref}" hreflang="en" lang="en" data-lang="en"${lang === 'en' ? ' aria-current="true"' : ''}>EN</a></div>
-      <button class="ibtn" type="button" id="themeBtn" aria-label="${lang === 'ar' ? 'تبديل الوضع الفاتح والداكن' : 'Switch light and dark mode'}">${I.sun}${I.moon}</button>
       <a class="btn btn--acc btn--sm hd__cta" href="${cta}" target="_blank" rel="noopener">${I.wa}<span>${lang === 'ar' ? 'لنتحدث' : 'Let’s talk'}</span></a>
       <button class="ibtn burg" type="button" id="burg" aria-label="${lang === 'ar' ? 'القائمة' : 'Menu'}" aria-expanded="false" aria-controls="menu"><i></i><i></i></button>
     </div>
@@ -152,7 +149,6 @@ export function footer({ lang, path, alt, onHome }) {
     <span>${lang === 'ar' ? 'صُمّم وبُني يدوياً في جدة' : 'Designed and hand-built in Jeddah'}</span>
     <div class="ft__tools">
       <div class="seg seg--sm" role="group" aria-label="${lang === 'ar' ? 'اللغة' : 'Language'}"><a href="${arHref}" hreflang="ar" lang="ar" data-lang="ar"${lang === 'ar' ? ' aria-current="true"' : ''}>ع</a><a href="${enHref}" hreflang="en" lang="en" data-lang="en"${lang === 'en' ? ' aria-current="true"' : ''}>EN</a></div>
-      <button class="ibtn ibtn--sm" type="button" data-theme-toggle aria-label="${lang === 'ar' ? 'تبديل الوضع الفاتح والداكن' : 'Switch light and dark mode'}">${I.sun}${I.moon}</button>
     </div>
   </div>
 </footer>

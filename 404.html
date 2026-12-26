@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ممر · Mamar</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#08090B">
+<meta name="theme-color" content="#F6F3ED">
 <meta property="og:site_name" content="Mamar">
 <meta property="og:image" content="https://mamar.site/book/og.png">
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
@@ -43,13 +43,13 @@
 </script>
 <style>
   html[data-route="booking"] .nf { display: none !important; }
-  html[data-route="nf"] { background: #08090B; color-scheme: dark; }
+  html[data-route="nf"], html[data-route="nf"] body { background: #F6F3ED; color-scheme: light; }
   html[data-route="nf"] #app { display: none; }
   .nf {
-    --red: #FF4A2B; --ink: #EFEBE4; --ink2: #B4AFA6; --mut: #8F8B83; --line: rgba(239, 235, 228, .12);
+    --red: #FF4A2B; --red-ink: #B8361F; --ink: #141726; --ink2: #3A3F55; --mut: #5F6780; --line: rgba(21, 24, 39, .14);
     position: relative; min-height: 100vh; min-height: 100dvh; overflow: hidden;
     display: grid; grid-template-rows: auto 1fr auto;
-    background: #08090B; color: var(--ink);
+    background: #F6F3ED; color: var(--ink);
     font-family: 'Space Grotesk', 'IBM Plex Sans Arabic', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
@@ -76,7 +76,7 @@
   .nf__num {
     position: absolute; inset: 34% 0 auto; text-align: center;
     font-family: 'Instrument Serif', serif; font-style: italic; font-size: clamp(2.6rem, 7vw, 3.6rem); line-height: 1;
-    color: var(--red); letter-spacing: -.02em; direction: ltr;
+    color: var(--red-ink); letter-spacing: -.02em; direction: ltr;
     opacity: 0; animation: nf-in .9s cubic-bezier(.2, .7, 0, 1) .9s forwards;
   }
   @keyframes nf-draw { to { stroke-dashoffset: 0; } }
@@ -88,7 +88,7 @@
   .nf__ar h1 { font-family: 'Noto Kufi Arabic', sans-serif; font-weight: 600; font-size: clamp(1.55rem, 4.6vw, 2.3rem); line-height: 1.5; }
   .nf__ar p { font-family: 'IBM Plex Sans Arabic', sans-serif; color: var(--ink2); font-size: 1rem; line-height: 1.8; margin: 0; max-width: 42ch; text-wrap: pretty; }
   .nf__en h2 { font-family: 'Instrument Serif', serif; font-size: clamp(1.9rem, 5.4vw, 2.8rem); line-height: 1.05; letter-spacing: -.02em; }
-  .nf__en h2 em { color: var(--red); }
+  .nf__en h2 em { color: var(--red-ink); }
   .nf__en p { color: var(--ink2); font-size: .975rem; line-height: 1.6; margin: 0; max-width: 36ch; }
   .nf__rule { width: 48px; height: 1px; background: var(--line); justify-self: center; }
   @media (min-width: 760px) {
@@ -114,8 +114,8 @@
   }
   .nf__btn:hover { background: #FF6447; }
   .nf__btn:active { transform: scale(.98); }
-  .nf__btn--ghost { background: transparent; color: var(--ink); box-shadow: 0 0 0 1px rgba(239, 235, 228, .22) inset; }
-  .nf__btn--ghost:hover { background: rgba(239, 235, 228, .05); }
+  .nf__btn--ghost { background: transparent; color: var(--ink); box-shadow: 0 0 0 1px rgba(21, 24, 39, .22) inset; }
+  .nf__btn--ghost:hover { background: rgba(21, 24, 39, .05); }
   .nf__btn .ar { font-family: 'IBM Plex Sans Arabic', sans-serif; }
   .nf__btn .sep { opacity: .5; }
   .nf a:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
@@ -147,7 +147,7 @@
           <defs>
             <linearGradient id="nfvoid" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stop-color="#FF4A2B" stop-opacity=".16"/>
-              <stop offset="1" stop-color="#08090B" stop-opacity="0"/>
+              <stop offset="1" stop-color="#F6F3ED" stop-opacity="0"/>
             </linearGradient>
           </defs>
           <path class="o draw" d="M20 250V112a95 95 0 0 1 190 0v138"/>

@@ -34,17 +34,6 @@
     }
   } catch (e) {}
 
-  /* ---------- theme ---------- */
-  function setTheme(t) {
-    root.setAttribute('data-theme', t);
-    store.set('mamar-theme', t);
-    var m = $('meta[name="theme-color"]'); if (m) m.setAttribute('content', t === 'light' ? '#F6F3ED' : '#0D101B');
-  }
-  $$('#themeBtn, [data-theme-toggle]').forEach(function (b) {
-    b.addEventListener('click', function () { setTheme(root.getAttribute('data-theme') === 'light' ? 'dark' : 'light'); });
-  });
-  if (root.getAttribute('data-theme') === 'light') setTheme('light');
-
   /* ---------- header + menu ---------- */
   var hd = $('#hd');
   function chrome() { if (hd) hd.classList.toggle('stuck', window.scrollY > 12); }

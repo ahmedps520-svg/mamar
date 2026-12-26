@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>حجز ممر · مواقع تجريبية — Mamar Booking demos</title>
 <meta name="description" content="ثلاثة مواقع تجريبية لأنشطة وهمية تعرض نظام حجز ممر · Three demo sites for fictional businesses, showing Mamar Booking.">
-<meta name="theme-color" content="#08090B">
+<meta name="theme-color" content="#F6F3ED">
 <meta property="og:image" content="https://mamar.site/book/og.png">
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,8 +20,8 @@
   } catch (e) {}
 </script>
 <style>
-  :root { --bg: #08090B; --bg2: #101216; --ink: #EFEBE4; --ink2: #B4AFA6; --mut: #8F8B83; --line: rgba(239,235,228,.1); --line2: rgba(239,235,228,.2); --red: #FF4A2B;
-    --d: 'Instrument Serif', Georgia, serif; --b: 'Space Grotesk', system-ui, sans-serif; --m: 'JetBrains Mono', monospace; --pad: clamp(20px, 5vw, 64px); color-scheme: dark; }
+  :root { --bg: #F6F3ED; --bg2: #FFFFFF; --ink: #141726; --ink2: #3A3F55; --mut: #5F6780; --line: rgba(21,24,39,.1); --line2: rgba(21,24,39,.18); --red: #FF4A2B; --red-ink: #B8361F;
+    --d: 'Instrument Serif', Georgia, serif; --b: 'Space Grotesk', system-ui, sans-serif; --m: 'JetBrains Mono', monospace; --pad: clamp(20px, 5vw, 64px); color-scheme: light; }
   html[lang="ar"] { --d: 'Noto Kufi Arabic', sans-serif; --b: 'IBM Plex Sans Arabic', sans-serif; }
   html[lang="ar"] .en, html[lang="en"] .ar { display: none !important; }
   *, *::before, *::after { box-sizing: border-box; }
@@ -37,11 +37,11 @@
   .lang { min-width: 44px; height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line2); background: transparent; color: var(--ink); font: 500 .78rem/1 var(--m); letter-spacing: .08em; cursor: pointer; }
   html[lang="en"] .lang { font-family: 'IBM Plex Sans Arabic', sans-serif; font-size: 1.05rem; letter-spacing: 0; }
   .hero { padding-block: clamp(32px, 7vw, 96px) clamp(28px, 5vw, 56px); max-width: 820px; }
-  .kick { font-family: var(--m); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--red); }
+  .kick { font-family: var(--m); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--red-ink); }
   html[lang="ar"] .kick { font-family: var(--b); font-size: .9rem; letter-spacing: 0; }
   h1 { margin: 14px 0 0; font-family: var(--d); font-weight: 400; font-size: clamp(2.6rem, 1.6rem + 5vw, 5.4rem); line-height: 1; letter-spacing: -.025em; text-wrap: balance; }
   html[lang="ar"] h1 { font-weight: 600; font-size: clamp(2rem, 1.4rem + 3.6vw, 3.9rem); line-height: 1.4; letter-spacing: 0; }
-  h1 em { color: var(--red); }
+  h1 em { color: var(--red-ink); }
   html[lang="ar"] h1 em { font-style: normal; }
   .lede { margin: 20px 0 0; color: var(--ink2); font-size: 1.1rem; max-width: 56ch; }
   .grid { display: grid; gap: 14px; padding-bottom: 28px; }
@@ -54,11 +54,11 @@
   .card__body span { color: var(--mut); font-size: .9rem; }
   .card__tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .card__tags i { font-style: normal; font-size: .74rem; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line2); color: var(--ink2); }
-  .card__go { position: absolute; inset-inline-end: 18px; top: 18px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(8,9,11,.6); border: 1px solid var(--line2); color: var(--ink); }
+  .card__go { position: absolute; inset-inline-end: 18px; top: 18px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(8,9,11,.6); border: 1px solid rgba(239,235,228,.2); color: #EFEBE4; }
   .card__go svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
   html[dir="rtl"] .card__go svg { transform: scaleX(-1); }
   .a1 { background: repeating-linear-gradient(-34deg, #1A1B1E 0 20px, #121315 20px 40px); }
-  .a1::after { content: 'Ward'; position: absolute; inset: auto 0 18% 0; text-align: center; font-family: 'Instrument Serif', serif; font-size: 4.4rem; color: var(--ink); }
+  .a1::after { content: 'Ward'; position: absolute; inset: auto 0 18% 0; text-align: center; font-family: 'Instrument Serif', serif; font-size: 4.4rem; color: #EFEBE4; }
   .a1::before { content: ''; position: absolute; left: 50%; top: 14%; width: 46px; height: 46%; margin-left: -23px; border-radius: 999px 999px 0 0; background: repeating-linear-gradient(-38deg, #FF4A2B 0 12px, #EFEBE4 12px 20px, #0A0A0B 20px 26px, #EFEBE4 26px 34px); opacity: .9; }
   .a2 { background: radial-gradient(100% 80% at 80% 0%, #3BA58F, transparent 60%), linear-gradient(160deg, #0E6B5C, #0A4A40); }
   .a2::after { content: 'Lamaa'; position: absolute; inset: auto 0 18% 0; text-align: center; font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 3.4rem; letter-spacing: -.04em; color: #F7F5F0; }
