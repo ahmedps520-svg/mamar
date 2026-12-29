@@ -82,7 +82,7 @@ function toError(status, data) {
 /** i18n key for an error: t(errorKey(e)) → "That time was just taken…" */
 export const errorKey = (e) => `err.${(e && e.code) || 'SERVER_ERROR'}`;
 
-// ───────────── auth (owners and Ahmed) ─────────────
+// ───────────── auth (owners and the admin) ─────────────
 
 /** Owners can type a short username; it maps to <username>@owners.mamar.site. */
 export const toEmail = (id) => {

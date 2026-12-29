@@ -1,5 +1,5 @@
 // Mamar Booking — the frozen contract between the server and the four surfaces.
-// Surfaces: /start/ (setup configurator), /book/ + embed.js (customers), /manage/ (owners), /admin/ (Ahmed).
+// Surfaces: /start/ (setup configurator), /book/ + embed.js (customers), /manage/ (owners), /admin/ (Mamar).
 //
 // RULES
 //  • All server access: `import { rpc } from '/platform/api.js'` → rpc(name, args) → Promise<json>.
@@ -65,11 +65,11 @@ export const RPC = {
   own_waitlist: '{business_id} → {items:[{id,service_id,service_name_*,day,part,qty,name,phone,status,created_at}]}',
   own_waitlist_update: '{business_id, id, status:"waiting"|"contacted"|"booked"|"removed"} → {ok}',
   own_billing: '{business_id} → {subscription{plan_code,interval,status,requested_code,requested_interval,period_end}, plans[…,yearly_saving_halalas], setup_halalas}',
-  own_plan_request: '{business_id, plan_code:"care"|"live"|"none", interval:"monthly"|"yearly"} → own_billing  (notifies Ahmed)',
+  own_plan_request: '{business_id, plan_code:"care"|"live"|"none", interval:"monthly"|"yearly"} → own_billing  (notifies Mamar)',
   own_push_subscribe: '{endpoint, keys{p256dh,auth}, lang, ua, app:"admin"|"manage"} → {ok}',
   own_push_unsubscribe: '{endpoint} → {ok}',
 
-  // ── Ahmed (admin) ──
+  // ── admin ──
   adm_overview: '{} → {requests{new,open,drafts}, businesses{active,awaiting_payment,draft,demo}, plans{active,requested,mrr_halalas}, bookings_today, unread, notifications[12]}',
   adm_requests: '{status?} → {items:[{id,ref,status,source,business_name,kind,contact_name,phone,email,setup_halalas,plan_code,plan_interval,plan_halalas,business_id,created_at}]}  (no status = everything except drafts; status:"draft" = assisted drafts)',
   adm_request: '{id} → full setup_requests row {…, answers, estimate{lines,setup_halalas,plan}, note}',

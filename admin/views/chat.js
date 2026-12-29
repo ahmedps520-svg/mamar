@@ -1,4 +1,4 @@
-// Website chat: how busy the assistant on mamar.site has been, and the messages visitors left for Ahmed
+// Website chat: how busy the assistant on mamar.site has been, and the messages visitors left
 // through its "talk to a person" form. Live: a new message slides in like a new request.
 import { h, reduced, toast } from '../../platform/ui/kit.js';
 import { t } from '../../platform/i18n.js';
@@ -35,7 +35,7 @@ export default async function chat({ app, root }) {
   function card(c) {
     const ar = c.lang !== 'en';
     const digits = String(c.phone || '').replace(/\D/g, '');
-    const waText = ar ? `مرحباً ${c.name}، معك أحمد من ممر — وصلتني رسالتك من الموقع.` : `Hi ${c.name}, this is Ahmed from Mamar — I got your message from the website.`;
+    const waText = ar ? `مرحباً ${c.name}، معك ممر — وصلتني رسالتك من الموقع.` : `Hi ${c.name}, this is Mamar — I got your message from the website.`;
     const done = c.status === 'done';
     const toggle = h('button', { type: 'button', class: done ? 'b-btn b-btn--quiet b-btn--sm' : 'b-btn b-btn--ghost b-btn--sm' },
       ic(done ? 'refresh' : 'check'), h('span', null, done ? t('chat.reopen') : t('chat.done')));

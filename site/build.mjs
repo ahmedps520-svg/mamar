@@ -12,7 +12,7 @@ import { SITE, SERVICES, PRICE, nf, startUrl } from './content.mjs';
 import { home } from './pages/home.mjs';
 import { service } from './pages/service.mjs';
 import { homeUrl, serviceUrl, FONTS_SLOT } from './lib.mjs';
-import { charsOf, fontLinks, scriptTexts, readexChars } from './fonts.mjs';
+import { charsOf, fontLinks, scriptTexts } from './fonts.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const today = new Date().toISOString().slice(0, 10);
@@ -32,7 +32,7 @@ for (const s of SERVICES) {
 const scriptChars = charsOf(scriptTexts(pathToFileURL(ROOT + path.sep)));
 const visible = (html) => html.replace(/<head>[\s\S]*?<\/head>/, '');
 const htmlOf = (lang) => pages.filter((p) => p.lang === lang).map((p) => visible(p.html));
-const links = Object.fromEntries(['ar', 'en'].map((lang) => [lang, fontLinks(lang, charsOf(htmlOf(lang)), scriptChars, readexChars(htmlOf(lang)))]));
+const links = Object.fromEntries(['ar', 'en'].map((lang) => [lang, fontLinks(lang, charsOf(htmlOf(lang)), scriptChars)]));
 
 /* 3. write them */
 const fileOf = (url) => path.join(ROOT, url, 'index.html');

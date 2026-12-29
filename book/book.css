@@ -462,3 +462,8 @@ html.bk-embedded .bk-bar { padding-top: var(--b-s-2); }
   .bk-demopay__dot { animation: none; }
   .bk-map__pin { transition: none; }
 }
+
+/* framed inside a page (mamar.site's first screen): the page draws the frame, so no scrollbar here */
+html.bk-inline { scrollbar-width: none; }
+html.bk-inline::-webkit-scrollbar { display: none; }
+html.bk-inline .bk-bar { padding-inline: 34px; }   /* clear of the arch it stands in */

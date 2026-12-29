@@ -18,7 +18,6 @@ npx --yes serve -l 5200 .
 | File | What it holds |
 |---|---|
 | `site/content.mjs` | every word, in both languages: services, plans, FAQ, the quiz, the stack strip |
-| `site/projects.source.json` | the eleven projects (names, areas, notes; `spec: true` = unsolicited demo) |
 | `site/pages/home.mjs` | the homepage sections |
 | `site/pages/service.mjs` | the template for `/services/<slug>/` |
 | `site/visuals.mjs` | the little live UIs on the service cards |
@@ -28,10 +27,10 @@ npx --yes serve -l 5200 .
 
 **Never edit the generated `index.html` files by hand** — change `site/` and run the build.
 
-Adding a project: add it to `site/projects.source.json`, screenshot its live site into
-`assets/img/work/<slug>.webp` (1440×900), add its kind (`wash`/`barber`/`other`) in `content.mjs`,
-then update the counts in the copy (“11 sites”, “ten below”, “number 12”) and in the chat
-assistant's prompt.
+Adding a project: add it to `WORK` in `site/content.mjs` (with an honest `status`: client, own or concept) and put
+three pictures in `assets/img/work/`: `<img>-w.webp` (computer, 1800 wide), `<img>-p.webp` (phone, 860 wide), both without
+the site's own menu bar, and `<img>-arch.webp` (1000×820, for the arches on the websites page). Then update the work line in
+the chat assistant's prompt (`platform/server/api/chat.js`).
 
 ## Language
 
@@ -42,15 +41,9 @@ assistant's prompt.
 
 ## Look
 
-| | |
-|---|---|
-| Canvas | `#0D101B` deep navy (dark, default) · `#F6F3ED` warm paper (light) |
-| Accent | `#FF5B35` vermilion |
-| Display | Instrument Serif (EN) · Readex Pro (AR) |
-| Text | Inter (EN) · IBM Plex Sans Arabic (AR) |
-| Signature | the hero's passage of arches — “mamar” means passage — walking forward forever |
-
-Light/dark is a toggle in the header and footer, remembered as `mamar-theme`.
+White paper, ink text and the logo's orange (`#D2421B` under white text). One typeface, Rubik, for both languages. The only
+curve is the logo's arch: the first screen holds the real booking system in two arches, the work rises through arches as you
+scroll, the price is worked out inside one, and the page closes under one. Always light: there is no theme switch.
 
 ## SEO checklist
 

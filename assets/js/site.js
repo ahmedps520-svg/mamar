@@ -36,7 +36,16 @@
 
   /* ---------- header + menu ---------- */
   var hd = $('#hd');
-  function chrome() { if (hd) hd.classList.toggle('stuck', window.scrollY > 12); }
+  var first = $('.or'), tint = $('meta[name="theme-color"]');
+  function chrome() {
+    if (!hd) return;
+    hd.classList.toggle('stuck', window.scrollY > 12);
+    if (!first) return;
+    var over = first.getBoundingClientRect().bottom > hd.offsetHeight;
+    root.classList.toggle('at-or', over);
+    if (over === hd.classList.contains('hd--or')) return;
+    hd.classList.toggle('hd--or', over); tint.content = over ? '#D2421B' : '#FFFFFF';
+  }
   window.addEventListener('scroll', chrome, { passive: true }); chrome();
 
   var burg = $('#burg'), menu = $('#menu');
@@ -49,116 +58,128 @@
   if (menu) $$('a', menu).forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu && !menu.hidden) setMenu(false); });
 
-  /* ---------- reveal on scroll + start the little UIs only while they're on screen ---------- */
-  // (.rv only starts hidden under html.js, set in <head>; the head drops it again if this file never gets here)
-  window.__mamarReveal = true;
-  var revs = $$('.rv, .wy');
-  if (reduced || !('IntersectionObserver' in window)) revs.forEach(function (el) { el.classList.add('in'); });
-  else {
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
-    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
-    revs.forEach(function (el) { io.observe(el); });
-  }
-
-  var vids = $$('.v');
+  /* ---------- the drawn examples and ad video play while they're on screen ---------- */
   if ('IntersectionObserver' in window) {
     var vio = new IntersectionObserver(function (es) {
       es.forEach(function (en) {
-        var v = en.target, on = en.isIntersecting && !reduced;
-        v.classList.toggle('play', on || reduced);
-        var video = $('video', v);
+        var v = en.target, video = $('video', v);
+        if (en.isIntersecting) v.classList.add('play');
         if (!video) return;
         if (en.isIntersecting) {
           if (!video.src && video.dataset.src) video.src = video.dataset.src;
           if (!reduced) { var p = video.play(); if (p && p.catch) p.catch(function () {}); }
         } else video.pause();
       });
-    }, { threshold: 0.25 });
-    vids.forEach(function (v) { vio.observe(v); });
-  } else vids.forEach(function (v) { v.classList.add('play'); });
-
-  /* ---------- looping animations pause while they're off screen (.off → animation-play-state: paused) ---------- */
-  if ('IntersectionObserver' in window) {
-    var aio = new IntersectionObserver(function (es) {
-      es.forEach(function (en) { en.target.classList.toggle('off', !en.isIntersecting); });
-    });
-    $$('.hero, .marquee, .why__grid, .mani, .compose').forEach(function (el) { aio.observe(el); });
+    }, { threshold: 0.3 });
+    $$('.v').forEach(function (v) { vio.observe(v); });
   }
 
-  /* ---------- the hero card's rotating answer (waits while the hero is off screen or the tab is hidden) ---------- */
-  var tw = $('.tw'), hero = $('.hero');
-  if (tw && !reduced) {
-    var words = []; try { words = JSON.parse(tw.getAttribute('data-words')); } catch (e) {}
-    var wi = 0;
-    (function cycle() {
-      if (document.hidden || (hero && hero.classList.contains('off'))) { setTimeout(cycle, 800); return; }
-      var w = words[wi % words.length], n = w.length;
-      // erase, then type the next one
-      var erase = setInterval(function () {
-        n--; tw.textContent = w.slice(0, Math.max(0, n));
-        if (n <= 0) {
-          clearInterval(erase); wi++; var next = words[wi % words.length], k = 0;
-          var type = setInterval(function () {
-            k++; tw.textContent = next.slice(0, k);
-            if (k >= next.length) { clearInterval(type); setTimeout(cycle, 2200); }
-          }, 70);
-        }
-      }, 38);
-    })();
-  }
-
-  /* ---------- carousels (phones): dots, counter, arrows ---------- */
-  $$('[data-car]').forEach(function (car) {
-    var track = $('.car__track', car), dotsEl = $('[data-car-dots]', car), nEl = $('[data-car-n]', car);
-    if (!track) return;
-    var items = [], cur = 0, cio = null;
-    function visible() { return $$(':scope > *', track).filter(function (c) { return !c.classList.contains('out'); }); }
-    function paint() {
-      if (dotsEl) $$('i', dotsEl).forEach(function (d, i) { d.classList.toggle('on', i === cur); });
-      if (nEl) nEl.innerHTML = '<b>' + String(cur + 1).padStart(2, '0') + '</b> / ' + String(items.length).padStart(2, '0');
+  /* ---------- the arcade: one arch open at a time ---------- */
+  $$('[data-arcade]').forEach(function (el) {
+    var arches = $$('.arch', el), caps = $$('.arcade__caps p', el), cur = 0, timer = null, seen = true;
+    var swipe = window.matchMedia('(max-width: 699px)').matches;
+    arches.forEach(function (x, i) { if (x.classList.contains('on')) cur = i; });
+    function open(i) {
+      if (i === cur) return;
+      cur = i;
+      arches.forEach(function (x, k) { x.classList.toggle('on', k === i); });
+      caps.forEach(function (x, k) { x.classList.toggle('on', k === i); x.toggleAttribute('aria-hidden', k !== i); if (k !== i) x.setAttribute('aria-hidden', 'true'); });
     }
-    function setup() {
-      items = visible(); cur = 0;
-      if (dotsEl) dotsEl.innerHTML = items.map(function () { return '<i></i>'; }).join('');
-      if (cio) cio.disconnect();
-      if ('IntersectionObserver' in window) {
-        cio = new IntersectionObserver(function (es) {
-          es.forEach(function (en) { if (en.isIntersecting) { cur = items.indexOf(en.target); paint(); } });
-        }, { root: track, threshold: 0.6 });
-        items.forEach(function (c) { cio.observe(c); });
+    if (swipe) {                                            // a phone swipes through them; the caption follows
+      if (!('IntersectionObserver' in window)) return;
+      var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) open(arches.indexOf(e.target)); }); }, { root: $('.arcade__row', el), threshold: 0.7 });
+      arches.forEach(function (x) { io.observe(x); });
+      return;
+    }
+    function stop() { clearInterval(timer); timer = null; }
+    arches.forEach(function (x, i) {
+      x.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { stop(); open(i); } });
+      x.addEventListener('focus', function () { if (x.matches(':focus-visible')) { stop(); open(i); } });
+      // by touch, the first tap opens an arch and the second visits the site
+      var wasOpen = true;
+      x.addEventListener('pointerdown', function (e) { wasOpen = e.pointerType === 'mouse' || i === cur; stop(); });
+      x.addEventListener('click', function (e) { if (!wasOpen) { e.preventDefault(); wasOpen = true; open(i); } });
+    });
+    // it walks through the sites by itself until someone touches it
+    if (reduced || !('IntersectionObserver' in window)) return;
+    new IntersectionObserver(function (es) { seen = es[0].isIntersecting; }, { threshold: 0.4 }).observe(el);
+    timer = setInterval(function () { if (seen && !document.hidden) open((cur + 1) % arches.length); }, 4200);
+  });
+
+  /* ---------- the price calculator ---------- */
+  $$('[data-calc]').forEach(function (form) {
+    var out = $('[data-total]', form), base = +form.getAttribute('data-base'), shown = null, raf = 0;
+    var fmt = function (n) { return Math.round(n).toLocaleString('en-US'); };
+    function sum() { return $$('input', form).reduce(function (n, x) { return n + (x.checked ? +x.value : 0); }, base); }
+    function show(to) {
+      cancelAnimationFrame(raf);
+      if (reduced || shown === null) { shown = to; out.textContent = fmt(to); return; }
+      var from = shown, t0 = performance.now();
+      (function tick(t) {
+        var k = Math.min(1, Math.max(0, (t - t0) / 450)); k = 1 - Math.pow(1 - k, 3);
+        shown = from + (to - from) * k; out.textContent = fmt(shown);
+        if (k < 1) raf = requestAnimationFrame(tick);
+      })(t0);
+    }
+    form.addEventListener('change', function () { show(sum()); });
+    show(sum());                                            // the browser may have restored ticks after a Back
+  });
+
+  /* ---------- the first screen: a booking made on the left lands on the owner's list ---------- */
+  $$('[data-live]').forEach(function (duo) {
+    var frame = $('iframe', duo), list = $('ul', duo), fly = $('.or__fly', duo), services = [];
+    import('/platform/api.js').then(function (a) { return a.rpc('pub_business', { slug: 'ward-barber' }); })
+      .then(function (d) { services = d.services || []; }).catch(function () {});
+    window.addEventListener('message', function (e) {
+      if (e.origin === location.origin && e.source === frame.contentWindow && e.data && e.data.type === 'mamar:booked') arrive(e.data);
+    });
+    function arrive(d) {
+      var s = services.filter(function (x) { return x.id === d.service_id; })[0];
+      var li = document.createElement('li'), t = document.createElement('time'), who = document.createElement('span'), what = document.createElement('small');
+      t.textContent = new Date(d.starts_at).toLocaleTimeString(lang === 'ar' ? 'ar-SA' : 'en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh' });
+      who.textContent = list.getAttribute('data-new');
+      what.textContent = s ? (lang === 'ar' ? s.name_ar || s.name_en : s.name_en || s.name_ar) || '' : '';
+      var day = function (x, o) { return new Date(x).toLocaleDateString(lang === 'ar' ? 'ar-SA' : 'en-US', Object.assign({ timeZone: 'Asia/Riyadh' }, o)); };
+      if (day(d.starts_at) !== day(Date.now())) what.textContent += (lang === 'ar' ? '، ' : ', ') + day(d.starts_at, { weekday: 'long' });
+      who.appendChild(what); li.append(t, who); li.className = 'new';
+      function land() {
+        dot.style.opacity = 0;
+        var old = $('.new', list); if (old) old.className = '';
+        list.prepend(li); if (list.children.length > 4) list.lastElementChild.remove();
       }
-      paint();
+      var path = $('path', fly), dot = $('circle', fly);
+      if (reduced) { land(); return; }
+      var b = duo.getBoundingClientRect(), from = $('.or__c .or__door', duo).getBoundingClientRect(), to = $('.or__o .or__door', duo).getBoundingClientRect();
+      var stacked = to.top > from.bottom;
+      var x1 = from.left + from.width / 2 - b.left, y1 = from.top + (stacked ? from.height * 0.6 : 60) - b.top, x2 = to.left + to.width / 2 - b.left, y2 = to.top + 60 - b.top;
+      path.setAttribute('d', 'M' + x1 + ' ' + y1 + 'Q' + (x1 + x2) / 2 + ' ' + (stacked ? (y1 + y2) / 2 : Math.min(y1, y2) - 170) + ' ' + x2 + ' ' + y2);
+      var len = path.getTotalLength(), t0 = performance.now();
+      dot.style.opacity = 1;
+      (function step(now) {
+        var k = Math.min(1, Math.max(0, (now - t0) / 950)), z = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, p = path.getPointAtLength(len * z);
+        dot.setAttribute('cx', p.x); dot.setAttribute('cy', p.y);
+        if (k < 1) requestAnimationFrame(step); else land();
+      })(t0);
     }
-    function go(d) {
-      var i = Math.max(0, Math.min(items.length - 1, cur + d));
-      var el = items[i]; if (!el) return;
-      // scroll the track only (never the page), the same way in both directions
-      var tr = track.getBoundingClientRect(), r = el.getBoundingClientRect();
-      track.scrollBy({ left: (r.left + r.width / 2) - (tr.left + tr.width / 2), behavior: reduced ? 'auto' : 'smooth' });
-    }
-    var prev = $('[data-car-prev]', car), next = $('[data-car-next]', car);
-    if (prev) prev.addEventListener('click', function () { go(-1); });
-    if (next) next.addEventListener('click', function () { go(1); });
-    car._setup = setup; setup();
   });
 
-  /* ---------- work filters ---------- */
-  var grid = $('#wgrid');
-  $$('[data-filter]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var f = b.getAttribute('data-filter');
-      $$('[data-filter]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
-      if (!grid) return;
-      $$('.wcard', grid).forEach(function (c) {
-        var show = f === 'all' || c.getAttribute('data-kind') === f;
-        c.classList.toggle('out', !show);
-        if (show) c.classList.add('in');
+  /* ---------- the work: each sheet arrives as an arch and flattens as it fills the screen ---------- */
+  (function () {
+    var sheets = $$('.sh'), queued = false;
+    if (reduced || !sheets.length) return;
+    function paint() {
+      queued = false;
+      var bar = hd ? hd.offsetHeight : 0, H = window.innerHeight - bar, tops = sheets.map(function (x) { return x.getBoundingClientRect().top - bar; });
+      if (tops[0] > H * 1.2 || tops[tops.length - 1] < -H) return;
+      sheets.forEach(function (x, i) {
+        var k = Math.max(0, Math.min(1, tops[i] / H)), next = i + 1 < tops.length ? Math.max(0, Math.min(1, 1 - tops[i + 1] / H)) : 0;
+        x.firstElementChild.style.setProperty('--r', (k * 42).toFixed(2) + 'vh');
+        $('img', x).style.transform = 'scale(' + (1 + k * 0.16 + next * 0.08).toFixed(4) + ')';
       });
-      grid.scrollLeft = 0;
-      var car = grid.closest('[data-car]'); if (car && car._setup) car._setup();
-    });
-  });
+    }
+    function queue() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
+    window.addEventListener('scroll', queue, { passive: true }); window.addEventListener('resize', queue); paint();
+  })();
 
   /* ---------- open the real AI assistant ---------- */
   function openChat() {
@@ -174,7 +195,7 @@
     var answers = [], preGoal = null, step = 0;
     var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
     var arrowSvg = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-dir><path d="M9 6l6 6-6 6"/></svg>';
-    var waSvg = $('.fab-wa svg') ? $('.fab-wa svg').outerHTML : '';
+    var waSvg = $('.hd .btn svg') ? $('.hd .btn svg').outerHTML : '';
 
     function renderStep() {
       var q = Q.q[step];
@@ -242,33 +263,13 @@
   /* ---------- "your first message" → WhatsApp ---------- */
   $$('[data-compose]').forEach(function (form) {
     var tx = $('textarea', form);
-    $$('[data-fill]', form).forEach(function (b) {
-      b.addEventListener('click', function () { tx.value = b.getAttribute('data-fill'); tx.focus(); });
-    });
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var text = tx.value.trim();
-      if (!text) { tx.focus(); tx.animate && tx.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(0)' }], { duration: 260 }); return; }
+      if (!text) { tx.focus(); return; }
       window.open('https://wa.me/966559797724?text=' + encodeURIComponent(text), '_blank', 'noopener');
     });
   });
-
-  /* ---------- the manifesto types itself out once ---------- */
-  var mani = $('[data-type]');
-  if (mani && !reduced && 'IntersectionObserver' in window) {
-    var spans = $$('span', mani), full = spans.map(function (s) { return s.textContent; });
-    spans.forEach(function (s) { s.textContent = ' '; });
-    var mio = new IntersectionObserver(function (es) {
-      if (!es[0].isIntersecting) return; mio.disconnect();
-      var li = 0, ci = 0;
-      (function tick() {
-        if (li >= spans.length) return;
-        ci++; spans[li].textContent = full[li].slice(0, ci) || ' ';
-        if (ci >= full[li].length) { li++; ci = 0; setTimeout(tick, 260); } else setTimeout(tick, 22);
-      })();
-    }, { threshold: 0.4 });
-    mio.observe(mani);
-  }
 
   /* ---------- footer year ---------- */
   $$('[data-year]').forEach(function (y) { y.textContent = new Date().getFullYear(); });

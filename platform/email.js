@@ -107,7 +107,7 @@ export function shell({ title, preheader = '', content, lang = 'en', footer }) {
 </html>`;
 }
 
-/* ───────── Ahmed's notifications ───────── */
+/* ───────── the admin's notifications ───────── */
 
 /** The full "new booking-system request" email. n = svc_notification result. */
 export function requestEmail(n) {
@@ -121,8 +121,8 @@ export function requestEmail(n) {
   const plan = est.plan && est.plan.code !== 'none' ? est.plan : null;
   const digits = String(r.phone || '').replace(/\D/g, '');
   const waText = r.lang === 'en'
-    ? `Hi ${r.contact_name}, this is Ahmed from Mamar about the booking system for ${name}.`
-    : `مرحباً ${r.contact_name}، معك أحمد من ممر بخصوص نظام الحجز لـ${a.business?.name_ar || name}.`;
+    ? `Hi ${r.contact_name}, this is Mamar about the booking system for ${name}.`
+    : `مرحباً ${r.contact_name}، معك ممر بخصوص نظام الحجز لـ${a.business?.name_ar || name}.`;
   const wa = digits ? `https://wa.me/${digits}?text=${encodeURIComponent(waText)}` : null;
   const admin = `${BRAND.site}${note.url || '/admin/'}`;
 
@@ -210,8 +210,8 @@ export function contactEmail(n) {
   const ar = c.lang !== 'en';
   const digits = String(c.phone || '').replace(/\D/g, '');
   const waText = ar
-    ? `مرحباً ${c.name}، معك أحمد من ممر — وصلتني رسالتك من الموقع.`
-    : `Hi ${c.name}, this is Ahmed from Mamar — I got your message from the website.`;
+    ? `مرحباً ${c.name}، معك ممر — وصلتني رسالتك من الموقع.`
+    : `Hi ${c.name}, this is Mamar — I got your message from the website.`;
   const wa = digits ? `https://wa.me/${digits}?text=${encodeURIComponent(waText)}` : null;
   const admin = `${BRAND.site}${note.url || '/admin/'}`;
   const txt = (s, rtl) => `<span${rtl ? ` dir="rtl" style="font-family:${F.ar}"` : ''}>${esc(s).replace(/\n/g, '<br>')}</span>`;
@@ -292,7 +292,7 @@ export function testEmail(whenText = '') {
   };
 }
 
-/* ───────── Sign-in: the email owners and Ahmed receive ───────── */
+/* ───────── Sign-in: the email owners and the admin receive ───────── */
 
 /**
  * The sign-in email (sent by platform/server/api/http.js at /auth/otp) → { subject, html, text }.

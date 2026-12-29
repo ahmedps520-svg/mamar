@@ -1,6 +1,6 @@
 /* ==========================================================
    Plan & billing — simple and honest. Requests go to Mamar
-   (own_plan_request notifies Ahmed); nothing is charged here.
+   (own_plan_request notifies Mamar); nothing is charged here.
    ========================================================== */
 
 import { S, t, fmt, h, icon, call, errText, nm, fm, btn, seg, busy, toast, emptyState, L, pref } from '../core.js';

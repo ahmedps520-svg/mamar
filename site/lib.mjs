@@ -41,7 +41,7 @@ export const SICON = { browser: I.browser, calendar: I.calendar, building: I.bui
 // build.mjs swaps this for the Google Fonts links once every page is rendered (see fonts.mjs)
 export const FONTS_SLOT = '<!--fonts-->';
 
-export function head({ lang, path, alt, title, desc, og, jsonld }) {
+export function head({ lang, path, alt, title, desc, og, jsonld, theme = '#FFFFFF' }) {
   const url = SITE + path, altUrl = SITE + alt;
   const arUrl = lang === 'ar' ? url : altUrl, enUrl = lang === 'en' ? url : altUrl;
   return `<!doctype html>
@@ -49,14 +49,13 @@ export function head({ lang, path, alt, title, desc, og, jsonld }) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script>(function(d){d.classList.add('js');setTimeout(function(){if(!window.__mamarReveal)d.classList.remove('js')},4000);})(document.documentElement)</script>
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${url}">
 <link rel="alternate" hreflang="ar" href="${arUrl}">
 <link rel="alternate" hreflang="en" href="${enUrl}">
 <link rel="alternate" hreflang="x-default" href="${arUrl}">
-<meta name="theme-color" content="#F6F3ED">
+<meta name="theme-color" content="${theme}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Mamar · ممر">
 <meta property="og:url" content="${url}">
@@ -101,58 +100,43 @@ export const ORG = {
 export const WEBSITE = { '@type': 'WebSite', '@id': `${SITE}/#website`, url: `${SITE}/`, name: 'Mamar', alternateName: ['ممر', 'mamar.site'], inLanguage: ['ar', 'en'], publisher: { '@id': `${SITE}/#org` } };
 
 /* ───────────── header + mobile menu ───────────── */
-export function header({ lang, path, alt, onHome }) {
+const hello = (lang) => wa(lang === 'ar' ? 'السلام عليكم، أبغى أعرف أكثر عن ممر.' : 'Hi Mamar, I’d like to know more.');
+const logo = (lang) => `<a class="logo" href="${homeUrl(lang)}" aria-label="${lang === 'ar' ? 'ممر، الصفحة الرئيسية' : 'Mamar, home'}">${I.mark}<span>${lang === 'ar' ? 'ممر' : 'mamar'}</span></a>`;
+const langLink = (lang, alt) => `<a class="lang" href="${alt}" hreflang="${other(lang)}" lang="${other(lang)}" data-lang="${other(lang)}">${lang === 'ar' ? 'English' : 'العربية'}</a>`;
+
+export function header({ lang, alt, onHome }) {
   const L = pick(lang), h = onHome ? '' : homeUrl(lang);
-  const arHref = lang === 'ar' ? path : alt, enHref = lang === 'en' ? path : alt;
-  const cta = wa(lang === 'ar' ? 'السلام عليكم، أبغى أعرف أكثر عن ممر.' : 'Hi Mamar, I’d like to know more.');
-  const links = NAV.map((n) => `<a href="${h}#${n.id}">${L(n)}</a>`).join('');
-  return `<header class="hd" id="hd">
+  const ar = lang === 'ar';
+  return `<header class="hd${onHome ? ' hd--or' : ''}" id="hd">
   <div class="wrap hd__in">
-    <a class="logo" href="${homeUrl(lang)}" aria-label="${lang === 'ar' ? 'ممر — الصفحة الرئيسية' : 'Mamar — home'}">${I.mark}<span class="logo__t">mamar<b>.</b></span><span class="logo__ar">ممر</span></a>
-    <nav class="hd__nav" aria-label="${lang === 'ar' ? 'القائمة' : 'Main'}">${links}</nav>
-    <div class="hd__r">
-      <div class="seg" role="group" aria-label="${lang === 'ar' ? 'اللغة' : 'Language'}">${I.globe}<a href="${arHref}" hreflang="ar" lang="ar" data-lang="ar"${lang === 'ar' ? ' aria-current="true"' : ''}>ع</a><a href="${enHref}" hreflang="en" lang="en" data-lang="en"${lang === 'en' ? ' aria-current="true"' : ''}>EN</a></div>
-      <a class="btn btn--acc btn--sm hd__cta" href="${cta}" target="_blank" rel="noopener">${I.wa}<span>${lang === 'ar' ? 'لنتحدث' : 'Let’s talk'}</span></a>
-      <button class="ibtn burg" type="button" id="burg" aria-label="${lang === 'ar' ? 'القائمة' : 'Menu'}" aria-expanded="false" aria-controls="menu"><i></i><i></i></button>
-    </div>
+    ${logo(lang)}
+    <nav class="hd__nav" aria-label="${ar ? 'القائمة' : 'Main'}">${NAV.map((n) => `<a href="${h}#${n.id}">${L(n)}</a>`).join('')}</nav>
+    ${langLink(lang, alt)}
+    <a class="btn btn--acc btn--sm" href="${hello(lang)}" target="_blank" rel="noopener">${I.wa}<span>${ar ? 'واتساب' : 'WhatsApp'}</span></a>
+    <button class="burg" type="button" id="burg" aria-label="${ar ? 'القائمة' : 'Menu'}" aria-expanded="false" aria-controls="menu"><i></i><i></i></button>
   </div>
 </header>
 <div class="menu" id="menu" hidden>
-  <nav class="menu__nav">${NAV.map((n, i) => `<a href="${h}#${n.id}" style="--i:${i}"><span>${String(i + 1).padStart(2, '0')}</span>${L(n)}</a>`).join('')}</nav>
-  <div class="menu__svc">${SERVICES.map((s) => `<a href="${serviceUrl(lang, s.slug)}">${SICON[s.icon]}${L(s.name)}</a>`).join('')}</div>
-  <a class="btn btn--acc menu__cta" href="${cta}" target="_blank" rel="noopener">${I.wa}<span>${lang === 'ar' ? 'راسلنا على واتساب' : 'Message us on WhatsApp'}</span></a>
+  <nav class="menu__nav" aria-label="${ar ? 'القائمة' : 'Menu'}">${NAV.map((n) => `<a href="${h}#${n.id}">${L(n)}</a>`).join('')}</nav>
+  <div class="menu__svc">${SERVICES.map((s) => `<a href="${serviceUrl(lang, s.slug)}">${L(s.name)}</a>`).join('')}</div>
 </div>`;
 }
 
-/* ───────────── footer + floating buttons ───────────── */
-export function footer({ lang, path, alt, onHome }) {
-  const L = pick(lang), h = onHome ? '' : homeUrl(lang);
-  const arHref = lang === 'ar' ? path : alt, enHref = lang === 'en' ? path : alt;
-  const msg = wa(lang === 'ar' ? 'السلام عليكم، أبغى أعرف أكثر عن ممر.' : 'Hi Mamar, I’d like to know more.');
+/* ───────────── footer ───────────── */
+export function footer({ lang, alt }) {
+  const L = pick(lang), ar = lang === 'ar';
   return `<footer class="ft">
   <div class="wrap ft__in">
-    <div class="ft__brand">
-      <a class="logo" href="${homeUrl(lang)}">${I.mark}<span class="logo__t">mamar<b>.</b></span><span class="logo__ar">ممر</span></a>
-      <p>${lang === 'ar' ? 'ممر — بالعربية: الطريق. الطريق من نشاطك إلى موقع يعمل لأجله فعلاً. استوديو مواقع وأنظمة في جدة.' : 'Mamar — ‘passage’ in Arabic. The route from your business to a website that actually works for it. A web studio in Jeddah.'}</p>
-    </div>
-    <div class="ft__col"><h3>${lang === 'ar' ? 'الصفحة' : 'Navigate'}</h3>${NAV.map((n) => `<a href="${h}#${n.id}">${L(n)}</a>`).join('')}</div>
-    <div class="ft__col"><h3>${lang === 'ar' ? 'الخدمات' : 'Services'}</h3>${SERVICES.map((s) => `<a href="${serviceUrl(lang, s.slug)}">${L(s.name)}</a>`).join('')}<a href="${startUrl(lang)}">${lang === 'ar' ? 'صمّم نظام حجزك' : 'Build your booking system'}</a></div>
-    <div class="ft__col"><h3>${lang === 'ar' ? 'تواصل' : 'Contact'}</h3>
-      <a class="ft__ico" href="${msg}" target="_blank" rel="noopener">${I.wa}<span dir="ltr">${WA_SHOW}</span></a>
-      <a class="ft__ico" href="mailto:${EMAIL}">${I.mail}<span>${EMAIL}</span></a>
-      <span class="ft__ico">${I.pin}<span>${lang === 'ar' ? 'جدة، السعودية' : 'Jeddah, Saudi Arabia'}</span></span>
-      <small>${lang === 'ar' ? 'رسائل واتساب فقط — بلا مكالمات.' : 'WhatsApp messages only — no calls.'}</small>
+    <div class="ft__brand">${logo(lang)}<p>${ar ? 'ممر استوديو صغير في جدة يبني المواقع وأنظمة الحجز وتطبيقات الآيفون.' : 'Mamar is a small studio in Jeddah that builds websites, booking systems and iPhone apps.'}</p></div>
+    <nav class="ft__svc" aria-label="${ar ? 'الخدمات' : 'Services'}">${SERVICES.map((s) => `<a href="${serviceUrl(lang, s.slug)}">${L(s.name)}</a>`).join('')}<a href="${startUrl(lang)}">${ar ? 'احسب سعر نظام الحجز' : 'Price a booking system'}</a></nav>
+    <div class="ft__c">
+      <a href="${hello(lang)}" target="_blank" rel="noopener" dir="ltr">${WA_SHOW}</a>
+      <a href="mailto:${EMAIL}">${EMAIL}</a>
+      <span>${ar ? 'رسائل واتساب فقط، بلا مكالمات.' : 'WhatsApp messages only, no calls.'}</span>
     </div>
   </div>
-  <div class="wrap ft__base">
-    <span>© <span data-year>2026</span> Mamar · ممر</span>
-    <span>${lang === 'ar' ? 'صُمّم وبُني يدوياً في جدة' : 'Designed and hand-built in Jeddah'}</span>
-    <div class="ft__tools">
-      <div class="seg seg--sm" role="group" aria-label="${lang === 'ar' ? 'اللغة' : 'Language'}"><a href="${arHref}" hreflang="ar" lang="ar" data-lang="ar"${lang === 'ar' ? ' aria-current="true"' : ''}>ع</a><a href="${enHref}" hreflang="en" lang="en" data-lang="en"${lang === 'en' ? ' aria-current="true"' : ''}>EN</a></div>
-    </div>
-  </div>
-</footer>
-<a class="fab-wa" href="${msg}" target="_blank" rel="noopener" aria-label="${lang === 'ar' ? 'راسلنا على واتساب' : 'Message us on WhatsApp'}">${I.wa}</a>`;
+  <div class="wrap ft__base"><span>© <span data-year>2026</span> ${ar ? 'ممر، جدة' : 'Mamar, Jeddah'}</span>${langLink(lang, alt)}</div>
+</footer>`;
 }
 
 /* ───────────── the quiz (one dialog, filled by site.js) ───────────── */
@@ -160,8 +144,7 @@ export function quizDialog({ lang, data }) {
   return `<dialog class="quiz" id="quiz" aria-labelledby="quizTitle">
   <div class="quiz__card">
     <div class="quiz__hd">
-      <span class="quiz__mk">${I.mark}</span>
-      <div class="quiz__ti"><b id="quizTitle">${lang === 'ar' ? 'اختبار ممر' : 'The Mamar check'}</b><small><i class="live"></i>${lang === 'ar' ? '4 أسئلة · 30 ثانية' : '4 questions · 30 seconds'}</small></div>
+      <b id="quizTitle">${lang === 'ar' ? 'من أين تبدأ؟' : 'Where to start'}</b>
       <button class="ibtn" type="button" data-quiz-close aria-label="${lang === 'ar' ? 'إغلاق' : 'Close'}">${I.close}</button>
     </div>
     <div class="quiz__bar"><i id="quizBar"></i></div>
@@ -171,32 +154,36 @@ export function quizDialog({ lang, data }) {
 <script type="application/json" id="quizData">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 }
 
-// if site.js can't load, drop the "js" class so the reveal-on-scroll sections show anyway
-export const scripts = () => `<script src="/assets/js/site.js" defer onerror="document.documentElement.classList.remove('js')"></script>
+export const scripts = () => `<script src="/assets/js/site.js" defer></script>
 <script type="module" src="/assets/js/chat.js"></script>
 </body>
 </html>
 `;
 
-/* ───────────── a project card (home + websites page) ───────────── */
-// Concepts (sites we made for businesses that never asked) show the type of business, never its name.
-export function workCard(p, lang, attrs = '') {
+/* ───────────── the arcade (websites page): real sites standing in a row of arches, one open at a time ───────────── */
+// Works without JavaScript (the first arch is open and every arch is a link); site.js opens them on hover, focus and tap.
+export function arcade(lang, items, open = 0) {
   const L = pick(lang), ar = lang === 'ar';
-  const alt = p.concept ? (ar ? `الصفحة الرئيسية لنموذج تجريبي: ${p.title.ar}` : `Home page of a concept site for a ${p.title.en.toLowerCase().replace('jeddah', 'Jeddah')}`)
-    : (ar ? `الصفحة الرئيسية لموقع ${p.ar}` : `The ${p.name} home page`);
-  return `<a class="wcard rv"${attrs} href="${p.url}" target="_blank" rel="noopener">
-          <div class="wcard__shot"><span class="wcard__bar"><i></i><i></i><i></i></span><img src="/assets/img/work/${p.img}.webp" width="1440" height="900" loading="lazy" decoding="async" alt="${esc(alt)}"></div>
-          <div class="wcard__body">
-            <div class="wcard__ti"><b>${L(p.title)}</b>${p.second ? `<span>${L(p.second)}</span>` : ''}</div>
-            <small>${L(p.line)}</small>
-            <div class="wcard__ft">${p.concept ? `<span class="badge badge--spec">${ar ? 'نموذج تجريبي' : 'Concept'}</span>` : `<span class="badge">${ar ? 'عميل' : 'Client'}</span>`}${p.booking ? `<span class="badge badge--acc">${ar ? 'حجز إلكتروني' : 'Online booking'}</span>` : ''}<span class="wcard__go">${I.ext}</span></div>
-          </div>
-        </a>`;
+  return `<div class="arcade" data-arcade>
+  <div class="arcade__row">${items.map((p, i) => `<a class="arch${i === open ? ' on' : ''}" style="--i:${i}" href="${p.url}" target="_blank" rel="noopener" aria-label="${esc([L(p.title), L(p.type), L(p.label)].join(ar ? '، ' : ', '))}"><img src="/assets/img/work/${p.img}-arch.webp" width="1000" height="820" style="--fx:${p.fx}" alt="" ${i === open ? 'fetchpriority="high"' : ''} decoding="async"></a>`).join('')}</div>
+  <div class="arcade__caps">${items.map((p, i) => `<p class="${i === open ? 'on' : ''}"${i === open ? '' : ' aria-hidden="true"'}><b>${L(p.title)}</b><span>${L(p.label)}</span><span class="note">${L(p.note)}</span></p>`).join('')}</div>
+</div>`;
 }
 
-/* ───────────── small bits ───────────── */
-export const sh = ({ label, h2, sub, center }) => `<header class="sh${center ? ' sh--c' : ''} rv">
-  <span class="lbl"><i></i>${label}</span>
-  <h2>${h2}</h2>
-  ${sub ? `<p>${sub}</p>` : ''}
-</header>`;
+/* ───────────── two real screens of Mamar Booking: the customer's side and the owner's ───────────── */
+export function phones(lang) {
+  const ar = lang === 'ar';
+  return `<div class="phones">
+  <figure><img src="/assets/img/app/book-${lang}.webp" width="600" height="1298" loading="lazy" decoding="async" alt="${ar ? 'شاشة العميل: اختيار اليوم والوقت، والحجز متوقف وقت المغرب' : 'The customer’s screen: picking a day and time, with a pause at Maghrib'}"><figcaption>${ar ? 'ما يراه عميلك' : 'What your customer sees'}</figcaption></figure>
+  <figure><img src="/assets/img/app/owner-${lang}.webp" width="600" height="1298" loading="lazy" decoding="async" alt="${ar ? 'تطبيق المالك: حجوزات المساء على ثلاثة كراسي' : 'The owner app: the evening’s bookings across three chairs'}"><figcaption>${ar ? 'ما تراه أنت' : 'What you see'}</figcaption></figure>
+</div>`;
+}
+
+export const demoLinks = (lang) => {
+  const T = (a, e) => (lang === 'ar' ? a : e);
+  return [['barber', T('صالون حلاقة', 'Barbershop')], ['carwash', T('مغسلة سيارات', 'Car wash')], ['karting', T('حلبة كارتنق', 'Karting track')]]
+    .map(([d, n]) => `<a href="/demo/${d}/">${n}${I.arrow}</a>`).join('');
+};
+
+export const faqList = (items) => `<div class="qas">${items.map(([q, a]) => `<details class="qa"><summary><span>${q}</span><i aria-hidden="true"></i></summary><p>${a}</p></details>`).join('')}</div>`;
+export const stepList = (steps) => `<ol class="steps">${steps.map(([h, p]) => `<li><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>`;

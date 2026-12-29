@@ -45,7 +45,7 @@
 import { mountBooking } from '/book/book.js';
 const q = new URLSearchParams(location.search);
 const embed = q.get('embed') === '1';
-mountBooking({ slug: q.get('b') || '', source: embed ? 'embed' : 'web', embed, serviceId: q.get('service') || null, lang: q.get('lang') || null });
+mountBooking({ slug: q.get('b') || '', source: embed ? 'embed' : 'web', embed, inline: q.get('inline') === '1', serviceId: q.get('service') || null, lang: q.get('lang') || null });
 </script>
 </body>
 </html>

@@ -21,12 +21,13 @@ import { stepTransition, animateNumber, haptic } from '../platform/ui/kit.js';
 
 const JEDDAH = [21.5433, 39.1728];
 
-export async function mountBooking({ slug, source = 'web', embed = false, serviceId = null, lang: want = null } = {}) {
+export async function mountBooking({ slug, source = 'web', embed = false, inline = false, serviceId = null, lang: want = null } = {}) {
   const app = document.getElementById('app') || document.body.appendChild(h('div', { id: 'app' }));
   pageSetup();
   earlyLang(want);
   const root = document.documentElement;
   root.classList.toggle('bk-embedded', !!embed);
+  root.classList.toggle('bk-inline', !!inline);      // framed in the page itself (mamar.site's home), not in the pop-up
   slug = String(slug || '').trim().toLowerCase();
   source = ['web', 'embed', 'link'].includes(source) ? source : 'web';
 
@@ -41,7 +42,7 @@ export async function mountBooking({ slug, source = 'web', embed = false, servic
     try { window.parent.postMessage(msg, hostOrigin || '*'); } catch { /* host gone */ }
   };
 
-  const ui = chrome(app, { onClose: embed ? () => post({ type: EMBED.CLOSE }) : null });
+  const ui = chrome(app, { onClose: embed && !inline ? () => post({ type: EMBED.CLOSE }) : null });
   ui.stage.replaceChildren(loadingStep());
 
   /* ---------- state ---------- */

@@ -5,21 +5,26 @@
    ========================================================== */
 
 [hidden] { display: none !important; }
+
+/* mamar.site's look: white paper, Rubik in both languages, flat, one orange. (The live preview of the
+   customer's booking page keeps its own theme: it sets its own tokens on its own element.) */
+html:root[data-theme="signature-light"] {
+  --b-bg: #FFFFFF; --b-surface: #FFFFFF; --b-surface-2: #F6F3ED; --b-ink: #17181F; --b-ink-2: #3D3F4A; --b-mut: #646773;
+  --b-line: #E6E3DC; --b-line-2: #CFCBC1; --b-accent: #D2421B; --b-accent-2: #B63713; --b-accent-ink: #FFFFFF; --b-accent-text: #C23A15;
+  --b-glass: #FFFFFF; --b-grain-opacity: 0; --b-shadow-1: none; --b-shadow-2: none; --b-shadow-3: 0 18px 50px -12px rgba(23, 24, 31, .28);
+  --b-radius-sm: 6px; --b-radius: 8px; --b-radius-lg: 12px;
+  --b-font-d: 'Rubik', system-ui, sans-serif; --b-font-b: 'Rubik', system-ui, sans-serif; --b-font-m: 'Rubik', system-ui, sans-serif;
+  --b-display-weight: 600; --b-d-scale: .78; --b-lh-d: 1.12; --b-track-caps: 0; --b-caps: none;
+}
+html:root[lang="ar"][data-theme="signature-light"] { --b-d-scale: .74; --b-lh-d: 1.35; }
+html .st-page .b-btn--primary:not(:focus-visible) { box-shadow: none; }
+html .st-page :is(.st-brand__sub, .st-svc__legend) { letter-spacing: 0; text-transform: none; font-size: var(--b-t-xs); }
+html .st-page :is(.b-display, .b-h1, .b-h2, .b-h3) em { font-style: normal; color: inherit; }
 html { scroll-padding-block: 84px calc(var(--st-bar-h, 96px) + 16px); }
 @media (min-width: 1000px) { html { scroll-padding-block: 96px 24px; } }
 
 .st-page { overflow-x: clip; }
-.st-glow {
-  position: fixed; inset: 0 0 auto; height: 70vh; z-index: 0; pointer-events: none;
-  background:
-    radial-gradient(55% 60% at 88% -12%, color-mix(in srgb, var(--b-accent) 11%, transparent), transparent 70%),
-    radial-gradient(40% 40% at 0% 0%, color-mix(in srgb, var(--b-ink) 4%, transparent), transparent 70%);
-}
-[dir="rtl"] .st-glow {
-  background:
-    radial-gradient(55% 60% at 12% -12%, color-mix(in srgb, var(--b-accent) 11%, transparent), transparent 70%),
-    radial-gradient(40% 40% at 100% 0%, color-mix(in srgb, var(--b-ink) 4%, transparent), transparent 70%);
-}
+.st-glow { display: none; }
 .st-main, .st-footer, .st-assist { position: relative; z-index: 1; }
 .st-top { z-index: var(--b-z-bar); }
 

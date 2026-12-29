@@ -2,7 +2,7 @@
    Mamar Booking · /start/ — the setup configurator
    One calm question per screen; a live estimate always in view.
    Public mode:   /start/
-   Assisted mode: /start/?assist=1[&draft=<id>] (Ahmed fills it in)
+   Assisted mode: /start/?assist=1[&draft=<id>] (Mamar fills it in)
    Every user-typed value reaches the DOM through text nodes only.
    ========================================================== */
 
@@ -1445,7 +1445,7 @@ function renderLogin({ notAdmin = false, email: known = '' } = {}) {
     h('span', { class: 'st-login__mark', 'aria-hidden': 'true' }, mark()),
     h('h1', { class: 'b-step__q', id: 'q-login', tabindex: '-1' }, t('st.as.login_title')),
     id.el, pw.el, err.el, btn);
-  // On mamar.site there are no passwords: Ahmed gets a link by email that brings him back to this page.
+  // On mamar.site there are no passwords: the admin gets a link by email that leads back to this page.
   const byLink = mode() === 'cloud';
   if (byLink) {
     pw.el.hidden = true;

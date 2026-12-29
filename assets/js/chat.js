@@ -14,29 +14,29 @@ const T = {
     open: 'Ask Mamar', title: 'Mamar assistant', sub: 'AI · answers about Mamar only', close: 'Close',
     hello: 'Hi! I can answer questions about Mamar: websites, the booking system, prices, and how to start.',
     chips: ['How much is a booking system?', 'What comes with a website?', 'How do we start?', 'Show me a demo'],
-    ph: 'Ask about Mamar…', send: 'Send', fine: 'AI answers can be wrong. For a quote,', wa: 'WhatsApp Ahmed',
-    limit: 'You’ve reached today’s chat limit. Ahmed answers on WhatsApp: ' + WA,
-    down: 'The assistant is offline right now. Ahmed answers on WhatsApp: ' + WA,
+    ph: 'Ask about Mamar…', send: 'Send', fine: 'AI answers can be wrong. For a quote,', wa: 'message us on WhatsApp',
+    limit: 'You’ve reached today’s chat limit. We answer on WhatsApp: ' + WA,
+    down: 'The assistant is offline right now. We answer on WhatsApp: ' + WA,
     long: `Please keep it under ${MAX} characters.`, reset: 'New chat', or: 'or', leave: 'leave a message',
-    f_title: 'Message Ahmed', f_sub: 'He replies himself, on WhatsApp.', f_name: 'Your name', f_phone: 'WhatsApp number',
-    f_msg: 'Your message (optional)', f_msg_ph: 'What would you like to ask?', f_send: 'Send to Ahmed', f_cancel: 'Not now',
-    f_fine: 'Your message and this chat go to Ahmed only.', f_need_name: 'Please add your name.', f_need_phone: 'Please add a WhatsApp number, e.g. 05X XXX XXXX.',
-    f_ok: 'Sent ✓ Ahmed will reply on WhatsApp soon.', f_limit: 'You’ve already sent a few messages today. WhatsApp Ahmed directly: ' + WA,
-    f_fail: 'Couldn’t send that. WhatsApp Ahmed directly: ' + WA, f_sent_note: '(Sent a message to Ahmed — he’ll reply on WhatsApp.)',
+    f_title: 'Leave a message', f_sub: 'We’ll reply on WhatsApp.', f_name: 'Your name', f_phone: 'WhatsApp number',
+    f_msg: 'Your message (optional)', f_msg_ph: 'What would you like to ask?', f_send: 'Send', f_cancel: 'Not now',
+    f_fine: 'Your message and this chat go to Mamar only.', f_need_name: 'Please add your name.', f_need_phone: 'Please add a WhatsApp number, e.g. 05X XXX XXXX.',
+    f_ok: 'Sent. We’ll reply on WhatsApp soon.', f_limit: 'You’ve already sent a few messages today. Message us on WhatsApp instead: ' + WA,
+    f_fail: 'Couldn’t send that. Message us on WhatsApp instead: ' + WA, f_sent_note: '(Sent a message to Mamar. They’ll reply on WhatsApp.)',
   },
   ar: {
     open: 'اسأل ممر', title: 'مساعد ممر', sub: 'ذكاء اصطناعي · يجيب عن ممر فقط', close: 'إغلاق',
     hello: 'أهلاً! أجيبك عن كل ما يخص ممر: المواقع، ونظام الحجز، والأسعار، وكيف نبدأ.',
     chips: ['كم سعر نظام الحجز؟', 'ماذا يشمل الموقع؟', 'كيف نبدأ؟', 'أرني نموذجاً'],
-    ph: 'اسأل عن ممر…', send: 'إرسال', fine: 'قد يخطئ الذكاء الاصطناعي. لعرض سعر،', wa: 'راسل أحمد على واتساب',
-    limit: 'وصلت للحد اليومي للمحادثة. يرد أحمد على واتساب: ' + WA,
-    down: 'المساعد غير متاح الآن. يرد أحمد على واتساب: ' + WA,
+    ph: 'اسأل عن ممر…', send: 'إرسال', fine: 'قد يخطئ الذكاء الاصطناعي. لعرض سعر،', wa: 'راسلنا على واتساب',
+    limit: 'وصلت للحد اليومي للمحادثة. نرد على واتساب: ' + WA,
+    down: 'المساعد غير متاح الآن. نرد على واتساب: ' + WA,
     long: `اختصر رسالتك إلى أقل من ${MAX} حرف.`, reset: 'محادثة جديدة', or: 'أو', leave: 'اترك رسالة',
-    f_title: 'رسالة إلى أحمد', f_sub: 'يرد عليك بنفسه على واتساب.', f_name: 'اسمك', f_phone: 'رقم الواتساب',
-    f_msg: 'رسالتك (اختياري)', f_msg_ph: 'ماذا تريد أن تسأل؟', f_send: 'أرسل إلى أحمد', f_cancel: 'ليس الآن',
-    f_fine: 'رسالتك وهذه المحادثة تصل إلى أحمد فقط.', f_need_name: 'اكتب اسمك من فضلك.', f_need_phone: 'اكتب رقم واتساب، مثل 05X XXX XXXX.',
-    f_ok: 'تم الإرسال ✓ سيرد عليك أحمد على واتساب قريباً.', f_limit: 'أرسلت عدة رسائل اليوم. راسل أحمد مباشرة على واتساب: ' + WA,
-    f_fail: 'تعذّر الإرسال. راسل أحمد مباشرة على واتساب: ' + WA, f_sent_note: '(أُرسلت رسالة إلى أحمد — سيرد على واتساب.)',
+    f_title: 'اترك رسالة', f_sub: 'نرد عليك على واتساب.', f_name: 'اسمك', f_phone: 'رقم الواتساب',
+    f_msg: 'رسالتك (اختياري)', f_msg_ph: 'ماذا تريد أن تسأل؟', f_send: 'إرسال', f_cancel: 'ليس الآن',
+    f_fine: 'رسالتك وهذه المحادثة تصل إلى ممر فقط.', f_need_name: 'اكتب اسمك من فضلك.', f_need_phone: 'اكتب رقم واتساب، مثل 05X XXX XXXX.',
+    f_ok: 'تم الإرسال. سنرد عليك على واتساب قريباً.', f_limit: 'أرسلت عدة رسائل اليوم. راسلنا مباشرة على واتساب: ' + WA,
+    f_fail: 'تعذّر الإرسال. راسلنا مباشرة على واتساب: ' + WA, f_sent_note: '(أُرسلت رسالة إلى ممر، وسيأتي الرد على واتساب.)',
   },
 };
 const lang = () => (document.documentElement.lang === 'ar' ? 'ar' : 'en');
@@ -53,7 +53,7 @@ let busy = false;
 /* ---------- DOM ---------- */
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
 
-const launcher = el('button', 'mc-launch', '<span class="mc-launch__bot" aria-hidden="true">🤖</span>');
+const launcher = el('button', 'mc-launch', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/></svg>');
 launcher.type = 'button';
 launcher.setAttribute('aria-haspopup', 'dialog');
 
@@ -251,7 +251,6 @@ form.addEventListener('submit', (e) => { e.preventDefault(); ask(box.value); });
 
 /* ---------- open / close ---------- */
 function open() {
-  launcher.classList.remove('glow');
   panel.hidden = false;
   requestAnimationFrame(() => panel.classList.add('on'));
   launcher.classList.add('off');
@@ -281,5 +280,3 @@ new MutationObserver(() => { paintStatic(); paintLog(); }).observe(document.docu
 paintStatic(); paintLog();
 document.body.append(launcher, panel);
 
-// five seconds in, the button starts to glow red so people notice it; opening the chat stops it
-setTimeout(() => { if (panel.hidden) launcher.classList.add('glow'); }, 5000);

@@ -1,7 +1,7 @@
 // Mamar Booking — the live doorbell. The database bumps a version counter whenever a business's
 // catalogue (prices, offers, services) or slots (bookings, blocks) change; listeners re-fetch.
 //   const stop = live(businessId, ({catalog, slots, admin}) => refresh())
-//   live('admin', …) listens to Ahmed's channel (new setup requests, notifications).
+//   live('admin', …) listens to the admin channel (new setup requests, notifications).
 // Local: one shared EventSource to the dev server. Cloud: one WebSocket per business to the Worker's
 // /live (platform/server/worker.js), which rings the moment live_pings changes. Polling pub_live stays
 // as the fallback: every 30 s while the socket is down, every 5 min while it is up, and whenever the
