@@ -1,0 +1,23 @@
+{
+  "name": "Step Sync",
+  "short_name": "Step Sync",
+  "description": "Lift your legs to the beat in this camera-controlled rhythm game.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#100834",
+  "background_color": "#100834",
+  "icons": [
+    {
+      "src": "./icon192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "scope": "./"
+}

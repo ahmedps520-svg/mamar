@@ -1,0 +1,422 @@
+const colors = [
+  ["#ff246b", "#ff96bd", "#ad0b46", "#5c0a41", "#ffEDF7"],
+  ["#00d9ff", "#87faff", "#086edc", "#052c79", "#eeffff"],
+];
+const load = (name) => {
+  const i = new Image();
+  i.src = "./" + name + ".png";
+  return i;
+};
+const shoes = [load("left"), load("right")];
+const H = 960,
+  horizon = 423,
+  target = 676,
+  depth = target - horizon;
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+let c, W, near, canvas, scenery;
+const frac = (x) => x - Math.floor(x);
+const yAt = (z) => horizon + depth * z;
+const radius = (z) => 26 + (near - 26) * z;
+function gradient(y, h, ...colors) {
+  const g = c.createLinearGradient(0, y, 0, y + h);
+  colors.forEach((v, i) => g.addColorStop(i / (colors.length - 1), v));
+  return g;
+}
+function line(color, w, ...p) {
+  c.beginPath();
+  for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
+  c.strokeStyle = color;
+  c.lineWidth = w;
+  c.stroke();
+}
+function poly(color, ...p) {
+  c.beginPath();
+  for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
+  c.fillStyle = color;
+  c.fill();
+}
+function box(color, x, y, w, h) {
+  c.fillStyle = color;
+  c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+function glow(x, y, w, h, color) {
+  c.save();
+  c.translate(x, y);
+  c.scale(w, h);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+  g.addColorStop(0, color);
+  g.addColorStop(1, color.slice(0, 7) + "00");
+  c.fillStyle = g;
+  c.fillRect(-1, -1, 2, 2);
+  c.restore();
+}
+function setup(ctx) {
+  const scale = canvas.height / H;
+  ctx.setTransform(scale, 0, 0, scale, canvas.width / 2, 0);
+  ctx.imageSmoothingEnabled = false;
+}
+function resize() {
+  const { width, height } = canvas.getBoundingClientRect();
+  const scale = Math.min(devicePixelRatio, 2, 1950 / height);
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  W = (H * canvas.width) / canvas.height;
+  near = Math.min(W * 0.46, 297);
+  setup(c);
+  scenery = document.createElement("canvas");
+  scenery.width = canvas.width;
+  scenery.height = canvas.height;
+  c = scenery.getContext("2d");
+  setup(c);
+  road();
+  c = canvas.getContext("2d");
+}
+function road() {
+  const end = radius(2.2);
+  // Laser grid over the shoulder of the highway
+  box(
+    gradient(505, 335, "#2e106100", "#33107788", "#160b41", "#090524"),
+    -W / 2,
+    505,
+    W,
+    455,
+  );
+  for (let j = 0; j < 13; j++) {
+    const y = 532 + Math.pow(j, 1.8) * 4;
+    line("#8e32ed66", 2, -W / 2, y, W / 2, y);
+  }
+  for (let j = -16; j <= 16; j++)
+    line("#993cf655", 2, j * 58, 529, j * 268, 960);
+  for (const s of [-1, 1]) {
+    const [bright, light, dark] = colors[+(s > 0)];
+    c.save();
+    c.scale(s, 1);
+    // Asphalt, curb, guardrail
+    poly(
+      gradient(horizon, 510, "#663672", "#251340", "#110e32", "#0b0923"),
+      0,
+      horizon,
+      26,
+      horizon,
+      end,
+      yAt(2.2),
+      0,
+      yAt(2.2),
+    );
+    poly(
+      gradient(horizon, 370, dark + "a5", dark + "44", dark + "00"),
+      0,
+      horizon,
+      26,
+      horizon,
+      end,
+      yAt(2.2),
+      0,
+      yAt(2.2),
+    );
+    for (const f of [0.18, 0.82])
+      line(light + "27", 1.3, 26 * f, horizon, end * f, yAt(2.2));
+    for (const [w, col] of [
+      [48, bright + "19"],
+      [29, bright + "22"],
+      [15, bright + "33"],
+      [6, bright],
+      [2, light],
+    ]) {
+      poly(col, 25, horizon, 28, horizon, end + w, yAt(2.2), end - w, yAt(2.2));
+    }
+    for (let i = 0; i < 23; i++) {
+      const a = (i / 16) ** 2,
+        b = ((i + 0.56) / 16) ** 2;
+      poly(
+        i % 2 === 0 ? light : bright,
+        radius(a) + a * 9,
+        yAt(a),
+        radius(b) + b * 9,
+        yAt(b),
+        radius(b) + b * 27,
+        yAt(b),
+        radius(a) + a * 27,
+        yAt(a),
+      );
+    }
+    poly(
+      "#180b3c",
+      28,
+      423,
+      30,
+      422,
+      end + 108,
+      yAt(2.2) - 79,
+      end + 78,
+      yAt(2.2) - 40,
+    );
+    poly(
+      bright,
+      29,
+      422,
+      30,
+      421,
+      end + 104,
+      yAt(2.2) - 80,
+      end + 95,
+      yAt(2.2) - 69,
+    );
+    for (const z of [0.1, 0.21, 0.37, 0.59, 0.9, 1.32, 1.9]) {
+      const x = radius(z) + z * 48,
+        y = yAt(z) - z * 8;
+      box("#11092b", x - z * 9, y - 76 * z, 18 * z, z * 79);
+      box(dark, x - z * 9, y - 64 * z, 4 * z, 60 * z);
+      box(bright, x - z * 7, y - 74 * z, z * 14, z * 38);
+      box("#fff", x - z * 4, y - 72 * z, z * 8, z * 33);
+      glow(x, y - z * 55, z * 38, z * 54, bright + "99");
+    }
+    // Direction boards, stepped chevrons
+    for (const z of [0.28, 0.57, 1.11]) {
+      const x = radius(z) + z * 146,
+        y = yAt(z) - z * 126;
+      c.save();
+      c.translate(x, y);
+      c.scale(z, z);
+      box("#100931", -9, 0, 18, 117);
+      box("#432388", -5, 10, 5, 100);
+      box("#0f072a", -68, -40, 136, 84);
+      box(bright, -65, -37, 130, 74);
+      box("#180c39", -61, -33, 122, 66);
+      glow(0, 0, 96, 60, bright + "50");
+      for (const offset of [-32, 0, 32]) {
+        for (let j = -5; j <= 5; j++)
+          box(light, offset - 18 + Math.abs(j) * 4, j * 4 - 2, 17, 4);
+        for (let j = -5; j <= 5; j++)
+          box("#fff", offset - 15 + Math.abs(j) * 4, j * 4 - 2, 9, 4);
+      }
+      c.restore();
+    }
+    c.restore();
+  }
+  line("#ae8fff77", 2, 0, horizon, 0, 910);
+  glow(0, 421, 114, 38, "#ff7099aa");
+  box(
+    gradient(695, 241, "#0b062900", "#0c0727df", "#090520"),
+    -W / 2,
+    695,
+    W,
+    270,
+  );
+}
+function tile(i, z, pad = false, lit = false, held = false) {
+  const [bright, light, dark, shade, pale] = colors[i],
+    s = i ? 1 : -1;
+  const y = yAt(z),
+    x = s * radius(z) * 0.5,
+    k = radius(z) / near;
+  const h = (pad ? 44 : 33) * k,
+    w = radius(z) * (pad ? 0.435 : 0.368);
+  c.save();
+  c.translate(x, y);
+  // shear with lane perspective
+  c.transform(1, 0, (s * (near - 26)) / (depth * 2), 1, 0, 0);
+  function shape(fill, inset, dy) {
+    const b = w - inset,
+      f = h - inset,
+      r = Math.max(1, k * 10 - inset * 0.38),
+      dw = ((f * (near - 26)) / depth) * 0.38;
+    poly(
+      fill,
+      -b + dw + r,
+      dy - f,
+      b - dw - r,
+      dy - f,
+      b - dw,
+      dy - f + r,
+      b + dw,
+      dy + f - r,
+      b + dw - r,
+      dy + f,
+      -b - dw + r,
+      dy + f,
+      -b - dw,
+      dy + f - r,
+      -b + dw,
+      dy - f + r,
+    );
+  }
+  glow(0, 4, w * 1.65, h * 2.2, bright + (lit ? "ef" : "aa"));
+  shape("#0c0729", -3 * k, 9 * k);
+  shape(shade, 0, 8 * k);
+  shape(dark, 0, 5 * k);
+  shape(bright, 0, 2 * k);
+  shape(pale, k, 0);
+  shape(bright, 4 * k, 0);
+  shape(
+    gradient(
+      -h,
+      2 * h,
+      ...(pad && !lit
+        ? [shade, "#180e3c", shade]
+        : [light, bright, i ? "#009cff" : "#ef105a"]),
+    ),
+    7 * k,
+    0,
+  );
+  if (!pad) {
+    box(light, -w * 0.77, -h + 7 * k, w * 1.54, k * 3);
+    c.transform(1, 0, (-s * (near - 26)) / (depth * 2) - 0.06, 1, 0, 0);
+    c.scale(k, k);
+    const letter = held ? "HOLD" : i ? "R" : "L";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.font =
+      "900 " +
+      (held ? Math.min(31, near * 0.17) : 48) +
+      "px Barlow, sans-serif";
+    c.lineJoin = "round";
+    c.lineWidth = 6;
+    c.strokeStyle = shade;
+    c.strokeText(letter, 0, 2, (w * 1.55) / k);
+    c.fillStyle = "white";
+    c.fillText(letter, 0, 1, (w * 1.55) / k);
+  }
+  c.restore();
+}
+function shoe(i, amount) {
+  const x = (i ? 1 : -1) * near * 0.5;
+  const y = target - 8 - amount * 39;
+  const size = Math.min(1, near / 210) * (1 + amount * 0.11);
+  glow(x, target, near * 0.42, 32, "#000019ef");
+  if (amount) glow(x, target, near * 0.67, 91, colors[i][0] + "af");
+  if (shoes[i].naturalWidth)
+    c.drawImage(shoes[i], x - 52 * size, y - 74 * size, 104 * size, 148 * size);
+}
+function particles(now) {
+  for (let i = 0; i < 28; i++) {
+    const x = Math.sin(i * 175) * W * 0.49;
+    const y = 45 + frac(i * 0.384 + now / 30000) * 290;
+    const r = Math.max(0, Math.floor(4 * Math.sin(i + now / 640)));
+    if (r && Math.abs(x) > 130) {
+      box("#ffedfd", x - r, y, r * 2 + 2, 2);
+      box("#ffedfd", x, y - r, 2, r * 2 + 2);
+    }
+  }
+}
+// A stationary target stays readable even when a note passes under a shoe.
+function indicators(game, time, lifts, now, flashes) {
+  c.save();
+  for (let lane = 0; lane < 2; lane++) {
+    const n = game.notes.find((n) => !n.done && n.lane === lane);
+    const diff = n ? n.at - time : Infinity;
+    const remaining = n?.active
+      ? (n.at + n.hold - time) / n.hold
+      : 1 - diff / 850;
+    const lit =
+      diff < game.window || lifts[lane] > 0.4 || now - flashes[lane] < 220;
+    const color = colors[lane][0];
+    const x = (lane ? 1 : -1) * Math.min(W * 0.323, 196),
+      y = 838;
+    const r = Math.min(W * 0.094, 41);
+    c.beginPath();
+    c.arc(x, y, r, 0, Math.PI * 2);
+    c.fillStyle = lit ? color : "#100936";
+    c.fill();
+    c.lineWidth = 4;
+    c.strokeStyle = color + "88";
+    c.stroke();
+    if (remaining > 0) {
+      c.beginPath();
+      c.arc(
+        x,
+        y,
+        r,
+        -Math.PI / 2,
+        -Math.PI / 2 + Math.min(1, remaining) * Math.PI * 2,
+      );
+      c.strokeStyle = lit ? "#fff" : color;
+      c.lineWidth = 6;
+      c.stroke();
+    }
+    c.fillStyle = lit ? "white" : colors[lane][1];
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.font = r * 0.84 + 'px "Press Start 2P", monospace';
+    c.fillText(lane ? "R" : "L", x + 1, y + 3);
+  }
+  c.restore();
+}
+export function initScene(el) {
+  canvas = el;
+  c = el.getContext("2d");
+  resize();
+  new ResizeObserver(resize).observe(canvas);
+}
+export function render(now, game, time, lifts, flashes) {
+  c.clearRect(-W * 0.5, 0, W, H);
+  c.drawImage(scenery, -W * 0.5, 0, W, H);
+  const idle = still.matches ? 0 : now;
+  if (idle) particles(now);
+  for (let j = 0; j < 14; j++) {
+    const t = (j + frac(game ? time / 500 : idle / 2000)) / 10;
+    const z = t * t;
+    if (z > 1.36) continue;
+    line("#bb85fb4d", 1 + z, -radius(z), yAt(z), radius(z), yAt(z));
+  }
+  for (let i = 0; i < 2; i++) tile(i, 1, true, lifts[i] > 0.1);
+  if (game) {
+    const zAt = (t) => {
+      const p = 1 - (t - time) / game.travel;
+      return p > 0 ? p * (0.48 + 0.52 * p) : 0;
+    };
+    for (let j = game.notes.length - 1; j >= 0; j--) {
+      const n = game.notes[j],
+        z = zAt(n.at);
+      if (!z || n.done) continue;
+      if (n.hold) {
+        const s = n.lane ? 1 : -1,
+          a = zAt(n.at + n.hold),
+          b = Math.min(z, 1);
+        const [color, light] = colors[n.lane];
+        for (const f of [0.22, 0.18]) {
+          poly(
+            f === 0.22 ? light : color,
+            s * radius(a) * (0.5 - f),
+            yAt(a),
+            s * radius(a) * (0.5 + f),
+            yAt(a),
+            s * radius(b) * (0.5 + f),
+            yAt(b),
+            s * radius(b) * (0.5 - f),
+            yAt(b),
+          );
+        }
+      }
+      if (!n.active) tile(n.lane, z, false, false, n.hold);
+    }
+  } else {
+    const dz = idle ? Math.sin(now / 680) * 0.006 : 0;
+    for (const [lane, z] of [
+      [0, 0.045],
+      [1, 0.117],
+      [0, 0.224],
+      [1, 0.388],
+      [0, 0.591],
+    ])
+      tile(lane, z + dz);
+  }
+  if (game) indicators(game, time, lifts, now, flashes);
+  for (let i = 0; i < 2; i++) {
+    shoe(i, lifts[i]);
+    const age = (now - flashes[i]) / 400;
+    if (age >= 0 && age < 1) {
+      c.globalAlpha = 1 - age;
+      const x = (i ? 1 : -1) * near * 0.5;
+      for (let j = 0; j < 19; j++)
+        box(
+          j % 3 ? colors[i][1] : "#fff",
+          x + Math.sin(j * 7) * near * 0.49 * age,
+          target - Math.cos(j * 7) * 70 * age - 85 * age,
+          7,
+          7,
+        );
+      c.globalAlpha = 1;
+    }
+  }
+}

@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#100834" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="apple-mobile-web-app-title" content="Step Sync" />
+    <link rel="apple-touch-icon" href="/icon180.png" />
+    <link rel="icon" href="/icon192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>Step Sync • Rhythm game</title>
+  </head>
+  <body>
+    <svg style="display: none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <symbol id="cup" viewBox="0 0 20 20">
+          <path
+            fill="#ff9d12"
+            d="M4 1h12v1h4v6h-2v2h-3v1h-2v2h-2v3h4v2h1v1H4v-1h1v-2h4v-3H7v-2H5v-1H2V8H0V2h4zM2 4v4h2V4zm14 0v4h2V4z"
+            fill-rule="evenodd"
+          />
+          <path
+            fill="#ffda22"
+            d="M4 1h12v6h-1v2h-2v2h-2v1H9v-1H7V9H5V7H4zm1 15h10v2H5z"
+          />
+          <path
+            fill="#fff6a4"
+            d="M4 1h12v1H4zm2 2h2v4H6zM0 2h4v1H0zm16 0h4v1h-4z"
+          />
+        </symbol>
+        <symbol id="sound" viewBox="0 0 24 24">
+          <path
+            d="M1 8h5V6h2V4h2V2h2v20h-2v-2H8v-2H6v-2H1zm14 0h2v2h2v4h-2v2h-2zm3-5h2v2h2v3h2v8h-2v3h-2v2h-2v-3h2V6h-2z"
+          />
+        </symbol>
+        <symbol id="muted" viewBox="0 0 24 24">
+          <path
+            d="M1 8h5V6h2V4h2V2h2v20h-2v-2H8v-2H6v-2H1zm14 0h3v2h3V8h3v3h-2v2h2v3h-3v-2h-3v2h-3v-3h2v-2h-2z"
+          />
+        </symbol>
+        <symbol id="gear" viewBox="0 0 24 24">
+          <path
+            fill-rule="evenodd"
+            d="M9 0h6v3h3V2h2v2h2v2h-1v3h3v6h-3v3h1v2h-2v2h-2v-1h-3v3H9v-3H6v1H4v-2H2v-2h1v-3H0V9h3V6H2V4h2V2h2v1h3zm1 7v1H8v2H7v4h1v2h2v1h4v-1h2v-2h1v-4h-1V8h-2V7z"
+          />
+        </symbol>
+        <symbol id="play" viewBox="0 0 20 20">
+          <path d="M2 0h3v2h3v2h3v2h3v2h3v4h-3v2h-3v2H8v2H5v2H2z" />
+        </symbol>
+        <symbol id="help" viewBox="0 0 20 20">
+          <path
+            d="M5 0h10v2h3v3h2v10h-2v3h-3v2H5v-2H2v-3H0V5h2V2h3zm1 2v1H3v3H2v8h1v3h3v1h8v-1h3v-3h1V6h-1V3h-3V2zM6 5h2V4h5v1h1v5h-2v1h-1v1H9V9h2V6H9v1H6zm3 9h2v2H9z"
+            fill-rule="evenodd"
+          />
+        </symbol>
+        <symbol id="pause" viewBox="0 0 20 20">
+          <path d="M2 2h6v16H2zm10 0h6v16h-6z" />
+        </symbol>
+        <symbol id="camera" viewBox="0 0 20 20">
+          <path d="M1 4h12v12H1zm13 4h2V6h2V5h2v10h-2v-1h-2v-2h-2z" />
+        </symbol>
+        <symbol id="touch" viewBox="0 0 20 20">
+          <path
+            d="M6 2h3v8h1V6h2v4h1V7h2v4h1V9h2v7h-2v3H7v-2H5v-2H3v-2H1v-3h2v1h2v1h1z"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <main>
+      <canvas id="stage" aria-hidden="true"></canvas>
+      <div id="home">
+        <header>
+          <div class="best bevel">
+            <svg><use href="#cup" /></svg><span>BEST</span
+            ><b id="best">000000</b>
+          </div>
+          <button class="icon bevel audio" aria-label="Mute sound">
+            <svg><use href="#sound" /></svg>
+          </button>
+          <button class="icon bevel" data-open="settings" aria-label="Settings">
+            <svg><use href="#gear" /></svg>
+          </button>
+        </header>
+        <h1><img src="/logo.png" alt="Step Sync" /></h1>
+        <div class="actions">
+          <button class="primary" data-open="setup">
+            <svg><use href="#play" /></svg>Start game
+          </button>
+          <button class="help" data-open="guide">
+            <svg><use href="#help" /></svg>How to play
+          </button>
+        </div>
+      </div>
+      <section id="hud" hidden>
+        <header>
+          <div class="best bevel">
+            <span>SCORE</span><b id="score">000000</b>
+          </div>
+          <button class="icon bevel audio" aria-label="Mute sound">
+            <svg><use href="#sound" /></svg>
+          </button>
+          <button class="icon bevel" id="pauseBtn" aria-label="Pause">
+            <svg><use href="#pause" /></svg>
+          </button>
+        </header>
+        <progress
+          id="progress"
+          max="52000"
+          value="0"
+          aria-label="Song progress"
+        ></progress>
+        <div id="feedback">
+          <strong id="judgment"></strong><b id="streak"></b>
+        </div>
+        <div id="touchpad">
+          <button aria-label="Left lane">L</button
+          ><button aria-label="Right lane">R</button>
+        </div>
+        <div id="live" hidden><i></i> Tracking</div>
+      </section>
+      <div id="feed" hidden>
+        <video muted playsinline autoplay></video><canvas></canvas>
+      </div>
+      <dialog id="panel" aria-labelledby="heading">
+        <button class="close" aria-label="Close">×</button>
+        <h2 id="heading"></h2>
+        <section id="setup">
+          <div class="choice" data-choice="mode">
+            <button value="camera">
+              <svg><use href="#camera" /></svg>Camera
+            </button>
+            <button value="touch">
+              <svg><use href="#touch" /></svg>Touch
+            </button>
+          </div>
+          <p id="hint"></p>
+          <h3>Difficulty</h3>
+          <div class="choice" data-choice="level">
+            <button value="easy">Easy</button
+            ><button value="normal">Normal</button
+            ><button value="hard">Hard</button>
+          </div>
+          <button class="primary" id="begin">Enable camera</button>
+          <small id="privacy"></small>
+        </section>
+        <section id="settings">
+          <label>Music<button class="switch" id="music"></button></label>
+          <label
+            >Sound effects<button class="switch" id="effects"></button
+          ></label>
+          <h3>Leg sensitivity</h3>
+          <div class="choice" data-choice="sensitivity">
+            <button value="low">Low</button
+            ><button value="normal">Normal</button
+            ><button value="high">High</button>
+          </div>
+          <p id="sense"></p>
+          <h3>Install on iPhone</h3>
+          <p>
+            Open this game in Safari, tap Share, then choose Add to Home Screen.
+          </p>
+          <button class="primary" data-close>Done</button>
+        </section>
+        <section id="guide">
+          <h3>Follow the beat</h3>
+          <p>
+            Watch the blocks slide toward your shoes. Match
+            <b class="pink">L to your left</b> and
+            <b class="blue">R to your right</b> as each block reaches its pad.
+          </p>
+          <h3>Camera mode</h3>
+          <p>
+            Prop up your phone, face the screen and step back until your full
+            body is visible. Lift the matching knee to the beat, then lower it.
+            For HOLD, keep it raised until the trail ends.
+          </p>
+          <h3>Touch mode</h3>
+          <p>
+            Tap or hold the left or right side of the track. On a keyboard, use
+            ← and →.
+          </p>
+          <button class="primary" data-close>Got it</button>
+        </section>
+        <section id="calibrate">
+          <div id="preview"></div>
+          <h3 id="status" role="status"></h3>
+          <p id="framing"></p>
+          <button class="link" id="fallback">Use touch instead</button>
+        </section>
+        <section id="paused">
+          <p id="reason"></p>
+          <button class="primary" id="resume">Resume</button>
+          <button class="link" data-close>Quit to menu</button>
+        </section>
+        <section id="results">
+          <h3 id="record"></h3>
+          <strong id="total"></strong>
+          <div id="stats"></div>
+          <button class="primary" id="replay">Play again</button>
+          <button class="link" data-close>Main menu</button>
+        </section>
+      </dialog>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
