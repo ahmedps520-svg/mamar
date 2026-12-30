@@ -160,6 +160,27 @@
             </button>
           </div>
           <p id="hint"></p>
+          <h3>Soundtrack</h3>
+          <div id="trackRow">
+            <svg viewBox="0 0 26 26" aria-hidden="true">
+              <path
+                d="M1 10h3v7H1zm5-6h3v18H6zm5 3h3v12h-3zm5-6h3v24h-3zm5 8h3v8h-3z"
+              />
+            </svg>
+            <div class="trackDetails">
+              <strong id="trackName">Step Sync</strong>
+              <span id="trackTime">0:52 · 120 BPM</span>
+            </div>
+            <button id="pickVideo">Upload video</button>
+            <input
+              type="file"
+              id="videoFile"
+              accept="video/*,.mov,.mp4,.m4v,.webm"
+              hidden
+            />
+          </div>
+          <div id="trackMessage" role="status"></div>
+          <button class="link" id="restore" hidden>Use original track</button>
           <h3>Difficulty</h3>
           <div class="choice" data-choice="level">
             <button value="easy">Easy</button
@@ -207,6 +228,13 @@
             Keep your heels down. Lift the matching toes, then tap the floor on
             the beat. For HOLD, keep those toes up until the trail ends.
           </p>
+          <h3>Play a video’s music</h3>
+          <p>
+            Choose Upload video in Play mode. Select an MP4, MOV or WebM with a
+            clear beat, up to 10 minutes. Step Sync finds the beats on your
+            device and plays the audio after a countdown. Reloading clears the
+            selection.
+          </p>
           <h3>Touch mode</h3>
           <p>
             Tap or hold the left or right side of the track. On a keyboard, use
@@ -218,6 +246,14 @@
           <div id="preview"></div>
           <h3 id="status" role="status"></h3>
           <p id="framing"></p>
+          <div id="tapTest" hidden>
+            <span class="pink">L <b id="leftCount">0</b></span>
+            <button
+              id="quickSense"
+              aria-label="Switch tap sensitivity"
+            ></button>
+            <span class="blue">R <b id="rightCount">0</b></span>
+          </div>
           <button class="primary" id="cameraPlay" hidden disabled>
             Start game
           </button>

@@ -727,3 +727,134 @@ progress::-webkit-progress-value {
     font-size: 16px;
   }
 }
+
+#trackRow,
+#tapTest {
+  background: #10092f;
+  border: 1px solid #533494;
+  border-radius: 13px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+#trackRow {
+  padding: 8px 8px 8px 13px;
+}
+#trackRow svg {
+  color: var(--blue);
+  width: 27px;
+  height: 27px;
+  filter: drop-shadow(0 0 5px #2fcfff6e);
+}
+.trackDetails {
+  flex: 1;
+  min-width: 0;
+}
+.trackDetails strong,
+#trackTime {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trackDetails strong {
+  font-size: 17px;
+  font-weight: 800;
+}
+#trackTime {
+  font-size: 13px;
+  color: #c9b6f5;
+  margin-top: 3px;
+}
+#pickVideo,
+#quickSense {
+  color: #e8dcff;
+  font-size: 15px;
+  font-weight: 800;
+  border: 1px solid #8663e5;
+  border-radius: 9px;
+  background: #3f248c;
+  min-height: 44px;
+  padding: 0 11px;
+}
+#trackMessage {
+  font-size: 14px;
+  color: #cbc0ed;
+  margin-top: 7px;
+}
+#trackMessage:empty {
+  display: none;
+}
+#trackMessage.error {
+  color: #ff9cba;
+}
+#restore {
+  font-size: 15px;
+  margin: 1px auto -10px;
+  color: var(--blue);
+}
+#trackRow.busy svg {
+  color: var(--yellow);
+}
+#begin:disabled {
+  opacity: 0.5;
+}
+#tapTest {
+  justify-content: space-between;
+  padding: 4px 10px;
+  margin-top: 10px;
+  gap: 4px;
+}
+#tapTest span {
+  font-size: 17px;
+  font-weight: 900;
+  min-width: 35px;
+  text-align: center;
+}
+#tapTest b {
+  color: white;
+}
+#quickSense {
+  font-size: 14px;
+  padding: 0 6px;
+  min-height: 40px;
+}
+#hint {
+  font-size: 16px;
+  margin: 11px 0;
+}
+#setup h3 {
+  margin: 16px 0 8px;
+}
+#preview #feed {
+  width: min(
+    100%,
+    calc(max(188px, min(45dvh, 87dvh - 315px)) * var(--ratio, 0.75))
+  );
+}
+@media (max-height: 750px) {
+  #panel:has(#setup:not([hidden])) {
+    padding-block: 18px;
+  }
+  #panel:has(#setup:not([hidden])) h2 {
+    margin-bottom: 16px;
+  }
+  #setup h3 {
+    margin-top: 12px;
+  }
+  #setup .primary {
+    height: 52px;
+    margin-top: 15px;
+  }
+  #trackRow {
+    padding: 6px;
+    gap: 7px;
+  }
+  #pickVideo {
+    padding-inline: 8px;
+  }
+  #calibrate p {
+    font-size: 15px;
+  }
+}

@@ -124,7 +124,30 @@ try {
   assert.equal(await page.evaluate(() => window.constraints.audio), false);
   // Start must be available with both feet flat and zero practice taps.
   await page.getByText("Ready to play").waitFor();
+  const move = async (lane) => {
+    await page.evaluate(
+      (i) => window.paint(i === 0 ? 17 : 0, i === 1 ? 17 : 0),
+      lane,
+    );
+    await page.waitForTimeout(230);
+    await page.evaluate(() => window.paint());
+  };
   await snap("align");
+  await page.click("#quickSense");
+  assert.match(await page.locator("#quickSense").innerText(), /High/);
+  await page.waitForTimeout(450);
+  await move(0);
+  await page.waitForFunction(
+    () => document.getElementById("leftCount").textContent === "1",
+  );
+  await page.waitForTimeout(180);
+  await move(1);
+  await page.waitForFunction(
+    () => document.getElementById("rightCount").textContent === "1",
+  );
+  await page.click("#quickSense");
+  await page.click("#quickSense");
+  await snap("practice");
   await page.click("#torch");
   await page.waitForSelector('#torch[aria-pressed="true"]');
   await page.waitForSelector("#cameraPlay:enabled");
@@ -156,14 +179,6 @@ try {
   await page.evaluate(() => (window.beat = 2.04));
   await page.waitForTimeout(250);
   assert.equal(await page.locator("#score").innerText(), "000000");
-  const move = async (lane) => {
-    await page.evaluate(
-      (i) => window.paint(i === 0 ? 17 : 0, i === 1 ? 17 : 0),
-      lane,
-    );
-    await page.waitForTimeout(230);
-    await page.evaluate(() => window.paint());
-  };
   await move(0);
   await page.waitForFunction(
     () => document.querySelector("#score").textContent === "000100",

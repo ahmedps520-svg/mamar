@@ -70,8 +70,9 @@ export function makeChart(level) {
 }
 
 export class Round {
-  constructor(level, report) {
-    this.notes = makeChart(level);
+  constructor(level, report, chart = makeChart(level), length = duration) {
+    this.duration = length;
+    this.notes = chart;
     this.level = level;
     this.window = levels[level].window;
     this.travel = levels[level].travel;

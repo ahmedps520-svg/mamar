@@ -2,6 +2,8 @@ import "./style.css";
 import { initScene, render } from "./scene.js";
 import { Round, duration, makeChart } from "./game.js";
 
+import { leadIn, videoChart } from "./beats.js";
+import { importSong } from "./import-song.js";
 import { cameraIssue } from "./capture.js";
 import { Camera } from "./camera.js";
 import * as audio from "./audio.js";
@@ -27,6 +29,80 @@ try {
     options.level = "normal";
 } catch {}
 const digits = (n) => String(n).padStart(6, "0");
+let song = null,
+  importing = null,
+  importError = "";
+const chart = () =>
+  song ? videoChart(song.analysis, options.level) : makeChart(options.level);
+const roundLength = () =>
+  song ? song.leadIn + Math.ceil(song.buffer.duration * 1000) + 500 : duration;
+function updateTrack() {
+  const seconds = Math.round(song?.buffer.duration ?? duration / 1000);
+  const tempo = song ? song.analysis.bpm : 120;
+  $("trackName").textContent = song
+    ? song.name.replace(/\.[^.]+$/, "")
+    : "Step Sync";
+  $("trackTime").textContent =
+    Math.floor(seconds / 60) +
+    ":" +
+    String(seconds % 60).padStart(2, "0") +
+    (tempo ? " · " + tempo + " BPM" : " · Free rhythm");
+  $("pickVideo").textContent = importing
+    ? "Cancel"
+    : song
+      ? "Change"
+      : "Upload video";
+  $("restore").hidden = !song || !!importing;
+  $("trackRow").classList.toggle("busy", !!importing);
+  $("trackMessage").classList.toggle("error", !!importError);
+  if (!importing)
+    $("trackMessage").textContent =
+      importError ||
+      (song
+        ? options.muted || !options.music
+          ? "Music is off in Settings."
+          : ""
+        : "Turn a video’s audio into playable beats.");
+  $("begin").disabled = !!importing;
+}
+function cancelImport() {
+  importing?.abort();
+  importing = null;
+  importError = "";
+  updateTrack();
+}
+$("pickVideo").onclick = () => {
+  if (importing) cancelImport();
+  else $("videoFile").click();
+};
+$("restore").onclick = () => {
+  song = null;
+  importError = "";
+  save();
+};
+$("videoFile").onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file || state !== "setup") return;
+  cancelImport();
+  const task = (importing = new AbortController());
+  const setStatus = (text) => {
+    if (importing === task) $("trackMessage").textContent = text;
+  };
+  updateTrack();
+  setStatus("Reading audio…");
+  try {
+    const result = await importSong(file, setStatus, task.signal);
+    if (importing === task) song = { ...result, leadIn };
+  } catch (error) {
+    if (importing === task) importError = error.message;
+  } finally {
+    if (importing === task) {
+      importing = null;
+      save();
+    }
+  }
+};
 let state = "home",
   round,
   elapsed = 0,
@@ -77,14 +153,19 @@ function save() {
     expert: "Fast runs",
   }[options.level];
   $("chartInfo").textContent =
-    makeChart(options.level).length + " notes · " + difficulty;
+    chart().length + " notes · " + (song ? "From video" : difficulty);
+  updateTrack();
+  $("quickSense").textContent =
+    "Sensitivity · " +
+    options.sensitivity[0].toUpperCase() +
+    options.sensitivity.slice(1);
   $("begin").textContent = isCamera() ? "Enable camera" : "Play now";
   $("hint").textContent = isCamera()
-    ? "Point the rear camera straight down. Keep your feet flat and a little apart for automatic setup."
+    ? "Aim the rear camera at both feet. Keep your heels down and tap your toes to the beat."
     : "Tap the matching side when a block reaches a shoe. You can also use the left and right arrow keys.";
   $("privacy").textContent = isCamera()
     ? "Video stays on this device. Nothing is recorded."
-    : "No camera required.";
+    : "Videos stay on your device.";
   $("sense").textContent = {
     low: "Use a bigger toe tap. Helps if your hands shake.",
     normal: "Keep your heels down and tap your toes.",
@@ -121,6 +202,7 @@ function resetInput() {
   pointers.clear();
 }
 function home() {
+  cancelImport();
   session++;
   camera.stop();
   release();
@@ -186,6 +268,7 @@ function trackingError(error, stage) {
   openPanel("calibrate");
   $("heading").textContent = "Camera";
   $("cameraPlay").hidden = true;
+  $("tapTest").hidden = true;
   $("status").dataset.ready = "false";
   $("status").textContent = issue.title;
   $("framing").textContent = issue.message;
@@ -212,11 +295,25 @@ $("copyLink").onclick = async () => {
     $("address").select();
   }
 };
+$("recenter").addEventListener("click", () => {
+  $("leftCount").textContent = $("rightCount").textContent = "0";
+});
+$("quickSense").onclick = () => {
+  options.sensitivity = { normal: "high", high: "low", low: "normal" }[
+    options.sensitivity
+  ];
+  if (camera.tracker) {
+    camera.sensitivity = options.sensitivity;
+    camera.tracker.setSensitivity(options.sensitivity);
+    camera.tracker.settle(performance.now());
+  }
+  save();
+};
 function setupPrompt(ready, feet, dark) {
   if (ready)
     return [
       "Ready to play",
-      "If a ring is off, touch that toe tip in the preview to move it.",
+      "Touch a toe tip to fix its ring. Test a tap to see the count below.",
     ];
   if (dark)
     return [
@@ -255,6 +352,8 @@ function trackingFrame({ ready, feet, dark }, stamp, capture) {
     if (ready)
       feet.forEach((foot, i) => {
         if (!foot.tap) return;
+        const counter = $(i ? "rightCount" : "leftCount");
+        counter.textContent = String(Number(counter.textContent) + 1);
         camera.tracker.learn(i, foot.peak);
         audio.blip(i ? 1.4 : 1.16);
       });
@@ -271,7 +370,7 @@ function trackingFrame({ ready, feet, dark }, stamp, capture) {
   setLive(true);
   const beat = audio.position() - Math.min(110, performance.now() - capture);
   for (const [i, foot] of feet.entries()) {
-    lifts[i] = foot.raised ? 1 : 0;
+    lifts[i] = foot.raised ? 1 : foot.motion;
     if (state === "playing") {
       if (foot.tap && !holdInput[i]) round.press(i, beat, "tap");
       if (foot.raised && !down[i])
@@ -298,6 +397,8 @@ async function setupCamera(retryPreview = false) {
   const token = ++session;
   $("cameraPlay").hidden = true;
   $("cameraPlay").disabled = true;
+  $("tapTest").hidden = true;
+  $("leftCount").textContent = $("rightCount").textContent = "0";
   openPanel("calibrate");
   $("preview").append($("feed"));
   $("status").dataset.ready = "false";
@@ -311,12 +412,14 @@ async function setupCamera(retryPreview = false) {
       : camera.start(options.sensitivity));
     if (!playing || token !== session) return;
     $("cameraPlay").hidden = false;
+    $("tapTest").hidden = false;
     $("cameraPlay").textContent = round ? "Resume" : "Start game";
   } catch (e) {
     if (token === session) trackingError(e);
   }
 }
 function begin() {
+  if (importing) return;
   audio.unlock(options);
   round = null;
   elapsed = 0;
@@ -348,10 +451,11 @@ function startPlaying() {
     resumeAt = performance.now() + 1600;
     state = "resuming";
   } else {
-    round = new Round(options.level, judge);
+    round = new Round(options.level, judge, chart(), roundLength());
+    $("progress").max = round.duration;
     $("score").textContent = digits(0);
     state = "playing";
-    audio.play(0);
+    audio.play(0, song);
   }
 }
 function pause(reason = "") {
@@ -484,7 +588,7 @@ let lastDraw = -Infinity;
 function frame(now) {
   if (state === "resuming") {
     if (now >= resumeAt) {
-      audio.play(elapsed);
+      audio.play(elapsed, song);
       state = "playing";
     } else announce(String(Math.ceil((resumeAt - now) / 550)));
   }
@@ -500,7 +604,7 @@ function frame(now) {
     if (state === "playing") {
       round.update(elapsed, down, isCamera() ? 115 : 0);
       $("progress").value = elapsed;
-      if (elapsed >= duration) finish();
+      if (elapsed >= round.duration) finish();
       else if (elapsed >= announceUntil) {
         if (elapsed < 1500) announce(String(3 - Math.floor(elapsed / 500)));
         else if (!isCamera() && elapsed < 1970) announce("GO!");
@@ -525,7 +629,10 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 initScene($("stage"));
-if (location.pathname.endsWith("/camera.html")) {
+if (
+  location.pathname.endsWith("/camera.html") ||
+  location.pathname.endsWith("/remix.html")
+) {
   options.mode = "camera";
   openPanel("setup");
 }

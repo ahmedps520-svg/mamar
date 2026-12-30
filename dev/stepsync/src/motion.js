@@ -209,10 +209,10 @@ function surroundings(base, frame, lane) {
   const x = b.x - a.x,
     y = b.y - a.y,
     size = x * x + y * y;
-  if (size < 30 * 30) return 0;
+  if (size < 30 * 30) return null;
   const h = frame.image.length / WIDTH;
   const light = frame.mean - base.mean;
-  if (Math.abs(light) > 12) return 0;
+  if (Math.abs(light) > 12) return null;
   const image = smooth(frame);
   const source = smooth(base);
   const samples = [];
@@ -264,7 +264,7 @@ function surroundings(base, frame, lane) {
     return n ? error / n : Infinity;
   }
   const still = cost(0, 0);
-  if (still < 0.15) return 0;
+  if (still < 0.15) return null;
   // Compare a stationary pair to one independent toe. Refine around the
   // better fit in two small steps to allow for simultaneous camera motion.
   const dx = B.x - A.x - x,
@@ -294,21 +294,27 @@ function surroundings(base, frame, lane) {
         }
       }
   }
-  // Require an independent shift along the observed motion and a
-  // measurable drop in average error, even on low-texture surfaces.
-  const alignment = (cx * dx + cy * dy) / Math.max(1, len(dx, dy));
-  if (alignment < 1.35 || len(cx, cy) < 1.7) return 0;
-  if (still - best < 0.65) return 0;
-  return (still - best) / still;
+  const sign = lane === 0 ? 1 : -1;
+  return {
+    x: cx * sign,
+    y: cy * sign,
+    d: len(cx, cy),
+    score: (still - best) / Math.max(1.8, still),
+    error: best,
+  };
 }
 
 export class FootTracker {
   constructor(sensitivity = "normal") {
-    this.factor = { low: 1.42, normal: 1, high: 0.75 }[sensitivity];
+    this.setSensitivity(sensitivity);
     this.thresholds = [1.55, 1.55];
     this.history = [];
     this.guides = [{}, {}];
     this.cooldown = 0;
+  }
+  setSensitivity(sensitivity) {
+    this.factor = { low: 1.42, normal: 1, high: 0.78 }[sensitivity];
+    this.minShift = sensitivity === "high" ? 1.3 : 1.7;
   }
   aim(lane, x, y) {
     this.guides[lane] = {
@@ -324,11 +330,12 @@ export class FootTracker {
     this.clear();
   }
   settle(time) {
+    this.motion = [0, 0];
     this.active = null;
     this.base = null;
     this.history = [];
     this.cooldownLane = null;
-    this.scoreFrom = this.cooldown = time + 230;
+    this.scoreFrom = this.cooldown = time + 120;
   }
   clear() {
     this.settle(0);
@@ -403,14 +410,24 @@ export class FootTracker {
     // Reject interrupted capture rather than continuing a stale lift.
     if (this.history.length && time - this.history.at(-1).time > 300)
       this.settle(time);
+    this.motion = [0, 0];
     const sample = { points, time, delta, image, mean: average(image) };
     const history = this.history;
     history.push(sample);
     while (history.length > 2 && time - history[0].time > 360) history.shift();
     if (time < this.scoreFrom || history.length < 2) return null;
     if (this.active !== null) {
-      const x = delta.x - this.base.delta.x,
+      let x = delta.x - this.base.delta.x,
         y = delta.y - this.base.delta.y;
+      // Correct the return as well as the initial lift. A rotating phone
+      // can otherwise keep the raw toe separation far from its origin.
+      const age = time - this.raisedAt;
+      const fit =
+        age < 430 ? surroundings(this.base, sample, this.active) : null;
+      if (fit && fit.error < 7 && (fit.score > 0.25 || fit.d < 1.25)) {
+        x = fit.x;
+        y = fit.y;
+      }
       const d = len(x, y);
       if (d > this.peak) {
         this.peak = d;
@@ -433,7 +450,12 @@ export class FootTracker {
       }
       // A single camera frame cannot start a hold or register a tap.
       if (!this.confirmed) {
-        if (surroundings(this.base, sample, this.active) > 0.28)
+        if (
+          fit &&
+          fit.score > 0.28 &&
+          fit.d >= this.confirmShift &&
+          fit.x * this.axis.x + fit.y * this.axis.y > 1.1
+        )
           this.confirmed = true;
         else if (this.frames >= 2) {
           this.active = null;
@@ -454,11 +476,11 @@ export class FootTracker {
     for (let j = history.length - 2; j >= 0; j--) {
       const base = history[j],
         dt = time - base.time;
-      if (dt > 130 && (j < history.length - 2 || dt > 300)) break;
+      if (dt > 170 && (j < history.length - 2 || dt > 300)) break;
       const x = delta.x - base.delta.x,
         y = delta.y - base.delta.y;
       const d = len(x, y);
-      if (d < 0.8) continue;
+      if (d < 0.65) continue;
       let prev = j;
       while (prev > 0 && base.time - history[prev].time < 90) prev--;
       const start = history[prev];
@@ -477,34 +499,53 @@ export class FootTracker {
       const threshold = this.thresholds[lane] * this.factor;
       const dominance = distances[lane] - distances[1 - lane];
       if (
-        d < threshold ||
-        dominance < Math.max(0.45, threshold * 0.25) ||
+        d < Math.max(1.55, threshold) * 0.5 ||
+        dominance < Math.max(0.5, threshold * 0.24) ||
         distances[lane] < 0.7 * d
       )
         continue;
-      const score = dominance / (0.7 + dt / 165);
+      // Look farther back for small or slow lifts, while favoring recent
+      // frames during a fast sequence of opposite-foot taps.
+      const score = dominance / (0.7 + dt / 165 + Math.max(0, dt - 115) / 45);
       if (!best || score > best.score) best = { score, lane, x, y, d, base };
     }
-    if (best) {
-      const scores = [0, 1].map((lane) =>
-        surroundings(best.base, sample, lane),
-      );
-
-      const lane =
-        scores[1 - best.lane] > scores[best.lane] + 0.1
-          ? 1 - best.lane
-          : best.lane;
-      if (scores[lane] < 0.335 || best.d < this.thresholds[lane] * this.factor)
-        return null;
-      if (time < this.cooldown && lane === this.cooldownLane) return null;
-      this.active = lane;
-      this.raisedAt = time;
-      this.base = best.base;
-      this.confirmed = false;
-      this.peak = best.d;
-      this.axis = { x: best.x / best.d, y: best.y / best.d };
-      this.frames = 1;
-    }
+    if (!best) return null;
+    const fits = [0, 1].map((lane) => surroundings(best.base, sample, lane));
+    const lane =
+      (fits[1 - best.lane]?.score || 0) > (fits[best.lane]?.score || 0) + 0.1
+        ? 1 - best.lane
+        : best.lane;
+    const fit = fits[lane];
+    if (!fit || (lane === this.cooldownLane && time < this.cooldown))
+      return null;
+    const alignment = (fit.x * best.x + fit.y * best.y) / best.d;
+    // Show small changes immediately, while scoring still requires a
+    // consistent direction over multiple frames and a return to rest.
+    if (alignment > 0.6 && fit.score > 0.17)
+      this.motion[lane] = Math.min(0.6, fit.d / 5);
+    // Permit subtler shifts only with a clean match and a stationary
+    // reference foot. This protects high sensitivity against wrist roll.
+    const p = points[1 - lane],
+      q = best.base.points[1 - lane];
+    const steady =
+      fit.score > 0.62 && len(p.x - q.x, p.y - q.y) < 0.6 && fit.error < 1.5;
+    const minShift = steady ? this.minShift : 1.7;
+    if (
+      fit.d < Math.max(minShift, this.thresholds[lane] * this.factor) ||
+      // Ignore a small residual if most of the apparent shift was camera roll.
+      fit.d < best.d * 0.4 ||
+      alignment < 1.0 ||
+      fit.score < 0.32
+    )
+      return null;
+    this.confirmShift = minShift;
+    this.active = lane;
+    this.raisedAt = time;
+    this.base = best.base;
+    this.confirmed = false;
+    this.peak = fit.d;
+    this.axis = { x: fit.x / fit.d, y: fit.y / fit.d };
+    this.frames = 1;
     return null;
   }
   result(points, tapped = null, found = null, dark = false) {
@@ -517,6 +558,7 @@ export class FootTracker {
         y: p.y / this.height,
         found: found ? !!found[i] : !!this.anchor,
         manual: !!this.guides[i].manual,
+        motion: this.active === i ? 0.65 : this.motion?.[i] || 0,
         raisedAt: this.active === i ? this.raisedAt : null,
         raised: this.active === i && this.confirmed,
         tap: tapped === i,

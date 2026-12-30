@@ -1,5 +1,5 @@
 // Use the audio clock for both the backing track and the falling blocks.
-let ctx, track, fx, source, master, musicGain, fxGain, startTime;
+let ctx, track, custom, fx, source, master, musicGain, fxGain, startTime;
 const clock = () => (ctx ? ctx.currentTime * 1000 : performance.now());
 export const position = () => clock() - startTime;
 export function unlock(options) {
@@ -19,7 +19,7 @@ export function unlock(options) {
     read("./drive.mp3")
       .then((buffer) => {
         track = buffer;
-        if (startTime !== undefined) play(position());
+        if (!custom && startTime !== undefined) play(position());
       })
       .catch(console.warn);
   }
@@ -36,15 +36,20 @@ export function stop() {
   source?.stop();
   source = null;
   startTime = undefined;
+  custom = null;
 }
-export function play(offset) {
+export function play(offset, song = null) {
   stop();
   startTime = clock() - offset;
-  if (!track) return;
+  custom = song;
+  const buffer = song ? song.buffer : track;
+  if (!ctx || !buffer) return;
+  const seconds = (offset - (song?.leadIn || 0)) / 1000;
+  if (seconds >= buffer.duration) return;
   source = ctx.createBufferSource();
-  source.buffer = track;
+  source.buffer = buffer;
   source.connect(musicGain);
-  source.start(0, Math.max(0, offset / 1000));
+  source.start(ctx.currentTime + Math.max(0, -seconds), Math.max(0, seconds));
 }
 export function blip(rate = 1) {
   if (!fx) return;

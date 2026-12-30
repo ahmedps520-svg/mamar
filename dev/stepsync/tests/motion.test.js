@@ -256,3 +256,33 @@ test("manual rings stay where touched near a side and a slow feed can still scor
   }
   assert.deepEqual(taps, [1]);
 });
+
+test("small alternating taps still return to the correct side during handheld sway", () => {
+  const { step, taps } = fixture();
+  let matched = 0;
+  const amplitude = [0, 0, 0, 0, 0.1, 0.45, 0.8, 1, 0.9, 0.7, 0.4, 0, 0, 0, 0];
+  for (let i = 0; i < 180; i++) {
+    const side = Math.floor(i / 15) % 2;
+    const f = step({
+      tx: 3.5 * Math.sin(0.22 * i) + 0.9 * Math.cos(0.43 * i),
+      ty: 3.8 * Math.sin(0.17 * i) + 0.7 * Math.cos(0.51 * i),
+      zoom: 1 + 0.009 * Math.cos(0.23 * i),
+      rotate: 0.022 * Math.cos(0.214 * i) + 0.006 * Math.sin(0.33 * i),
+      light: 5 * Math.sin(0.18 * i),
+      [side ? "right" : "left"]: 3.4 * amplitude[i % 15],
+    });
+    if (f.feet[side].tap && Math.abs((i % 15) - 10) <= 2) matched++;
+  }
+  assert.ok(matched >= 10, "matched " + matched + " of 12");
+  assert.equal(taps.length, matched);
+});
+test("show a lift immediately without awarding a hit until it returns", () => {
+  const { step, taps } = fixture();
+  const first = step({ right: 4 });
+  assert.ok(first.feet[1].motion > 0);
+  assert.equal(first.feet[1].raised, false);
+  assert.deepEqual(taps, []);
+  assert.equal(step({ right: 4 }).feet[1].raised, true);
+  step();
+  assert.deepEqual(taps, [1]);
+});

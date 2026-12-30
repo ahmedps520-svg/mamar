@@ -17,6 +17,7 @@ export default defineConfig({
         // A direct entry point that older offline builds have not cached.
         copyFileSync("dist/index.html", "dist/play.html");
         copyFileSync("dist/index.html", "dist/camera.html");
+        copyFileSync("dist/index.html", "dist/remix.html");
         const files = readdirSync("dist", {
           recursive: true,
           withFileTypes: true,
