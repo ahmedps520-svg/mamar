@@ -115,7 +115,12 @@ function match(image, p, exposure, range) {
       }
     }
   }
-  search(Math.round(p.dx), Math.round(p.dy), range, 2);
+  if (w < 12) {
+    // Fine search near the last position prevents jumps between similar patches.
+    search(Math.round(p.dx), Math.round(p.dy), 3, 1);
+    if (best > p.contrast * 0.6)
+      search(Math.round(p.dx), Math.round(p.dy), range, 2);
+  } else search(Math.round(p.dx), Math.round(p.dy), range, 2);
   search(u, v, 2, 1);
   if (!Number.isFinite(best)) return false;
   const e = cost(u, v);
@@ -173,7 +178,9 @@ function stabilize(floor) {
 
 export class FootTracker {
   constructor(sensitivity = "normal") {
-    this.threshold = { low: 2.65, normal: 1.65, high: 1.05 }[sensitivity];
+    this.factor = { low: 1.42, normal: 1, high: 0.75 }[sensitivity];
+    this.thresholds = [1.55, 1.55];
+    this.history = [];
     this.guides = [0.26, 0.74].map((x) => ({ x: Math.round(WIDTH * x), y: 0 }));
     this.cooldown = 0;
   }
@@ -183,10 +190,12 @@ export class FootTracker {
       y: clamp(Math.round(y * this.height), 26, this.height - 31),
       manual: true,
     };
+    this.thresholds[lane] = 1.55;
     this.clear();
   }
   clear() {
     this.active = null;
+    this.history = [];
     this.anchor = null;
   }
   reference(image, points, time) {
@@ -202,6 +211,7 @@ export class FootTracker {
         if (p.contrast >= 3.5) this.floor.push(p);
       }
     }
+
     this.mean = average(image);
     this.since = time;
   }
@@ -222,7 +232,7 @@ export class FootTracker {
         if (this.anchor.some((p) => p.contrast < 7)) this.clear();
       }
       this.cooldownLane = null;
-      this.validFrom = this.cooldown = time + 240;
+      this.validFrom = this.cooldown = time + 230;
       return this.result(
         points.map((p, i) => p || this.guides[i]),
         false,
@@ -244,50 +254,111 @@ export class FootTracker {
       this.clear();
       return this.result(this.guides, false);
     }
-    const [l, r] = this.anchor;
-    const relative = len(l.dx - r.dx, l.dy - r.dy);
     const floorMotion = stabilize(
-      this.floor.filter((p) => match(image, p, exposure, 8)),
+      this.floor.filter((p) => match(image, p, exposure, 6)),
     );
-    // With a featureless floor use the quieter foot as the reference.
-    const distances = this.anchor.map((p) =>
-      floorMotion ? floorMotion(p) : len(p.dx, p.dy),
-    );
-    const lane = distances[0] > distances[1] ? 0 : 1;
-    const strength = (i) =>
-      floorMotion ? Math.min(distances[i], relative + 0.55) : relative;
-    let tapped = null;
-    if (this.active !== null) {
-      const d = strength(this.active);
-      this.peak = Math.max(this.peak, d);
-      if (d < Math.max(this.threshold * 0.54, this.peak * 0.43)) {
-        if (time - this.raisedAt >= 28) tapped = this.active;
-        this.cooldownLane = this.active;
-        this.active = null;
-        this.cooldown = time + 105;
-        this.reference(image, points, time);
-      } else if (time - this.raisedAt > 2100) {
-        this.clear();
-        return this.result(points, false);
-      }
-    } else if (
-      (time >= this.cooldown ||
-        (time >= this.validFrom && lane !== this.cooldownLane)) &&
-      strength(lane) >= this.threshold &&
-      distances[lane] - distances[1 - lane] > this.threshold * 0.42 &&
-      (floorMotion || distances[1 - lane] < distances[lane] * 0.3)
-    ) {
-      this.active = lane;
-      this.peak = strength(lane);
-      this.raisedAt = time;
-    } else if (
-      time < this.cooldown ||
-      time - this.since >= 200 ||
-      Math.abs(exposure) > 10
-    ) {
+    const tapped = this.gesture(points, time, floorMotion);
+    // Refresh the visual template separately from the resting geometry. A tap
+    // may span several template updates, especially on a moving phone.
+    if (time - this.since >= 165 || Math.abs(exposure) > 10)
       this.reference(image, points, time);
-    }
     return this.result(points, time >= this.validFrom, tapped);
+  }
+  // Adapt to each foot's range during the practice taps, then freeze it.
+  learn(lane, peak) {
+    this.thresholds[lane] = clamp(peak * 0.33, 1.13, 2.35);
+  }
+  gesture(points, time, floorMotion) {
+    const x0 = points[0].x - points[1].x,
+      y0 = points[0].y - points[1].y;
+    const delta = { x: x0, y: y0 };
+    const sample = { points, time, delta };
+    const history = this.history;
+    history.push(sample);
+    while (history.length > 2 && time - history[0].time > 360) history.shift();
+    if (time < this.validFrom || history.length < 2) return null;
+    if (this.active !== null) {
+      const x = delta.x - this.origin.x,
+        y = delta.y - this.origin.y;
+      const d = len(x, y);
+      if (d > this.peak) {
+        this.peak = d;
+        this.axis = { x: x / d, y: y / d };
+      }
+      const projected = x * this.axis.x + y * this.axis.y;
+      if (
+        projected < Math.max(0.75, this.peak * 0.44) ||
+        d < this.peak * 0.48
+      ) {
+        const lane = this.active;
+        const duration = time - this.raisedAt;
+        this.active = null;
+        this.cooldownLane = lane;
+        this.cooldown = time + 115;
+        this.history = [sample];
+        return this.frames >= 2 && duration >= 44 && duration < 1500
+          ? lane
+          : null;
+      }
+      this.frames++;
+      if (time - this.raisedAt > 1750) {
+        this.active = null;
+        this.history = [sample];
+      }
+      return null;
+    }
+    if (time < this.cooldown && history.length > 2) history.shift();
+    // Subtract the motion shared by both feet. On a plain floor we estimate
+    // the phone's velocity from the frames immediately preceding the lift.
+    let best = null;
+    for (let j = history.length - 2; j >= 0; j--) {
+      const base = history[j],
+        dt = time - base.time;
+      if (dt > 130) break;
+      const x = delta.x - base.delta.x,
+        y = delta.y - base.delta.y;
+      const d = len(x, y);
+      if (d < 0.8) continue;
+      let prev = j;
+      while (prev > 0 && base.time - history[prev].time < 90) prev--;
+      const start = history[prev];
+      const scale =
+        start === base ? 0 : Math.min(1.5, dt / (base.time - start.time));
+      const distances = points.map((p, i) => {
+        const a = base.points[i],
+          b = start.points[i];
+        return len(
+          p.x - a.x - (a.x - b.x) * scale,
+          p.y - a.y - (a.y - b.y) * scale,
+        );
+      });
+      const lane = distances[0] > distances[1] ? 0 : 1;
+      if (time < this.cooldown && lane === this.cooldownLane) continue;
+      const threshold = this.thresholds[lane] * this.factor;
+      const dominance = distances[lane] - distances[1 - lane];
+      if (
+        d < threshold ||
+        dominance < Math.max(0.62, threshold * 0.4) ||
+        distances[lane] < 0.7 * d
+      )
+        continue;
+      if (floorMotion) {
+        const a = floorMotion(this.anchor[lane]),
+          b = floorMotion(this.anchor[1 - lane]);
+        if (Math.max(a, b) < threshold * 0.65 || a < b * 0.5) continue;
+      }
+      const score = dominance / (0.7 + dt / 165);
+      if (!best || score > best.score) best = { score, lane, x, y, d, base };
+    }
+    if (best) {
+      this.active = best.lane;
+      this.raisedAt = time;
+      this.origin = { ...best.base.delta };
+      this.peak = best.d;
+      this.axis = { x: best.x / best.d, y: best.y / best.d };
+      this.frames = 1;
+    }
+    return null;
   }
   result(points, ready, tapped = null) {
     return {
@@ -297,6 +368,7 @@ export class FootTracker {
         y: p.y / this.height,
         raised: this.active === i,
         tap: tapped === i,
+        peak: tapped === i ? this.peak : 0,
       })),
     };
   }

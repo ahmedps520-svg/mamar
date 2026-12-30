@@ -36,7 +36,9 @@ try {
   await click("#settings [data-close]");
   await click("[data-open=setup]");
   await click("#begin");
-  await page.getByText("Camera unavailable").waitFor();
+  await page.getByText("Camera access blocked").waitFor();
+  await click("#retry");
+  await page.getByText("NotAllowedError").waitFor();
   await click("#fallback");
   await jump(2);
   await page.touchscreen.tap(80, 630);

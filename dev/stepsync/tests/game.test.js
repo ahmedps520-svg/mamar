@@ -13,17 +13,31 @@ test("return taps and sustained lifts score different notes", () => {
   round.press(hold.lane, hold.at, "hold");
   assert.equal(hold.active, true);
 });
-test("off-beat presses do not score and a miss breaks the combo", () => {
+test("a wrong foot consumes the note, including when followed by the right foot", () => {
   const round = new Round("normal", () => {});
-  round.press(0, 1500);
   round.press(1, 2000);
-  assert.equal(round.score, 0);
-  round.press(0, 2180);
-  round.press(0, 2190);
-  assert.equal(round.score, 60);
-  round.update(3300, [false, false]);
-  assert.equal(round.combo, 0);
+  round.press(0, 2010);
   assert.equal(round.missed, 1);
+  assert.equal(round.score, 0);
+});
+test("stray taps cost points and reset combos on Normal and above", () => {
+  const round = new Round("normal", () => {});
+  round.press(0, 2000);
+  round.press(1, 2500);
+  assert.equal(round.extras, 1);
+  assert.equal(round.combo, 0);
+  assert.equal(round.score, 60);
+  round.press(1, 3130);
+  assert.equal(round.good, 1);
+  round.update(4230, [false, false]);
+  assert.equal(round.missed, 1);
+});
+test("camera processing time does not consume a valid hit window", () => {
+  const r = new Round("expert", () => {});
+  r.update(2160, [false, false], 80);
+  r.press(0, 2090, "tap");
+  assert.equal(r.good, 1);
+  assert.equal(r.missed, 0);
 });
 test("a hold released early misses, and cannot be counted twice", () => {
   const round = new Round("easy", () => {});
@@ -36,16 +50,19 @@ test("a hold released early misses, and cannot be counted twice", () => {
   assert.equal(round.missed, 1);
   assert.equal(round.score, 0);
 });
-for (const level of ["easy", "normal", "hard"]) {
+for (const level of ["easy", "normal", "hard", "expert"]) {
   test(level + " chart is fully playable one leg at a time", () => {
     const round = new Round(level, () => {});
     let next = 0;
+    const nextByFoot = [0, 0];
     const held = [false, false];
     for (const n of round.notes) {
       assert.ok(n.at >= next);
+      assert.ok(n.at >= nextByFoot[n.lane]);
       assert.ok(n.at + n.hold < duration);
       round.press(n.lane, n.at);
-      next = n.at + n.hold + 350;
+      next = n.at + n.hold + 250;
+      nextByFoot[n.lane] = n.at + n.hold + 500;
       held[n.lane] = true;
       round.update(n.at + n.hold, held);
       held[n.lane] = false;

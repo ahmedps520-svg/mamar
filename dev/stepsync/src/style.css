@@ -462,6 +462,7 @@ label,
 #calibrate p {
   font-size: 16px;
 }
+#retry,
 #cameraPlay {
   margin-top: 14px;
   height: 54px;
@@ -581,4 +582,40 @@ progress::-webkit-progress-value {
   dialog[open] {
     animation: none;
   }
+}
+
+#address {
+  width: 100%;
+  background: #150c40;
+  border: 1px solid var(--blue);
+  border-radius: 8px;
+  color: white;
+  padding: 11px;
+  font-size: 16px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#errorCode {
+  font: 13px monospace;
+  color: #b9a4ed;
+  overflow-wrap: anywhere;
+}
+#copyLink {
+  color: var(--blue);
+}
+
+#chartInfo {
+  margin: 10px auto 0;
+  color: #c5b6ff;
+  font-size: 15px;
+  font-weight: 800;
+}
+[data-choice="level"] {
+  gap: 2px;
+}
+[data-choice="level"] button {
+  font-size: clamp(13px, 3.7vw, 16px);
+}
+#stats div {
+  padding: 8px 0;
 }

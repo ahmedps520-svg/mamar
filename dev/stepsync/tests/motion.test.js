@@ -122,3 +122,37 @@ test("an immediate tap on the opposite foot is independent of the first foot's c
   step();
   assert.deepEqual(taps, [0, 1]);
 });
+test("practice taps set independent thresholds without changing the other foot", () => {
+  const { m } = fixture();
+  m.learn(0, 3);
+  m.learn(1, 7);
+  assert.ok(m.thresholds[0] < m.thresholds[1]);
+  m.aim(0, 0.26, 0.43);
+  assert.equal(m.thresholds[0], 1.55);
+  assert.ok(m.thresholds[1] > 1.55);
+});
+test("one noisy frame never counts as a tap", () => {
+  const { step, taps } = fixture();
+  step({ left: 5 });
+  step();
+  step();
+  assert.deepEqual(taps, []);
+});
+test("track alternating toe taps of different sizes under handheld drift", () => {
+  const { step, taps } = fixture();
+  const heights = [4, 5, 3, 6, 8, 5, 4, 4];
+  for (let i = 0; i < heights.length * 16; i++) {
+    const beat = Math.floor(i / 16);
+    const lift =
+      heights[beat] *
+      ([0, 0, 0, 0, 0.33, 0.68, 0.95, 1, 0.9, 0.55, 0][i % 16] || 0);
+    step({
+      tx: 2.1 * Math.sin(i * 0.265),
+      ty: 4 * Math.cos(i * 0.15),
+      rotate: 0.011 * Math.sin(i * 0.26),
+      light: Math.round(3 * Math.cos(i * 0.08)),
+      [beat % 2 ? "right" : "left"]: lift,
+    });
+  }
+  assert.deepEqual(taps, [0, 1, 0, 1, 0, 1, 0, 1]);
+});

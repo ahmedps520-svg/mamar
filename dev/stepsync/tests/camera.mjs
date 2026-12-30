@@ -74,10 +74,15 @@ try {
   };
   await page.goto(process.env.APP_URL || "http://localhost:3000/");
   await page.click("[data-open=setup]");
+  await page.getByText("72 notes · Mixed patterns").waitFor();
+  await page.click('[value="expert"]');
+  await page.getByText("107 notes · Fast runs").waitFor();
+  await snap("advanced");
+  await page.click('[value="normal"]');
   await page.click("#begin");
   await page.waitForSelector("#cameraPlay:enabled");
   assert.equal(
-    await page.evaluate(() => window.constraints.video.facingMode.exact),
+    await page.evaluate(() => window.constraints.video.facingMode.ideal),
     "environment",
   );
   assert.equal(await page.evaluate(() => window.constraints.audio), false);

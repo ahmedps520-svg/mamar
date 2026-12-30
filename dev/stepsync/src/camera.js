@@ -1,3 +1,4 @@
+import { openRearCamera, stopStream } from "./capture.js";
 import { FootTracker, grayscale, WIDTH } from "./motion.js";
 
 export class Camera {
@@ -25,50 +26,68 @@ export class Camera {
     this.tracker = new FootTracker(sensitivity);
     this.lastTap = [-1000, -1000];
     this.feed.style.setProperty("--center", "50%");
-    if (!navigator.mediaDevices?.getUserMedia)
-      throw new Error("Open the game over HTTPS in Safari to use the camera.");
-    let stream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { exact: "environment" },
-          width: { ideal: 960 },
-          height: { ideal: 720 },
-          frameRate: { ideal: 30 },
-        },
-        audio: false,
-      });
-    } catch (e) {
-      if (e.name === "NotAllowedError")
-        throw new Error(
-          "Allow camera access in your browser’s website settings, then try again.",
-        );
-      if (e.name === "OverconstrainedError" || e.name === "NotFoundError")
-        throw new Error(
-          "Open on a phone with a rear camera, or use touch mode.",
-        );
-      throw new Error(
-        "Check that the rear camera is free to use, then try again.",
+    const policy = document.permissionsPolicy || document.featurePolicy;
+    if (policy?.allowsFeature?.("camera") === false)
+      throw new DOMException(
+        "Camera restricted in this page",
+        "EmbeddedCameraBlocked",
       );
+    const stream = await openRearCamera(
+      navigator.mediaDevices,
+      () => this.token === token,
+    );
+    if (!stream || token !== this.token) {
+      stopStream(stream);
+      return false;
     }
-    if (token !== this.token) {
-      stream.getTracks().forEach((t) => t.stop());
-      return;
-    }
-    this.video.srcObject = stream;
+    const video = this.video;
+    video.muted = true;
+    video.defaultMuted = true;
+    video.playsInline = true;
+    video.setAttribute("webkit-playsinline", "");
+    this.feed.hidden = false;
     stream.getVideoTracks()[0].onended = () => {
       if (token === this.token)
-        this.onError("Rear camera disconnected. Reconnect it and try again.");
+        this.onError(new DOMException("Camera stopped", "AbortError"));
     };
-    this.feed.hidden = false;
-    await this.video.play();
-    if (token !== this.token) return;
+    video.srcObject = stream;
+    return this.play();
+  }
+  async play() {
+    const token = this.token;
+    let received = false;
+    clearTimeout(this.watchdog);
+    this.watchdog = setTimeout(() => {
+      if (token === this.token && !received)
+        this.onError(new DOMException("Video stalled", "NoFrames"));
+    }, 8000);
+    try {
+      await this.video.play();
+    } catch (error) {
+      if (token !== this.token) return false;
+      clearTimeout(this.watchdog);
+      if (error.name === "NotAllowedError" && this.video.srcObject?.active) {
+        this.onError(error, "preview");
+        return false;
+      }
+      throw error;
+    }
+    if (token !== this.token) return false;
     let lastTime = -1;
-    const read = () => {
+    // Process each captured frame once; RAF can repeat frames on 120 Hz phones.
+    const schedule =
+      this.video.requestVideoFrameCallback?.bind(this.video) ??
+      requestAnimationFrame;
+    const read = (_, metadata) => {
       if (token !== this.token) return;
       const v = this.video;
-      if (v.readyState >= 2 && v.currentTime !== lastTime && v.videoWidth) {
-        lastTime = v.currentTime;
+      const frameTime = metadata?.mediaTime ?? v.currentTime;
+      if (v.readyState >= 2 && frameTime !== lastTime && v.videoWidth) {
+        lastTime = frameTime;
+        if (!received) {
+          received = true;
+          clearTimeout(this.watchdog);
+        }
         const now = performance.now();
         try {
           const height = Math.max(
@@ -82,16 +101,24 @@ export class Camera {
           );
           const result = this.tracker.update(frame, now);
           this.draw(result, now);
-          this.onFrame(result, now);
+          const capture = metadata?.captureTime;
+          this.onFrame(
+            result,
+            now,
+            Number.isFinite(capture) && now >= capture && now - capture < 130
+              ? capture
+              : now - 42,
+          );
         } catch (e) {
           console.error(e);
-          this.onError("Tracking was interrupted. Please try again.");
+          this.onError(e, "tracking");
           return;
         }
       }
-      requestAnimationFrame(read);
+      schedule(read);
     };
-    read();
+    schedule(read);
+    return true;
   }
   draw({ feet, ready }, now) {
     const { videoWidth: w, videoHeight: h } = this.video;
@@ -147,7 +174,8 @@ export class Camera {
   }
   stop() {
     this.token++;
-    this.video.srcObject?.getTracks().forEach((t) => t.stop());
+    clearTimeout(this.watchdog);
+    stopStream(this.video.srcObject);
     this.video.srcObject = null;
     this.feed.hidden = true;
     this.overlay.width = 0;

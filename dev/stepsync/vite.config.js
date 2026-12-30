@@ -1,5 +1,10 @@
 import { defineConfig } from "vite";
-import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import {
+  copyFileSync,
+  readFileSync,
+  writeFileSync,
+  readdirSync,
+} from "node:fs";
 import { createHash } from "node:crypto";
 
 export default defineConfig({
@@ -9,6 +14,8 @@ export default defineConfig({
       name: "offline-manifest",
       apply: "build",
       closeBundle() {
+        // A direct entry point that older offline builds have not cached.
+        copyFileSync("dist/index.html", "dist/play.html");
         const files = readdirSync("dist", {
           recursive: true,
           withFileTypes: true,

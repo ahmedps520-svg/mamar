@@ -1,44 +1,64 @@
 export const duration = 52000;
+// 16 subdivisions per four-second phrase. Adjacent notes are eighth notes
+// and alternate feet so rapid pairs are playable with a single toe per lane.
 const charts = {
   easy: [
-    "L.R.L.R.",
-    "R.L.R.L.",
-    "L.R.L..R",
-    "L.R.L.R.",
-    "L.R.l...",
-    "R.L.r...",
+    "L...R...L...R...",
+    "R...L...R...L...",
+    "L...R...L.....R.",
+    "L...R...L...R...",
+    "L...R...l.......",
+    "R...L...r.......",
   ],
   normal: [
-    "L.R.LR..",
-    "R.L.RL..",
-    "L.RL.RL.",
-    "R.LR.LR.",
-    "LRL.r...",
-    "RLR.l...",
-    "L.R.L.R.",
-    "R.LR.L..",
+    "L...R...L.R.L...",
+    "R.L.R...L.R.L...",
+    "L.R...L.R.L...R.",
+    "R.L...R.L.R...L.",
+    "L.R.L.R.l.....R.",
+    "R.L.R.L.r.....L.",
+    "L.R.R.L.R.L...R.",
+    "R.L.L.R.L.R.L...",
   ],
   hard: [
-    "LRLRLRLR",
-    "RLRL.RLL",
-    "RLRLR.LR",
-    "LR.LRLR.",
-    "LRLRl..R",
-    "RLRLr..L",
-    "LRRLRLLR",
-    "RLR.LRL.",
+    "L.R.L.R.R.L.R.L.",
+    "R.L.R.L.RL..L.R.",
+    "L.R.R.L.R.L.RL..",
+    "R.L.L.R.LR..L.R.",
+    "L.R.LR..l.....R.",
+    "R.L.RL..r.....L.",
+    "L.RL..R.L.R.L.R.",
+    "R.L.R.LR..L.R.L.",
+  ],
+  expert: [
+    "L.R.LR..R.L.RL..",
+    "R.LR.L.RL.R.L.R.",
+    "L.R.LR.L.R.L.RL.",
+    "R.L.RLR.L.R.LR..",
+    "L.RL.R.Lr.....L.",
+    "R.LR.L.Rl.....R.",
+    "L.R.L.RLR.LR.L.R",
+    "L.RL.R.L.RL.R.L.",
+    "R.L.RL.R.LR.L.R.",
+    "L.RLR.L.R.LRL.R.",
+    "L.RL.R.LR.L.RL.R",
+    "L.R.LR.L.R.LRLR.",
   ],
 };
-// Each character is one 120 BPM beat. The first four beats are the count-in.
+export const levels = {
+  easy: { window: 225, perfect: 105, travel: 2150 },
+  normal: { window: 165, perfect: 80, travel: 1790 },
+  hard: { window: 129, perfect: 62, travel: 1540 },
+  expert: { window: 107, perfect: 48, travel: 1380 },
+};
 export function makeChart(level) {
   const notes = [];
+  const patterns = charts[level];
   for (let bar = 0; bar < 12; bar++) {
-    const patterns = charts[level];
-    const pattern = patterns[bar % patterns.length];
-    for (const [j, key] of [...pattern].entries()) {
+    for (const [j, key] of [...patterns[bar % patterns.length]].entries()) {
       if (key === ".") continue;
       notes.push({
-        at: 2000 + (8 * bar + j) * 500,
+        at: 2000 + (16 * bar + j) * 250,
         lane: key.toUpperCase() === "L" ? 0 : 1,
         hold: key === key.toLowerCase() ? 1000 : 0,
         active: false,
@@ -48,11 +68,13 @@ export function makeChart(level) {
   }
   return notes;
 }
+
 export class Round {
   constructor(level, report) {
     this.notes = makeChart(level);
-    this.window = { easy: 295, normal: 235, hard: 205 }[level];
-    this.travel = { easy: 2200, normal: 1850, hard: 1550 }[level];
+    this.level = level;
+    this.window = levels[level].window;
+    this.travel = levels[level].travel;
     this.report = report;
     this.score =
       this.combo =
@@ -60,41 +82,57 @@ export class Round {
       this.perfect =
       this.good =
       this.missed =
+      this.extras =
         0;
   }
   press(lane, time, gesture = "any") {
-    const note = this.notes.find(
-      (n) =>
-        !n.done &&
-        !n.active &&
-        n.lane === lane &&
-        (gesture === "any" ||
-          (n.hold ? gesture === "hold" : gesture === "tap")) &&
-        Math.abs(n.at - time) <= this.window,
-    );
-    if (!note) return;
-    note.perfect = Math.abs(note.at - time) <= 125;
-    if (note.hold) {
-      note.active = true;
+    const n = this.notes
+      .filter(
+        (n) => !n.done && !n.active && Math.abs(n.at - time) <= this.window,
+      )
+      .sort((a, b) => Math.abs(a.at - time) - Math.abs(b.at - time))[0];
+    // Camera lifts can initiate a hold. They are not attempts on regular notes.
+    if (gesture === "hold" && (!n?.hold || n.lane !== lane)) return false;
+    if (n && n.lane !== lane) {
+      this.finish(n, false, "WRONG");
+      return false;
+    }
+    if (!n || (n.hold && gesture === "tap")) {
+      if (
+        this.level !== "easy" &&
+        time >= this.notes[0].at - this.window &&
+        time < this.notes.at(-1).at + this.window
+      ) {
+        this.combo = 0;
+        this.extras++;
+        this.score = Math.max(0, this.score - 40);
+        this.report("EXTRA", lane);
+      }
+      return false;
+    }
+    n.perfect = Math.abs(n.at - time) <= levels[this.level].perfect;
+    if (n.hold) {
+      n.active = true;
       this.report("HOLD", lane);
-    } else this.finish(note, true);
+    } else this.finish(n, true);
+    return true;
   }
-  update(time, down) {
+  update(time, down, frameGrace = 0) {
     for (const n of this.notes) {
       if (n.at > time + this.window) break;
       if (n.done) continue;
       if (n.active) {
-        if (time >= n.at + n.hold - 110) this.finish(n, true);
+        if (time >= n.at + n.hold - 90) this.finish(n, true);
         else if (!down[n.lane]) this.finish(n, false);
-      } else if (time > n.at + this.window) this.finish(n, false);
+      } else if (time > n.at + this.window + frameGrace) this.finish(n, false);
     }
   }
-  finish(note, hit) {
+  finish(note, hit, reason = "MISS") {
     note.done = true;
     if (!hit) {
       this.combo = 0;
       this.missed++;
-      this.report("MISS", note.lane);
+      this.report(reason, note.lane);
       return;
     }
     this.combo++;
