@@ -15,6 +15,13 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(() => {
     window.beat = 0;
+    // Some live streams deliver frames with an unchanged media clock.
+    const native = HTMLVideoElement.prototype.requestVideoFrameCallback;
+    HTMLVideoElement.prototype.requestVideoFrameCallback = function (callback) {
+      return native.call(this, (time, meta) => {
+        if (!window.stall) callback(time, { ...meta, mediaTime: 0 });
+      });
+    };
     window.AudioContext = class extends AudioContext {
       get currentTime() {
         return window.beat;
@@ -30,11 +37,30 @@ try {
       flooring.width = c.width;
       flooring.height = c.height;
       const bg = flooring.getContext("2d");
+      const wide = location.pathname.endsWith("/camera.html");
       bg.fillStyle = "#b67e36";
       bg.fillRect(0, 0, 576, 768);
       for (let j = 0; j < 70000; j++) {
         bg.fillStyle = j % 2 ? "#f8cf8166" : "#72472255";
         bg.fillRect(Math.random() * 576, Math.random() * 768, 3, 3);
+      }
+      if (wide) {
+        // Simulate the patterned rug and the right sock near the edge.
+        bg.strokeStyle = "#54484b";
+        bg.lineWidth = 8;
+        bg.beginPath();
+        bg.moveTo(28, 328);
+        bg.lineTo(256, 148);
+        bg.lineTo(504, 350);
+        bg.lineTo(236, 521);
+        bg.closePath();
+        bg.stroke();
+        for (const y of [422, 440]) {
+          bg.beginPath();
+          bg.moveTo(0, y - 60);
+          bg.lineTo(576, y + 28);
+          bg.stroke();
+        }
       }
       window.paint = (left = 0, right = 0, blank = false) => {
         ctx.drawImage(flooring, 0, 0);
@@ -45,7 +71,8 @@ try {
         }
         for (const [i, lift] of [left, right].entries()) {
           ctx.save();
-          ctx.translate(i ? 454 : 145, 327 - lift);
+          if (wide) ctx.translate(i ? 525 : 114, (i ? 454 : 432) - lift);
+          else ctx.translate(i ? 454 : 145, 327 - lift);
           ctx.fillStyle = "#232329";
           ctx.beginPath();
           ctx.roundRect(-52, 0, 104, 340, 50);
@@ -168,6 +195,39 @@ try {
   await page.click("#cameraPlay");
   await page.waitForSelector("#hud:visible");
   assert.equal(await page.locator("#torch").isVisible(), false);
+  await page.click("#pauseBtn");
+  // Direct camera setup works even after the native callback stalls.
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.goto(new URL("camera.html", page.url()).href);
+  await page.click("#begin");
+  await page.waitForSelector("#cameraPlay:enabled");
+  await page.evaluate(() => (window.stall = true));
+  await page.waitForTimeout(350);
+  await snap("rug-auto");
+  const box = await page.locator("#preview canvas").boundingBox();
+  for (const [x, y] of [
+    [0.2, 0.56],
+    [0.91, 0.59],
+  ]) {
+    await page.touchscreen.tap(box.x + box.width * x, box.y + box.height * y);
+    assert.equal(await page.locator("#cameraPlay").isEnabled(), true);
+  }
+  await snap("rug-manual");
+  await page.click("#cameraPlay");
+  await page.waitForSelector("#hud:visible");
+  await page.waitForTimeout(550);
+  await page.evaluate(() => (window.beat = 2.04));
+  await move(0);
+  await page.waitForFunction(
+    () => document.getElementById("score").textContent === "000100",
+  );
+  await page.waitForTimeout(250);
+  await page.evaluate(() => (window.beat = 3.04));
+  await move(1);
+  await page.waitForFunction(
+    () => document.getElementById("score").textContent === "000205",
+  );
+  await snap("rug-score");
   await page.click("#pauseBtn");
   assert.deepEqual(errors, []);
   console.log(

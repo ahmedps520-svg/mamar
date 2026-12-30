@@ -16,6 +16,7 @@ function pixels({
   empty = false,
   rotate = 0,
   zoom = 1,
+  centers = [48, 151],
   noiseLevel = 0,
   seed = 1234,
 } = {}) {
@@ -32,7 +33,7 @@ function pixels({
       let value = 159 + noise;
       const side = x > 96 ? 1 : 0,
         lift = side ? right : left;
-      const dx = x - (side ? 151 : 48) - (side ? 1 : -1) * 0.36 * lift;
+      const dx = x - centers[side] - (side ? 1 : -1) * 0.36 * lift;
       const dy = Math.min(0, y - 127 + lift);
       const blend = Math.min(1, Math.max(0, (17.5 - Math.hypot(dx, dy)) / 2));
       if (!empty) value += blend * (30 + Math.cos(y * 0.55) * 4 - value);
@@ -222,3 +223,36 @@ for (const pattern of [true, false]) {
     },
   );
 }
+
+test("a pair enables Start on the first frame, even with long gaps and repeated acquisition", () => {
+  const tracker = new FootTracker();
+  for (const t of [0, 205, 415, 620, 1080, 1280]) {
+    const f = tracker.update(pixels({ light: t === 415 ? 60 : 0 }), t);
+    assert.equal(f.ready, true);
+    assert.ok(f.feet.every((p) => p.found && !p.tap && !p.raised));
+  }
+});
+
+test("manual rings stay where touched near a side and a slow feed can still score", () => {
+  const tracker = new FootTracker();
+  const frame = (right = 0) => pixels({ centers: [38, 175], ty: 39, right });
+  const auto = tracker.update(frame(), 0);
+  assert.ok(auto.feet[1].x > 0.86);
+  tracker.aim(0, 38 / WIDTH, 149 / 256);
+  tracker.aim(1, 175 / WIDTH, 149 / 256);
+  const aligned = tracker.update(frame(), 30);
+  assert.equal(aligned.ready, true);
+  assert.deepEqual(
+    aligned.feet.map((f) => f.x * WIDTH),
+    [38, 175],
+  );
+  const taps = [];
+  for (const [i, lift] of [0, 0, 6, 6, 6, 0, 0].entries()) {
+    const f = tracker.update(frame(lift), 30 + (i + 1) * 210);
+    assert.equal(f.ready, true);
+    f.feet.forEach((foot, lane) => {
+      if (foot.tap) taps.push(lane);
+    });
+  }
+  assert.deepEqual(taps, [1]);
+});

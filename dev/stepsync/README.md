@@ -7,7 +7,7 @@ A portrait-first, camera-controlled rhythm PWA. Each run lasts 52 seconds, with 
 Open the game in a current version of Safari on an iPhone. For a Home Screen icon use **Share → Add to Home Screen** and open the installed game online once to let it cache. Use a secure HTTPS site with camera permission. If an in-app browser blocks the camera, open the link directly in Safari.
 
 1. Choose **Start Game → Camera → Enable Camera**. Hold your phone with the screen up and the rear camera pointing straight down. Sit or stand with your heels on the floor and a little space between your feet.
-2. Rest both feet flat until **Ready to play** appears. Check that the pink and blue rings sit on your left and right toe tips. Touch a toe tip in the preview to move its ring, or choose **Reset** to find both again. Choose **Start game**. Practice taps are optional.
+2. Keep both feet flat. **Start game** becomes available as soon as both toe tips are marked. Check that the pink and blue rings sit on your left and right toe tips. Touch a toe tip in the preview to move its ring, or choose **Reset** to find both again. Choose **Start game**. Practice taps are optional.
 3. Keep your heel planted, lift the matching toes clearly and tap them back on the floor as the block arrives. For a HOLD, lift your toes on the beat and keep them up until the trail ends.
 4. Use **Settings → Tap sensitivity** for smaller or larger motions. Hold the phone steady, use even lighting and choose socks that contrast with the floor. Losing the targets pauses the game for recalibration.
 5. In **Touch** mode tap or hold either side of the playfield. On desktop use the left/right arrows or A/D. Escape pauses.
@@ -29,6 +29,8 @@ Normal is the default. Each level changes the chart, approach speed and timing w
 
 ## GitHub Pages
 
+The [camera shortcut](https://projects.mamar.site/stepsync/camera.html) goes directly to the camera mode selection without requesting permission until the player chooses **Enable camera**.
+
 The source is in `ahmedps520-svg/mamar` under `dev/stepsync/`. The live build is in `ahmedps520-svg/ahmedps520-svg.github.io` under `stepsync/` on main, served at https://projects.mamar.site/stepsync/. To update the site, run the build from this directory and publish the contents of dist to that folder. Keep the shared CNAME and other projects unchanged.
 
 ## Run and deploy
@@ -41,5 +43,5 @@ Use Node 24 and npm. Run `npm ci`, then `npm run dev` for local development. For
 
 - `npm test` exercises calibration, toe movement and handheld camera motion, scoring, holds and all four charts.
 - With the production preview running, use `npm run test:browser`. Run `npx playwright install chromium` first or set CHROMIUM_PATH to a compatible system Chromium. APP_URL defaults to http://localhost:3000. This smoke test uses a controlled audio clock and denied camera permission to exercise fallback, scoring, resume, replay and offline reload.
-- `npm run test:camera` sends a synthetic top-down video stream through the camera pipeline and checks automatic setup, simulated flashlight controls, left and right hits, loss of tracking and camera shutdown using the same browser setup.
+- `npm run test:camera` sends a synthetic top-down video stream through the camera pipeline and checks repeated timestamps, missing frame callbacks, toe placement near the edge of a patterned floor, automatic setup, simulated flashlight controls, left and right hits, loss of tracking and camera shutdown using the same browser setup.
 - On a physical phone, test both feet, a sustained hold, phone shake and leaving the frame. Tracking quality depends on contrast, lighting, camera stability and visible movement.

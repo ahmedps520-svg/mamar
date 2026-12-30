@@ -15,11 +15,11 @@ export function grayscale(rgba) {
 // Look for a curved toe/floor boundary in each guide. The sign of the
 // contrast is immaterial (light socks on dark floors work too).
 function locate(image, guide, lane) {
-  const { manual } = guide;
+  const { x: cx, y: cy } = guide;
+  // The player can place a ring precisely, even next to a high-contrast rug.
+  if (guide.manual) return { x: cx, y: cy };
   const h = image.length / WIDTH;
-  const cx = guide.x,
-    cy = guide.y;
-  let best = 0,
+  let best = 7,
     found = null;
   for (const r of [10, 15, 20, 25]) {
     const arc = [];
@@ -29,29 +29,39 @@ function locate(image, guide, lane) {
       arc.push([
         at(x * (r - 4), r + y * (r - 4)),
         at(x * (r + 4), r + y * (r + 4)),
+        Math.round(x * (r + 4)),
       ]);
     }
-    const reach = manual ? 9 : 29;
-    const vertical = manual ? 9 : Math.round(h * 0.24);
+    const vertical = Math.round(h * 0.24);
     for (let y = cy - vertical; y <= cy + vertical; y += 2) {
       if (y < 18 || y > h - (r * 2 + 5)) continue;
-      for (let x = cx - reach; x <= cx + reach; x += 2) {
-        if (x < Math.max(22, r + 4) || x >= WIDTH - Math.max(22, r + 4))
-          continue;
-        if (lane ? x < WIDTH / 2 + 12 : x > WIDTH / 2 - 12) continue;
+      for (
+        let x = lane ? WIDTH / 2 + 13 : 11;
+        x <= (lane ? WIDTH - 12 : WIDTH / 2 - 12);
+        x += 2
+      ) {
         const p = at(x, y);
         let total = 0,
-          consistent = 0;
-        for (const [a, b] of arc) {
-          const d = image[p + a] - image[p + b];
-          total += clamp(d, -95, 95);
+          consistent = 0,
+          count = 0,
+          deviation = 0;
+        const center = image[p + at(0, r)];
+        for (const [a, b, outer] of arc) {
+          // Toes near a side can have part of the outline off camera.
+          if (x + outer < 0 || x + outer >= WIDTH) continue;
+          const inner = image[p + a];
+          const d = inner - image[p + b];
+          total += clamp(d, -135, 135);
           consistent += clamp(d / 18, -1, 1);
+          deviation += Math.min(60, Math.abs(inner - center));
+          count++;
         }
-        const strength =
-          Math.abs(total / arc.length) * Math.abs(consistent / arc.length);
+        if (count < 10) continue;
+        // Prefer a consistent sock interior over a curved pattern in a rug.
+        const strength = Math.abs(total / count) * Math.abs(consistent / count);
         const score =
           strength /
-          (1 + ((cx - x) ** 2 + (cy - y) ** 2) / (manual ? 90 : 3600));
+          (1 + deviation / count / 25 + ((cx - x) ** 2 + (cy - y) ** 2) / 6400);
         if (score > best) {
           best = score;
           found = { x, y };
@@ -59,8 +69,15 @@ function locate(image, guide, lane) {
       }
     }
   }
-  if (best > (manual ? 5 : 7)) return found;
-  return manual ? { x: cx, y: cy } : null;
+  return found;
+}
+
+function toePatch(image, point) {
+  const x = Math.round(point.x),
+    y = Math.round(point.y) + 3;
+  // Leave room for camera sway even when a foot is near the edge.
+  const width = Math.min(13, Math.max(8, Math.min(x, WIDTH - 1 - x) - 5));
+  return patch(image, x, y, width, 10, 2);
 }
 
 // Compare patches to a resting frame, rather than integrating consecutive
@@ -87,6 +104,7 @@ function patch(image, x, y, w, h, step) {
     h,
     offsets,
     values,
+    inner: image[at(x, y + 5)],
     contrast: Math.sqrt(Math.max(0, variance / values.length - mean ** 2)),
     dx: 0,
     dy: 0,
@@ -95,14 +113,25 @@ function patch(image, x, y, w, h, step) {
 
 function match(image, p, exposure, range) {
   const { x, y, w, h, offsets, values } = p;
+  // Discount changes in the rug texture outside the sock. Retain a small
+  // raw brightness term so patches on a flat toe still have a unique match.
+  const marker = p.inner;
+  const threshold = Math.max(35, Math.min(75, p.contrast));
+  const lo = marker - threshold,
+    hi = marker + threshold;
+  const features = values.map((v) => clamp(v, lo, hi));
   const height = image.length / WIDTH;
   function cost(dx, dy) {
     if (x + dx < w || x + dx >= WIDTH - w || y + dy < h || y + dy >= height - h)
       return Infinity;
     const pos = at(x + dx, y + dy);
     let sum = 0;
-    for (let n = 0; n < values.length; n++)
-      sum += Math.abs(image[pos + offsets[n]] - values[n] - exposure);
+    for (let n = 0; n < values.length; n++) {
+      const v = image[pos + offsets[n]] - exposure;
+      sum +=
+        Math.abs(clamp(v, lo, hi) - features[n]) +
+        0.18 * Math.abs(v - values[n]);
+    }
     return sum / values.length;
   }
   let best = Infinity,
@@ -130,7 +159,13 @@ function match(image, p, exposure, range) {
       : 0;
   p.dx = u + refine(cost(u - 1, v), cost(u + 1, v));
   p.dy = v + refine(cost(u, v - 1), cost(u, v + 1));
-  return e < Math.max(6, p.contrast * 0.72);
+  // Validate the winner against the original pixels. A blank view can
+  // otherwise look similar to a clipped patch when both are bright.
+  const pos = at(x + u, y + v);
+  let error = 0;
+  for (let n = 0; n < values.length; n++)
+    error += Math.abs(image[pos + offsets[n]] - values[n] - exposure);
+  return error / values.length < Math.max(6, p.contrast * 0.72);
 }
 
 function average(image) {
@@ -279,8 +314,8 @@ export class FootTracker {
     this.guides[lane] = {
       x: clamp(
         Math.round(x * WIDTH),
-        lane ? WIDTH / 2 + 12 : 22,
-        lane ? WIDTH - 23 : WIDTH / 2 - 12,
+        lane ? WIDTH / 2 + 15 : 10,
+        lane ? WIDTH - 11 : WIDTH / 2 - 15,
       ),
       y: clamp(Math.round(y * this.height), 18, this.height - 25),
       manual: true,
@@ -293,18 +328,35 @@ export class FootTracker {
     this.base = null;
     this.history = [];
     this.cooldownLane = null;
-    this.validFrom = this.cooldown = time + 230;
+    this.scoreFrom = this.cooldown = time + 230;
   }
   clear() {
     this.settle(0);
     this.anchor = null;
   }
   reference(image, points, time) {
-    this.anchor = points.map(({ x, y }) =>
-      patch(image, Math.round(x), Math.round(y) + 6, 20, 14, 2),
-    );
+    this.anchor = points.map((p) => toePatch(image, p));
     this.mean = average(image);
     this.since = time;
+  }
+  acquire(image, time) {
+    const points = this.guides.map((g, i) => locate(image, g, i));
+    const found = points.map(
+      (p, i) =>
+        p && toePatch(image, p).contrast >= (this.guides[i].manual ? 4.5 : 7),
+    );
+    // A very close pair cannot supply two independent motion estimates.
+    if (found.every(Boolean) && points[1].x - points[0].x < 30)
+      found.fill(false);
+    this.settle(time);
+    this.anchor = null;
+    if (found.every(Boolean)) this.reference(image, points, time);
+    return this.result(
+      points.map((p, i) => (found[i] ? p : this.guides[i])),
+      null,
+      found,
+      average(image) < 42,
+    );
   }
   update(image, time) {
     const height = image.length / WIDTH;
@@ -317,49 +369,28 @@ export class FootTracker {
       });
       this.clear();
     }
-    if (!this.anchor) {
-      const points = this.guides.map((g, i) => locate(image, g, i));
-      const found = points.map(
-        (p, i) =>
-          p &&
-          patch(image, p.x, p.y + 6, 20, 14, 2).contrast >=
-            (this.guides[i].manual ? 4.5 : 7),
-      );
-      // A very close pair cannot supply two independent motion estimates.
-      if (found.every(Boolean) && points[1].x - points[0].x < 30)
-        found.fill(false);
-      this.settle(time);
-      if (found.every(Boolean)) this.reference(image, points, time);
-      return this.result(
-        points.map((p, i) => (found[i] ? p : this.guides[i])),
-        false,
-        null,
-        found,
-        average(image) < 42,
-      );
-    }
+    if (!this.anchor) return this.acquire(image, time);
     const exposure = average(image) - this.mean;
     const ok = this.anchor.every((p) => match(image, p, exposure, 10));
     const points = this.anchor.map((p) => ({
       x: p.x + p.dx,
-      y: p.y + p.dy - 6,
+      y: p.y + p.dy - 3,
     }));
     if (
       !ok ||
       Math.abs(exposure) > 45 ||
       points.some(
-        (p) => p.x < 22 || p.x >= WIDTH - 22 || p.y < 18 || p.y > height - 24,
+        (p) => p.x < 9 || p.x >= WIDTH - 9 || p.y < 18 || p.y > height - 24,
       )
     ) {
-      this.clear();
-      return this.result(this.guides, false);
+      return this.acquire(image, time);
     }
     const tapped = this.gesture(points, time, image);
     // Refresh the visual template separately from the resting geometry. A tap
     // may span several template updates, especially on a moving phone.
     if (time - this.since >= 165 || Math.abs(exposure) > 10)
       this.reference(image, points, time);
-    return this.result(points, time >= this.validFrom, tapped);
+    return this.result(points, tapped);
   }
   // Adapt to each foot's range during the practice taps, then freeze it.
   learn(lane, peak) {
@@ -370,13 +401,13 @@ export class FootTracker {
       y0 = points[0].y - points[1].y;
     const delta = { x: x0, y: y0 };
     // Reject interrupted capture rather than continuing a stale lift.
-    if (this.history.length && time - this.history.at(-1).time > 180)
+    if (this.history.length && time - this.history.at(-1).time > 300)
       this.settle(time);
     const sample = { points, time, delta, image, mean: average(image) };
     const history = this.history;
     history.push(sample);
     while (history.length > 2 && time - history[0].time > 360) history.shift();
-    if (time < this.validFrom || history.length < 2) return null;
+    if (time < this.scoreFrom || history.length < 2) return null;
     if (this.active !== null) {
       const x = delta.x - this.base.delta.x,
         y = delta.y - this.base.delta.y;
@@ -423,7 +454,7 @@ export class FootTracker {
     for (let j = history.length - 2; j >= 0; j--) {
       const base = history[j],
         dt = time - base.time;
-      if (dt > 130) break;
+      if (dt > 130 && (j < history.length - 2 || dt > 300)) break;
       const x = delta.x - base.delta.x,
         y = delta.y - base.delta.y;
       const d = len(x, y);
@@ -476,9 +507,10 @@ export class FootTracker {
     }
     return null;
   }
-  result(points, ready, tapped = null, found = null, dark = false) {
+  result(points, tapped = null, found = null, dark = false) {
     return {
-      ready: !!this.anchor && ready,
+      // The rings are usable immediately. Only gesture scoring needs history.
+      ready: !!this.anchor,
       dark,
       feet: points.map((p, i) => ({
         x: p.x / WIDTH,

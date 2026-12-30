@@ -20,7 +20,7 @@ export class Camera {
     this.torch.onclick = () => this.toggleLight();
     feed.querySelector("#recenter").onclick = () => {
       this.tracker = new FootTracker(this.sensitivity);
-      this.lastTap = [-1000, -1000];
+      this.refreshPreview();
     };
     this.sample = document.createElement("canvas");
     this.sample.width = WIDTH;
@@ -31,8 +31,18 @@ export class Camera {
       const x = (e.clientX - box.left) / box.width,
         y = (e.clientY - box.top) / box.height;
       this.tracker.aim(x < 0.5 ? 0 : 1, x, y);
-      this.lastTap = [0, 0];
+      this.refreshPreview();
     };
+  }
+  // Reposition the markers on the exact frame the player touched. This
+  // also works when the camera takes a while to send its next frame.
+  refreshPreview() {
+    if (!this.lastFrame || !this.feed.closest("#preview")) return;
+    this.lastTap = [-1000, -1000];
+    const now = performance.now();
+    const result = this.tracker.update(this.lastFrame, now);
+    this.draw(result, now);
+    this.onFrame(result, now, now);
   }
   async start(sensitivity) {
     const token = ++this.token;
@@ -123,61 +133,88 @@ export class Camera {
       throw error;
     }
     if (token !== this.token) return false;
-    let lastTime = -1;
-    // Process each captured frame once; RAF can repeat frames on 120 Hz phones.
-    const schedule =
-      this.video.requestVideoFrameCallback?.bind(this.video) ??
-      requestAnimationFrame;
-    const read = (_, metadata) => {
-      if (token !== this.token) return;
-      const v = this.video;
-      const frameTime = metadata?.mediaTime ?? v.currentTime;
-      if (v.readyState >= 2 && frameTime !== lastTime && v.videoWidth) {
-        lastTime = frameTime;
-        if (!received) {
-          received = true;
-          const track = v.srcObject.getVideoTracks()[0];
-          this.showLight(
-            track.getSettings?.().torch === true,
-            supportsTorch(track),
-          );
-          this.tools.hidden = false;
-          clearTimeout(this.watchdog);
-        }
-        const now = performance.now();
-        try {
-          const height = Math.max(
-            100,
-            Math.min(320, Math.round((WIDTH * v.videoHeight) / v.videoWidth)),
-          );
-          if (this.sample.height !== height) this.sample.height = height;
-          this.ctx.drawImage(v, 0, 0, WIDTH, height);
-          const frame = grayscale(
-            this.ctx.getImageData(0, 0, WIDTH, height).data,
-          );
-          const result = this.tracker.update(frame, now);
-          this.draw(result, now);
-          const capture = metadata?.captureTime;
-          this.onFrame(
-            result,
-            now,
-            Number.isFinite(capture) && now >= capture && now - capture < 130
-              ? capture
-              : now - 42,
-          );
-        } catch (e) {
-          console.error(e);
-          this.onError(e, "tracking");
-          return;
-        }
+    const v = this.video;
+    let lastSample = -Infinity,
+      lastCallback = -Infinity,
+      lastCount;
+    const read = (now, metadata) => {
+      if (v.readyState < 2 || !v.videoWidth) return;
+      lastSample = now;
+      if (!received) {
+        received = true;
+        const track = v.srcObject.getVideoTracks()[0];
+        this.showLight(
+          track.getSettings?.().torch === true,
+          supportsTorch(track),
+        );
+        this.tools.hidden = false;
+        clearTimeout(this.watchdog);
       }
-      schedule(read);
+      try {
+        const height = Math.max(
+          100,
+          Math.min(320, Math.round((WIDTH * v.videoHeight) / v.videoWidth)),
+        );
+        if (this.sample.height !== height) this.sample.height = height;
+        this.ctx.drawImage(v, 0, 0, WIDTH, height);
+        const frame = grayscale(
+          this.ctx.getImageData(0, 0, WIDTH, height).data,
+        );
+        // On the polling path a display refresh can show the same video
+        // frame twice. Never use those copies to confirm a pending lift.
+        const count = v.getVideoPlaybackQuality?.().totalVideoFrames;
+        if (
+          !metadata &&
+          count === lastCount &&
+          this.lastFrame?.length === frame.length &&
+          frame.every((value, i) => value === this.lastFrame[i])
+        )
+          return;
+        lastCount = count;
+        this.lastFrame = frame;
+        const result = this.tracker.update(frame, now);
+        this.draw(result, now);
+        const capture = metadata?.captureTime;
+        this.onFrame(
+          result,
+          now,
+          Number.isFinite(capture) && now >= capture && now - capture < 130
+            ? capture
+            : now - 42,
+        );
+      } catch (e) {
+        console.error(e);
+        this.onError(e, "tracking");
+        return;
+      }
     };
-    schedule(read);
+    // Live streams can repeat mediaTime on WebKit. Each native callback
+    // already represents a new presented frame, even with a frozen clock.
+    if (v.requestVideoFrameCallback) {
+      lastCallback = performance.now();
+      const presented = (_, metadata) => {
+        if (token !== this.token) return;
+        lastCallback = performance.now();
+        read(lastCallback, metadata);
+        if (token === this.token) v.requestVideoFrameCallback(presented);
+      };
+      v.requestVideoFrameCallback(presented);
+    }
+    // A live preview can keep advancing after Safari stops sending callbacks.
+    const poll = () => {
+      if (token !== this.token) return;
+      const now = performance.now();
+      if (now - lastCallback > 210 && now - lastSample >= 30) read(now, null);
+      requestAnimationFrame(poll);
+    };
+    requestAnimationFrame(poll);
     return true;
   }
   draw({ feet }, now) {
-    const { videoWidth: w, videoHeight: h } = this.video;
+    // A small transparent overlay is sufficient for the two markers, even
+    // when the rear camera sends high-resolution video.
+    const w = Math.min(480, this.video.videoWidth);
+    const h = Math.round((w * this.video.videoHeight) / this.video.videoWidth);
     const canvas = this.overlay;
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
@@ -238,5 +275,6 @@ export class Camera {
     this.feed.hidden = true;
     this.overlay.width = 0;
     this.tracker = null;
+    this.lastFrame = null;
   }
 }

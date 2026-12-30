@@ -218,8 +218,6 @@ function setupPrompt(ready, feet, dark) {
       "Ready to play",
       "If a ring is off, touch that toe tip in the preview to move it.",
     ];
-  if (feet.every((f) => f.found))
-    return ["Hold still", "Keep both feet flat while the rings settle."];
   if (dark)
     return [
       "Too dark",
@@ -246,7 +244,7 @@ function setupPrompt(ready, feet, dark) {
 }
 function trackingFrame({ ready, feet, dark }, stamp, capture) {
   if (state === "calibrate") {
-    if ($("cameraPlay").disabled === ready) $("cameraPlay").disabled = !ready;
+    $("cameraPlay").disabled = !ready;
     const [prompt, tip] = setupPrompt(ready, feet, dark);
     if ($("status").textContent !== prompt) {
       $("status").textContent = prompt;
@@ -295,9 +293,6 @@ $("cameraPlay").onclick = () => {
   startPlaying();
 };
 const camera = new Camera($("feed"), trackingFrame, trackingError);
-$("feed").addEventListener("pointerdown", () => {
-  if (state === "calibrate" && camera.tracker) $("cameraPlay").disabled = true;
-});
 async function setupCamera(retryPreview = false) {
   $("recovery").hidden = true;
   const token = ++session;
@@ -530,6 +525,10 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 initScene($("stage"));
+if (location.pathname.endsWith("/camera.html")) {
+  options.mode = "camera";
+  openPanel("setup");
+}
 save();
 requestAnimationFrame(frame);
 if (import.meta.env.PROD && "serviceWorker" in navigator)
