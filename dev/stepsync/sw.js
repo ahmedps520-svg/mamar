@@ -3,7 +3,12 @@ const prefix = "stepsync:" + scope + ":";
 const cacheName = prefix + "__VERSION__";
 const files = __FILES__.map((name) => scope + name);
 self.addEventListener("install", (e) =>
-  e.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(files))),
+  e.waitUntil(
+    caches
+      .open(cacheName)
+      .then((cache) => cache.addAll(files))
+      .then(() => self.skipWaiting()),
+  ),
 );
 self.addEventListener("activate", (e) =>
   e.waitUntil(

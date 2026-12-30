@@ -124,7 +124,7 @@
           <button aria-label="Left lane">L</button
           ><button aria-label="Right lane">R</button>
         </div>
-        <div id="live" hidden><i></i> Tracking</div>
+        <div id="live" hidden><i></i> Tracking toes</div>
       </section>
       <div id="feed" hidden>
         <video muted playsinline autoplay></video><canvas></canvas>
@@ -156,7 +156,7 @@
           <label
             >Sound effects<button class="switch" id="effects"></button
           ></label>
-          <h3>Leg sensitivity</h3>
+          <h3>Tap sensitivity</h3>
           <div class="choice" data-choice="sensitivity">
             <button value="low">Low</button
             ><button value="normal">Normal</button
@@ -178,9 +178,9 @@
           </p>
           <h3>Camera mode</h3>
           <p>
-            Prop up your phone, face the screen and step back until your full
-            body is visible. Lift the matching knee to the beat, then lower it.
-            For HOLD, keep it raised until the trail ends.
+            Hold the screen facing up and aim the rear camera at both feet. Keep
+            your heels down. Lift the matching toes slightly, then tap the floor
+            on the beat. For HOLD, keep those toes up until the trail ends.
           </p>
           <h3>Touch mode</h3>
           <p>
@@ -193,6 +193,9 @@
           <div id="preview"></div>
           <h3 id="status" role="status"></h3>
           <p id="framing"></p>
+          <button class="primary" id="cameraPlay" hidden disabled>
+            Start game
+          </button>
           <button class="link" id="fallback">Use touch instead</button>
         </section>
         <section id="paused">

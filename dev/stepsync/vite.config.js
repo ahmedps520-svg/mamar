@@ -1,21 +1,7 @@
 import { defineConfig } from "vite";
-import {
-  mkdirSync,
-  copyFileSync,
-  readFileSync,
-  writeFileSync,
-  readdirSync,
-} from "node:fs";
+import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 
-mkdirSync("public/wasm", { recursive: true });
-for (const ext of ["js", "wasm"]) {
-  const name = "vision_wasm_internal." + ext;
-  copyFileSync(
-    "node_modules/@mediapipe/tasks-vision/wasm/" + name,
-    "public/wasm/" + name,
-  );
-}
 export default defineConfig({
   base: "./",
   plugins: [

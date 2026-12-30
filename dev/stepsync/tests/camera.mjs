@@ -1,0 +1,123 @@
+// Feed repeatable, synthetic foot motion through an actual HTML video stream.
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH,
+});
+try {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  page.setDefaultTimeout(12000);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    window.beat = 0;
+    window.AudioContext = class extends AudioContext {
+      get currentTime() {
+        return window.beat;
+      }
+    };
+    navigator.mediaDevices.getUserMedia = async (opts) => {
+      window.constraints = opts;
+      const c = document.createElement("canvas");
+      c.width = 576;
+      c.height = 768;
+      const ctx = c.getContext("2d");
+      const flooring = document.createElement("canvas");
+      flooring.width = c.width;
+      flooring.height = c.height;
+      const bg = flooring.getContext("2d");
+      bg.fillStyle = "#b67e36";
+      bg.fillRect(0, 0, 576, 768);
+      for (let j = 0; j < 70000; j++) {
+        bg.fillStyle = j % 2 ? "#f8cf8166" : "#72472255";
+        bg.fillRect(Math.random() * 576, Math.random() * 768, 3, 3);
+      }
+      window.paint = (left = 0, right = 0, blank = false) => {
+        ctx.drawImage(flooring, 0, 0);
+        if (blank) {
+          ctx.fillStyle = "#aaa";
+          ctx.fillRect(0, 0, c.width, c.height);
+          return;
+        }
+        for (const [i, lift] of [left, right].entries()) {
+          ctx.save();
+          ctx.translate(i ? 454 : 145, 327 - lift);
+          ctx.fillStyle = "#232329";
+          ctx.beginPath();
+          ctx.roundRect(-52, 0, 104, 340, 50);
+          ctx.fill();
+          ctx.fillStyle = "#323235";
+          for (let j = 0; j < 3; j++) ctx.fillRect(-52, 75 + 18 * j, 104, 6);
+          ctx.fillStyle = "#e9dfce";
+          ctx.beginPath();
+          ctx.roundRect(-94, 144, 188, 322, 58);
+          ctx.fill();
+          ctx.restore();
+        }
+      };
+      window.paint();
+      // Repaint without moving to keep frames flowing.
+      window.tick = setInterval(() => ctx.drawImage(c, 0, 0), 35);
+      window.stream = c.captureStream(30);
+      return window.stream;
+    };
+  });
+  const snap = async (label) => {
+    if (process.env.SCREENSHOTS)
+      await page.screenshot({
+        path: process.env.SCREENSHOTS + "/" + label + ".png",
+      });
+  };
+  await page.goto(process.env.APP_URL || "http://localhost:3000/");
+  await page.click("[data-open=setup]");
+  await page.click("#begin");
+  await page.waitForSelector("#cameraPlay:enabled");
+  assert.equal(
+    await page.evaluate(() => window.constraints.video.facingMode.exact),
+    "environment",
+  );
+  assert.equal(await page.evaluate(() => window.constraints.audio), false);
+  await snap("align");
+  const move = async (lane) => {
+    await page.evaluate(
+      (i) => window.paint(i === 0 ? 17 : 0, i === 1 ? 17 : 0),
+      lane,
+    );
+    await page.waitForTimeout(230);
+    await page.evaluate(() => window.paint());
+  };
+  await move(0);
+  await page.getByText("Try a right tap", { exact: true }).waitFor();
+  await move(1);
+  await page.getByText("Both taps detected!", { exact: true }).waitFor();
+  await page.click("#cameraPlay");
+  await page.waitForTimeout(500);
+  await page.evaluate(() => (window.beat = 2.04));
+  await move(0);
+  await page.waitForFunction(
+    () => document.querySelector("#score").textContent === "000100",
+  );
+  await page.waitForTimeout(220);
+  await page.evaluate(() => (window.beat = 3.04));
+  await move(1);
+  await page.waitForFunction(
+    () => document.querySelector("#score").textContent === "000205",
+  );
+  await snap("feet");
+  await page.evaluate(() => window.paint(0, 0, true));
+  await page.waitForSelector("#paused:visible");
+  assert.equal(
+    await page.evaluate(() => window.stream.getVideoTracks()[0].readyState),
+    "ended",
+  );
+  assert.deepEqual(errors, []);
+  console.log(
+    "Rear camera request, toe calibration, left/right hits, tracking loss and camera shutdown passed",
+  );
+} finally {
+  await browser.close();
+}

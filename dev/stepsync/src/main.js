@@ -1,13 +1,14 @@
 import "./style.css";
 import { initScene, render } from "./scene.js";
 import { Round, duration } from "./game.js";
-import { Motion } from "./motion.js";
+
 import { Camera } from "./camera.js";
 import * as audio from "./audio.js";
 const $ = (id) => document.getElementById(id);
 const all = (selector) => document.querySelectorAll(selector);
 const panel = $("panel");
 const options = {
+  rearCamera: true,
   best: 0,
   mode: "camera",
   level: "easy",
@@ -17,12 +18,14 @@ const options = {
   muted: false,
 };
 try {
-  Object.assign(options, JSON.parse(localStorage.getItem("stepsync")));
+  const saved = JSON.parse(localStorage.getItem("stepsync"));
+  Object.assign(options, saved);
+  if (!saved?.rearCamera) options.mode = "camera";
 } catch {}
 const digits = (n) => String(n).padStart(6, "0");
 let state = "home",
   round,
-  motion,
+  tested,
   elapsed = 0,
   lastSeen,
   announceUntil,
@@ -65,15 +68,15 @@ function save() {
     );
   $("begin").textContent = isCamera() ? "Enable camera" : "Play now";
   $("hint").textContent = isCamera()
-    ? "Prop up your phone and step back. Lift your left or right knee when a block reaches the matching shoe."
+    ? "Hold your phone above your feet. Point the rear camera down and tap your toes to the beat."
     : "Tap the matching side when a block reaches a shoe. You can also use the left and right arrow keys.";
   $("privacy").textContent = isCamera()
     ? "Video stays on this device. Nothing is recorded."
     : "No camera required.";
   $("sense").textContent = {
-    low: "Use larger knee lifts to trigger a step.",
-    normal: "Lift your knee a little to trigger a step.",
-    high: "Small movements will trigger a step.",
+    low: "Use a bigger toe tap. Helps if your hands shake.",
+    normal: "Keep your heels down and tap your toes.",
+    high: "Pick up smaller toe taps. Hold your phone steady.",
   }[options.sensitivity];
 }
 function openPanel(id) {
@@ -157,7 +160,7 @@ function setLive(ok) {
   const el = $("live");
   if (el.classList.contains("lost") === !ok) return;
   el.classList.toggle("lost", !ok);
-  el.lastChild.textContent = ok ? " Tracking" : " Step into view";
+  el.lastChild.textContent = ok ? " Tracking toes" : " Aim at both feet";
 }
 function trackingError(message) {
   camera.stop();
@@ -165,55 +168,77 @@ function trackingError(message) {
   audio.stop();
   openPanel("calibrate");
   $("heading").textContent = "Camera";
+  $("cameraPlay").hidden = true;
   $("status").textContent = "Camera unavailable";
   $("framing").textContent = message;
   $("fallback").textContent = "Play with touch";
 }
-function trackingFrame(pose, stamp) {
+function trackingFrame({ ready, feet }, stamp) {
   if (state === "calibrate") {
-    const progress = motion.calibrate(pose, stamp);
-    if (progress === 1) {
-      lastSeen = stamp;
-      startPlaying();
-    } else {
-      const text = !pose
-        ? "Fit both legs in view"
-        : !pose.level
-          ? "Stand with feet level"
-          : "Hold still • " + Math.ceil((1 - progress) * 2);
-      if ($("status").textContent !== text) $("status").textContent = text;
-      $("framing").textContent =
-        "Face the camera with room to move. The game starts automatically when you stand still.";
+    $("cameraPlay").disabled = !ready;
+    if (ready) {
+      feet.forEach((foot, i) => {
+        if (foot.tap) {
+          tested[i] = true;
+          audio.blip(i ? 1.4 : 1.16);
+        }
+      });
+    } else tested = [false, false];
+    const prompt = !ready
+      ? "Line up both toes"
+      : tested.every(Boolean)
+        ? "Both taps detected!"
+        : tested[0]
+          ? "Try a right tap"
+          : tested[1]
+            ? "Try a left tap"
+            : "Test your toe taps";
+    if ($("status").textContent !== prompt) $("status").textContent = prompt;
+    return;
+  }
+  if (state !== "playing" && state !== "resuming") return;
+  if (!ready) {
+    down = [false, false];
+    lifts = [0, 0];
+    return;
+  }
+  lastSeen = stamp;
+  setLive(true);
+  const beat = audio.position() - Math.min(100, performance.now() - stamp + 42);
+  for (const [i, foot] of feet.entries()) {
+    lifts[i] = foot.raised ? 1 : 0;
+    if (state === "playing") {
+      if (foot.tap) round.press(i, beat, "tap");
+      if (foot.raised && !down[i]) round.press(i, beat, "hold");
     }
-  } else if (state === "playing" || state === "resuming") {
-    if (!pose) return;
-    lastSeen = stamp;
-    setLive(true);
-    const moves = motion.track(pose);
-    for (const [i, move] of moves.entries()) {
-      lifts[i] = move.amount;
-      if (state === "playing" && move.down && !down[i]) {
-        const latency = Math.min(125, performance.now() - stamp + 55);
-        round.press(i, audio.position() - latency);
-      }
-      down[i] = move.down;
-    }
+    down[i] = foot.raised;
   }
 }
+$("cameraPlay").onclick = () => {
+  if (state !== "calibrate" || $("cameraPlay").disabled) return;
+  audio.unlock(options);
+  lastSeen = performance.now();
+  startPlaying();
+};
 const camera = new Camera($("feed"), trackingFrame, trackingError);
 async function setupCamera() {
   const token = ++session;
-  motion = new Motion(options.sensitivity);
+  tested = [false, false];
+  $("cameraPlay").hidden = true;
+  $("cameraPlay").disabled = true;
   openPanel("calibrate");
   $("preview").append($("feed"));
   $("status").textContent = "Waiting for camera";
   $("framing").textContent =
-    "Allow the front camera, then step back until your full body is visible.";
+    "Allow the rear camera and point your phone down at both feet.";
   $("fallback").textContent = "Use touch instead";
   try {
-    await camera.start(() => {
-      $("status").textContent = "Loading pose tracker…";
-    });
+    await camera.start(options.sensitivity);
+    if (token !== session) return;
+    $("cameraPlay").hidden = false;
+    $("cameraPlay").textContent = round ? "Resume" : "Start game";
+    $("framing").textContent =
+      "Keep your heels down and tap your toes. To move a ring, touch a toe tip in the preview.";
   } catch (e) {
     if (token === session) trackingError(e.message);
   }
@@ -391,7 +416,7 @@ function frame(now) {
       if (now - lastSeen > 420) setLive(false);
       if (now - lastSeen > 1400)
         pause(
-          "Tracking lost. Make sure your hips, knees and feet are in view, then resume.",
+          "Point the rear camera down at both feet and resume to line up your toes.",
         );
     }
     if (state === "playing") {
@@ -416,7 +441,7 @@ function frame(now) {
     }
   }
   if (!panel.open && (round || now - lastDraw >= 32)) {
-    render(now, round, elapsed, lifts, flashes);
+    render(now, round, elapsed, lifts, flashes, isCamera());
     lastDraw = now;
   }
   requestAnimationFrame(frame);

@@ -348,7 +348,7 @@ export function initScene(el) {
   resize();
   new ResizeObserver(resize).observe(canvas);
 }
-export function render(now, game, time, lifts, flashes) {
+export function render(now, game, time, lifts, flashes, camera) {
   c.clearRect(-W * 0.5, 0, W, H);
   c.drawImage(scenery, -W * 0.5, 0, W, H);
   const idle = still.matches ? 0 : now;
@@ -401,7 +401,7 @@ export function render(now, game, time, lifts, flashes) {
     ])
       tile(lane, z + dz);
   }
-  if (game) indicators(game, time, lifts, now, flashes);
+  if (game && !camera) indicators(game, time, lifts, now, flashes);
   for (let i = 0; i < 2; i++) {
     shoe(i, lifts[i]);
     const age = (now - flashes[i]) / 400;

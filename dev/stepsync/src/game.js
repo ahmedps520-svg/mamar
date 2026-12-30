@@ -62,12 +62,14 @@ export class Round {
       this.missed =
         0;
   }
-  press(lane, time) {
+  press(lane, time, gesture = "any") {
     const note = this.notes.find(
       (n) =>
         !n.done &&
         !n.active &&
         n.lane === lane &&
+        (gesture === "any" ||
+          (n.hold ? gesture === "hold" : gesture === "tap")) &&
         Math.abs(n.at - time) <= this.window,
     );
     if (!note) return;

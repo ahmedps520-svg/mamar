@@ -59,11 +59,7 @@ try {
   await page.reload();
   assert.equal(await page.locator("#best").innerText(), "000205");
   await page.evaluate(async () => {
-    for (const path of [
-      "./pose.task",
-      "./wasm/vision_wasm_internal.wasm",
-      "./drive.mp3",
-    ]) {
+    for (const path of ["./drive.mp3"]) {
       const response = await fetch(path);
       if (!response.ok || (await response.arrayBuffer()).byteLength < 1000000)
         throw new Error("Missing offline asset " + path);

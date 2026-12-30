@@ -1,0 +1,124 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { FootTracker, WIDTH } from "../src/motion.js";
+import { Round } from "../src/game.js";
+
+// Deterministic, synthetic camera frames with two rounded toe tips, moving
+// independently of a handheld camera looking down at the floor.
+function pixels({
+  left = 0,
+  right = 0,
+  tx = 0,
+  ty = 0,
+  light = 0,
+  pattern = true,
+  invert = false,
+  empty = false,
+  rotate = 0,
+} = {}) {
+  const a = new Uint8Array(WIDTH * 256);
+  for (let j = 0; j < 256; j++)
+    for (let i = 0; i < WIDTH; i++) {
+      const x = i - tx + rotate * (j - 110),
+        y = j - ty - rotate * (i - 96);
+      const noise = pattern
+        ? Math.sin(x * 1.1 + y * 0.8) * 6 +
+          Math.cos(x * 0.41 - y * 1.7) * 4 +
+          Math.sin(x * 0.13 * y * 0.021) * 8
+        : 0;
+      let value = 159 + noise;
+      const side = x > 96 ? 1 : 0,
+        lift = side ? right : left;
+      const dx = x - (side ? 151 : 48) - (side ? 1 : -1) * 0.36 * lift;
+      const dy = Math.min(0, y - 127 + lift);
+      const blend = Math.min(1, Math.max(0, (17.5 - Math.hypot(dx, dy)) / 2));
+      if (!empty) value += blend * (30 + Math.cos(y * 0.55) * 4 - value);
+      a[j * WIDTH + i] = (invert ? 240 - value : value) + light;
+    }
+  return a;
+}
+function fixture(options = {}) {
+  const m = new FootTracker();
+  let now = 0,
+    taps = [];
+  function step(props = {}) {
+    now += 34;
+    const f = m.update(pixels({ ...options, ...props }), now);
+    f.feet.forEach((p, i) => {
+      if (p.tap) taps.push(i);
+    });
+    return f;
+  }
+  let rest;
+  for (let i = 0; i < 12; i++) rest = step();
+  return { rest, step, taps, m };
+}
+for (const options of [{}, { pattern: false }, { invert: true }]) {
+  test(
+    "locate toe tips and score one tap per return " + JSON.stringify(options),
+    () => {
+      const { rest, step, taps } = fixture(options);
+      assert.equal(rest.ready, true);
+      assert.ok(Math.abs(rest.feet[0].x - 0.25) < 0.04);
+      assert.ok(Math.abs(rest.feet[1].y - 0.43) < 0.04);
+      for (const side of ["left", "right"]) {
+        for (const lift of [0, 0, 0, 1, 3, 5, 6, 5, 2, 0, 0])
+          step({ [side]: lift });
+      }
+      assert.deepEqual(taps, [0, 1]);
+    },
+  );
+}
+test("no triggers from a shared pan, small rotation and exposure changes", () => {
+  const { step, taps } = fixture();
+  for (let i = 0; i < 90; i++) {
+    const p = step({
+      tx: 4 * Math.sin(i * 0.25),
+      ty: 6 * Math.sin(i * 0.14),
+      light: Math.round(10 * Math.cos(i * 0.18)),
+      rotate: 0.027 * Math.cos(i * 0.2),
+    });
+    assert.equal(p.ready, true);
+  }
+  assert.deepEqual(taps, []);
+});
+test("track taps through camera drift, including a long hold", () => {
+  const { step, taps } = fixture();
+  for (let i = 0; i < 64; i++) {
+    const f = step({
+      left: i >= 4 && i < 36 ? 5 : 0,
+      right: i >= 48 && i < 53 ? 4 : 0,
+      tx: i * 0.13,
+      ty: Math.cos(i * 0.2) * 2,
+    });
+    if (i >= 6 && i < 35) assert.equal(f.feet[0].raised, true);
+  }
+  assert.deepEqual(taps, [0, 1]);
+});
+test("blank view cannot start, track or trigger", () => {
+  const { rest } = fixture({ empty: true, pattern: false });
+  assert.equal(rest.ready, false);
+  const { step, taps } = fixture();
+  assert.equal(step({ empty: true, pattern: false }).ready, false);
+  assert.deepEqual(taps, []);
+});
+test("only a return to the floor hits the beat", () => {
+  const { step } = fixture();
+  const round = new Round("easy", () => {});
+  for (let t = 1800; t <= 2100; t += 40) {
+    const f = step({ left: t >= 1840 && t < 2000 ? 4 : 0 });
+    if (f.feet[0].tap) round.press(0, t, "tap");
+    if (t < 2000) assert.equal(round.score, 0);
+  }
+  assert.equal(round.score, 100);
+});
+test("an immediate tap on the opposite foot is independent of the first foot's cooldown", () => {
+  const { step, taps } = fixture();
+  step({ left: 5 });
+  step({ left: 5 });
+  step();
+  step({ right: 5 });
+  step({ right: 5 });
+  step();
+  assert.deepEqual(taps, [0, 1]);
+});
