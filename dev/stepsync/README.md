@@ -7,10 +7,12 @@ A portrait-first, camera-controlled rhythm PWA. Each run lasts 52 seconds, with 
 Open the game in a current version of Safari on an iPhone. For a Home Screen icon use **Share → Add to Home Screen** and open the installed game online once to let it cache. Use a secure HTTPS site with camera permission. If an in-app browser blocks the camera, open the link directly in Safari.
 
 1. Choose **Start Game → Camera → Enable Camera**. Hold your phone with the screen up and the rear camera pointing straight down. Sit or stand with your heels on the floor and a little space between your feet.
-2. Place the tips of your toes in the pink left and blue right rings. Touch the preview at either toe tip to adjust the marker. Test a tap with each foot so the tracker can learn its sensitivity separately, then select **Start Game**.
-3. Lift the matching toes slightly and tap them back on the floor as the block arrives. For a HOLD, lift your toes on the beat and keep them up until the trail ends.
+2. Rest both feet flat until **Ready to play** appears. Check that the pink and blue rings sit on your left and right toe tips. Touch a toe tip in the preview to move its ring, or choose **Reset** to find both again. Choose **Start game**. Practice taps are optional.
+3. Keep your heel planted, lift the matching toes clearly and tap them back on the floor as the block arrives. For a HOLD, lift your toes on the beat and keep them up until the trail ends.
 4. Use **Settings → Tap sensitivity** for smaller or larger motions. Hold the phone steady, use even lighting and choose socks that contrast with the floor. Losing the targets pauses the game for recalibration.
 5. In **Touch** mode tap or hold either side of the playfield. On desktop use the left/right arrows or A/D. Escape pauses.
+
+Use **Light off** in the preview to switch on the rear flashlight, or the flashlight icon during play. This requires a browser and camera that expose flashlight control. If the button reads **Light unavailable**, try a brighter room. Allow a moment for exposure to settle after changing the light.
 
 Your camera stream stays on the device. No microphone, recording, upload or analytics is used. High score and preferences use localStorage. Camera tracks are released on pause, exit, page hide and round completion.
 
@@ -33,11 +35,11 @@ The source is in `ahmedps520-svg/mamar` under `dev/stepsync/`. The live build is
 
 Use Node 24 and npm. Run `npm ci`, then `npm run dev` for local development. For production run `npm run build` and deploy the contents of `dist/` at a static HTTPS origin or in a subdirectory such as /stepsync/. The distribution folder can also be used directly if supplied. Allow the page to use its own camera. Opening index.html from the filesystem will not work.
 
-`npm run preview -- --port 3000 --strictPort` tests the production build on localhost. The production service worker precaches the game assets, fonts and sound files. Camera mode requires a rear camera. It tracks the toe and floor patterns in small grayscale frames and detects a tap from movement away from and back toward the resting position. It cannot measure physical contact or pressure. The site requires no API key or backend. See `public/credits.txt` for dependency notices. You can regenerate the committed artwork with Python, Pillow and NumPy by running `python art/world.py` and `python art/sprites.py` from the project root.
+`npm run preview -- --port 3000 --strictPort` tests the production build on localhost. The production service worker precaches the game assets, fonts and sound files. Camera mode requires a rear camera. It tracks the toe and floor patterns in small grayscale frames and detects a tap from movement away from and back toward the resting position. Before registering a lift it checks the floor and lower legs for camera motion across multiple frames. Small or rapid taps can be missed, particularly while the phone is moving. It cannot measure physical contact or pressure. The site requires no API key or backend. See `public/credits.txt` for dependency notices. You can regenerate the committed artwork with Python, Pillow and NumPy by running `python art/world.py` and `python art/sprites.py` from the project root.
 
 ## Tests
 
-- `npm test` exercises calibration, toe movement and handheld camera motion, scoring, holds and all three charts.
+- `npm test` exercises calibration, toe movement and handheld camera motion, scoring, holds and all four charts.
 - With the production preview running, use `npm run test:browser`. Run `npx playwright install chromium` first or set CHROMIUM_PATH to a compatible system Chromium. APP_URL defaults to http://localhost:3000. This smoke test uses a controlled audio clock and denied camera permission to exercise fallback, scoring, resume, replay and offline reload.
-- `npm run test:camera` sends a synthetic top-down video stream through the camera pipeline and checks left and right hits, loss of tracking and camera shutdown using the same browser setup.
+- `npm run test:camera` sends a synthetic top-down video stream through the camera pipeline and checks automatic setup, simulated flashlight controls, left and right hits, loss of tracking and camera shutdown using the same browser setup.
 - On a physical phone, test both feet, a sustained hold, phone shake and leaving the frame. Tracking quality depends on contrast, lighting, camera stability and visible movement.

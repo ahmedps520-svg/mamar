@@ -128,6 +128,24 @@
       </section>
       <div id="feed" hidden>
         <video muted playsinline autoplay></video><canvas></canvas>
+        <div id="cameraTools" hidden>
+          <button id="recenter" aria-label="Find both feet again">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M2 2h7v3H5v4H2zm13 0h7v7h-3V5h-4zM2 15h3v4h4v3H2zm17 0h3v7h-7v-3h4zM9 9h6v6H9z"
+              /></svg
+            >Reset
+          </button>
+          <button id="torch" aria-label="Flashlight" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M5 1h14v4H5zm0 6h14v2h-2v2h-1v12H8V11H7V9H5zm6 5v4h2v-4z"
+                fill-rule="evenodd"
+              /></svg
+            ><span>Light off</span>
+          </button>
+        </div>
+        <div id="lightNotice" role="status" hidden></div>
       </div>
       <dialog id="panel" aria-labelledby="heading">
         <button class="close" aria-label="Close">×</button>
@@ -181,9 +199,13 @@
           </p>
           <h3>Camera mode</h3>
           <p>
-            Hold the screen facing up and aim the rear camera at both feet. Keep
-            your heels down. Lift the matching toes slightly, then tap the floor
-            on the beat. For HOLD, keep those toes up until the trail ends.
+            Point the rear camera straight down. Keep both feet flat until the
+            rings settle. If one is off, touch that toe tip on the screen. Then
+            select Start game.
+          </p>
+          <p>
+            Keep your heels down. Lift the matching toes, then tap the floor on
+            the beat. For HOLD, keep those toes up until the trail ends.
           </p>
           <h3>Touch mode</h3>
           <p>

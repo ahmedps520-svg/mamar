@@ -441,7 +441,8 @@ label,
   margin: 0 auto;
   isolation: isolate;
 }
-#feed > * {
+#feed > video,
+#feed > canvas {
   position: absolute;
   width: 100%;
   height: 100%;
@@ -450,16 +451,78 @@ label,
   object-position: 50% var(--center, 50%);
 }
 #preview #feed {
-  width: min(100%, calc(44dvh * var(--ratio, 0.75)));
+  width: min(100%, calc(45dvh * var(--ratio, 0.75)));
+  container-type: inline-size;
   touch-action: none;
 }
 #preview canvas {
   cursor: crosshair;
 }
+#guide p + p {
+  margin-top: 10px;
+}
+#cameraTools {
+  position: absolute;
+  inset: auto 9px 9px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  gap: 6px;
+}
+#cameraTools button,
+#lightNotice {
+  pointer-events: auto;
+  background: #140d36ec;
+  border: 1px solid #cabaffb3;
+  border-radius: 11px;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 800;
+  padding: 0 11px;
+  min-height: 44px;
+  box-shadow: 0 2px 5px #13072c55;
+}
+#cameraTools button[aria-pressed="true"] {
+  color: #25134d;
+  background: var(--yellow);
+  border-color: #fff5a3;
+}
+#cameraTools button:disabled {
+  color: #dddaef;
+  font-size: 13px;
+  cursor: default;
+}
+#lightNotice {
+  position: absolute;
+  inset: 8px 8px auto;
+  pointer-events: none;
+  padding: 8px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+#hud #cameraTools {
+  justify-content: flex-end;
+  inset: auto 6px 6px;
+}
+#hud #recenter,
+#hud #torch span,
+#hud #torch.unsupported {
+  display: none;
+}
+#hud #torch {
+  width: 44px;
+  padding: 0;
+  font-size: 18px;
+}
+#calibrate h3[data-ready="true"] {
+  color: #55ffd4;
+}
 #calibrate h3 {
   margin-top: 13px;
 }
 #calibrate p {
+  min-height: 2.76em;
   font-size: 16px;
 }
 #retry,
@@ -566,9 +629,7 @@ progress::-webkit-progress-value {
     top: 15%;
     font-size: 11px;
   }
-  #feed {
-    left: 50%;
-  }
+
   #feedback {
     top: 24%;
   }
@@ -618,4 +679,51 @@ progress::-webkit-progress-value {
 }
 #stats div {
   padding: 8px 0;
+}
+
+@media (max-height: 720px) {
+  #panel:has(#calibrate:not([hidden])) {
+    padding-block: 16px;
+  }
+  #panel:has(#calibrate:not([hidden])) h2 {
+    margin-bottom: 14px;
+  }
+  #calibrate .link {
+    margin-top: 4px;
+  }
+}
+@media (max-width: 365px), (max-height: 680px) {
+  #cameraTools button {
+    font-size: 14px;
+    padding: 0 8px;
+    gap: 4px;
+  }
+  #cameraTools .unsupported svg {
+    display: none;
+  }
+}
+
+@container (max-width:215px) {
+  #cameraTools button {
+    padding: 0 7px;
+    gap: 4px;
+    font-size: 14px;
+  }
+  #cameraTools {
+    inset: auto 6px 6px;
+  }
+  #cameraTools .unsupported svg {
+    display: none;
+  }
+}
+@container (max-width:175px) {
+  #cameraTools #recenter {
+    font-size: 0;
+    width: 44px;
+    flex-shrink: 0;
+    gap: 0;
+  }
+  #recenter svg {
+    font-size: 16px;
+  }
 }

@@ -15,12 +15,15 @@ function pixels({
   invert = false,
   empty = false,
   rotate = 0,
+  zoom = 1,
+  noiseLevel = 0,
+  seed = 1234,
 } = {}) {
   const a = new Uint8Array(WIDTH * 256);
   for (let j = 0; j < 256; j++)
     for (let i = 0; i < WIDTH; i++) {
-      const x = i - tx + rotate * (j - 110),
-        y = j - ty - rotate * (i - 96);
+      const x = (i - 96 - tx) * zoom + 96 + rotate * (j - 110),
+        y = (j - 110 - ty) * zoom + 110 - rotate * (i - 96);
       const noise = pattern
         ? Math.sin(x * 1.1 + y * 0.8) * 6 +
           Math.cos(x * 0.41 - y * 1.7) * 4 +
@@ -33,6 +36,10 @@ function pixels({
       const dy = Math.min(0, y - 127 + lift);
       const blend = Math.min(1, Math.max(0, (17.5 - Math.hypot(dx, dy)) / 2));
       if (!empty) value += blend * (30 + Math.cos(y * 0.55) * 4 - value);
+      if (noiseLevel) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        value += (seed / 4294967296 - 0.5) * noiseLevel;
+      }
       a[j * WIDTH + i] = (invert ? 240 - value : value) + light;
     }
   return a;
@@ -133,7 +140,7 @@ test("practice taps set independent thresholds without changing the other foot",
 });
 test("one noisy frame never counts as a tap", () => {
   const { step, taps } = fixture();
-  step({ left: 5 });
+  assert.equal(step({ left: 5 }).feet[0].raised, false);
   step();
   step();
   assert.deepEqual(taps, []);
@@ -156,3 +163,62 @@ test("track alternating toe taps of different sizes under handheld drift", () =>
   }
   assert.deepEqual(taps, [0, 1, 0, 1, 0, 1, 0, 1]);
 });
+
+test("automatic setup finds feet higher and lower in the preview, without practice taps", () => {
+  for (const ty of [-44, 48]) {
+    const { rest, taps } = fixture({ ty });
+    assert.equal(rest.ready, true);
+    assert.ok(
+      rest.feet.every((f) => f.found && Math.abs(f.y * 256 - (110 + ty)) < 6),
+    );
+    assert.deepEqual(taps, []);
+  }
+});
+test("a dark or blank view stays uncalibrated even after touching the preview", () => {
+  const m = new FootTracker();
+  const dark = new Uint8Array(WIDTH * 256);
+  assert.equal(m.update(dark, 0).dark, true);
+  m.aim(0, 0.26, 0.43);
+  m.aim(1, 0.75, 0.43);
+  const result = m.update(dark, 300);
+  assert.equal(result.ready, false);
+  assert.ok(result.feet.every((f) => !f.found));
+});
+test("settling after a flashlight change or starting a game clears unfinished lifts", () => {
+  const { m, step, taps } = fixture();
+  step({ left: 5 });
+  assert.equal(step({ left: 6 }).feet[0].raised, true);
+  m.settle(14 * 34);
+  for (let i = 0; i < 12; i++) {
+    const f = step({ light: i < 4 ? 23 : 0 });
+    assert.ok(f.feet.every((p) => !p.raised));
+  }
+  assert.deepEqual(taps, []);
+});
+for (const pattern of [true, false]) {
+  test(
+    "no taps or holds when the phone rolls and changes height over a " +
+      (pattern ? "textured" : "plain") +
+      " floor",
+    () => {
+      const { step, taps } = fixture({ pattern });
+      for (let i = 0; i < 92; i++) {
+        const f = step({
+          tx: 4.5 * Math.sin(0.22 * i) + 1.1 * Math.cos(0.43 * i),
+          ty: 5 * Math.sin(0.17 * i) + 0.9 * Math.cos(0.51 * i),
+          rotate: 0.06 * Math.cos(0.214 * i) + 0.006 * Math.sin(0.33 * i),
+          zoom: 1 + 0.034 * Math.cos(0.23 * i),
+          light: 5 * Math.sin(0.18 * i),
+          noiseLevel: 3,
+          seed: i + 50,
+        });
+        assert.equal(f.ready, true);
+        assert.ok(
+          f.feet.every((p) => !p.raised && !p.tap),
+          "unexpected input at frame " + i,
+        );
+      }
+      assert.deepEqual(taps, []);
+    },
+  );
+}

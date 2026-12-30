@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cameraIssue, openRearCamera } from "../src/capture.js";
+import {
+  cameraIssue,
+  openRearCamera,
+  supportsTorch,
+  setTorch,
+} from "../src/capture.js";
 
 function stream(facingMode, deviceId) {
   const track = {
@@ -78,4 +83,26 @@ test("leaving during the permission prompt stops the stream on arrival", async (
     null,
   );
   assert.ok(back.getTracks()[0].stopped);
+});
+
+test("torch control is specific to the active camera and checks ignored constraints", async () => {
+  const track = {
+    getCapabilities: () => ({ torch: [true, false] }),
+    getSettings: () => ({ torch: lit }),
+    async applyConstraints(opts) {
+      if (opts.torch) lit = opts.torch.exact;
+    },
+  };
+  let lit = false;
+  assert.equal(supportsTorch(track), true);
+  await setTorch(track, true);
+  assert.equal(lit, true);
+  await setTorch(track, false);
+  assert.equal(lit, false);
+  track.applyConstraints = async () => {};
+  await assert.rejects(setTorch(track, true), { name: "OperationError" });
+  track.getCapabilities = () => ({ torch: false });
+  assert.equal(supportsTorch(track), false);
+  await assert.rejects(setTorch(track, true), { name: "NotSupportedError" });
+  assert.equal(supportsTorch({}), false);
 });

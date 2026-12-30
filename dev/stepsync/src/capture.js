@@ -139,3 +139,30 @@ export async function openRearCamera(media, active) {
   }
   throw new DOMException("Only the front camera was exposed", "NoRearCamera");
 }
+
+// Check the selected lens, since torch support can differ across rear cameras.
+export function supportsTorch(track) {
+  if (!track?.applyConstraints) return false;
+  try {
+    const torch = track.getCapabilities?.().torch;
+    if (Array.isArray(torch)) return torch.includes(true);
+    return torch ?? typeof track.getSettings?.().torch === "boolean";
+  } catch {
+    return false;
+  }
+}
+
+export async function setTorch(track, enabled) {
+  if (!supportsTorch(track))
+    throw new DOMException("No flashlight", "NotSupportedError");
+  await track.applyConstraints({ advanced: [{ torch: enabled }] });
+  // Advanced constraints may be skipped without rejecting the promise.
+  if (
+    track.getSettings?.().torch === !enabled &&
+    track.readyState !== "ended"
+  ) {
+    await track.applyConstraints({ torch: { exact: enabled } });
+    if (track.getSettings?.().torch === !enabled)
+      throw new DOMException("Flashlight did not change", "OperationError");
+  }
+}

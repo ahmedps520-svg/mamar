@@ -29,7 +29,6 @@ try {
 const digits = (n) => String(n).padStart(6, "0");
 let state = "home",
   round,
-  tested,
   elapsed = 0,
   lastSeen,
   announceUntil,
@@ -45,7 +44,7 @@ const headings = {
   setup: "Play mode",
   settings: "Settings",
   guide: "How to play",
-  calibrate: "Get ready",
+  calibrate: "Camera setup",
   paused: "Paused",
   results: "Track clear",
 };
@@ -81,7 +80,7 @@ function save() {
     makeChart(options.level).length + " notes · " + difficulty;
   $("begin").textContent = isCamera() ? "Enable camera" : "Play now";
   $("hint").textContent = isCamera()
-    ? "Hold your phone above your feet. Point the rear camera down and tap your toes to the beat."
+    ? "Point the rear camera straight down. Keep your feet flat and a little apart for automatic setup."
     : "Tap the matching side when a block reaches a shoe. You can also use the left and right arrow keys.";
   $("privacy").textContent = isCamera()
     ? "Video stays on this device. Nothing is recorded."
@@ -187,6 +186,7 @@ function trackingError(error, stage) {
   openPanel("calibrate");
   $("heading").textContent = "Camera";
   $("cameraPlay").hidden = true;
+  $("status").dataset.ready = "false";
   $("status").textContent = issue.title;
   $("framing").textContent = issue.message;
   $("recovery").hidden = false;
@@ -212,28 +212,54 @@ $("copyLink").onclick = async () => {
     $("address").select();
   }
 };
-function trackingFrame({ ready, feet }, stamp, capture) {
+function setupPrompt(ready, feet, dark) {
+  if (ready)
+    return [
+      "Ready to play",
+      "If a ring is off, touch that toe tip in the preview to move it.",
+    ];
+  if (feet.every((f) => f.found))
+    return ["Hold still", "Keep both feet flat while the rings settle."];
+  if (dark)
+    return [
+      "Too dark",
+      camera.torch.classList.contains("unsupported")
+        ? "Move somewhere brighter so your toes stand out against the floor."
+        : "Turn on the flashlight or move somewhere brighter.",
+    ];
+  if (feet.some((f) => f.manual && !f.found))
+    return [
+      "Make toes stand out",
+      "Try a different floor or brighter light. Spread your feet apart and tap Reset.",
+    ];
+  if (feet.some((f) => f.found)) {
+    const side = feet[0].found ? "right" : "left";
+    return [
+      "Find your " + side + " foot",
+      "Touch your " + side + " toe tip on the screen. Keep both feet flat.",
+    ];
+  }
+  return [
+    "Point down at both feet",
+    "Keep your feet flat and apart. Touch each toe tip in the preview.",
+  ];
+}
+function trackingFrame({ ready, feet, dark }, stamp, capture) {
   if (state === "calibrate") {
-    $("cameraPlay").disabled = !ready;
-    if (ready) {
+    if ($("cameraPlay").disabled === ready) $("cameraPlay").disabled = !ready;
+    const [prompt, tip] = setupPrompt(ready, feet, dark);
+    if ($("status").textContent !== prompt) {
+      $("status").textContent = prompt;
+      $("status").dataset.ready = String(ready);
+      $("framing").textContent = tip;
+    }
+    // Optional practice taps give feedback, but never gate the Start button.
+    if (ready)
       feet.forEach((foot, i) => {
-        if (foot.tap) {
-          camera.tracker.learn(i, foot.peak);
-          tested[i] = true;
-          audio.blip(i ? 1.4 : 1.16);
-        }
+        if (!foot.tap) return;
+        camera.tracker.learn(i, foot.peak);
+        audio.blip(i ? 1.4 : 1.16);
       });
-    } else tested = [false, false];
-    const prompt = !ready
-      ? "Line up both toes"
-      : tested.every(Boolean)
-        ? "Both taps detected!"
-        : tested[0]
-          ? "Try a right tap"
-          : tested[1]
-            ? "Try a left tap"
-            : "Test your toe taps";
-    if ($("status").textContent !== prompt) $("status").textContent = prompt;
     return;
   }
   if (state !== "playing" && state !== "resuming") return;
@@ -250,7 +276,12 @@ function trackingFrame({ ready, feet }, stamp, capture) {
     lifts[i] = foot.raised ? 1 : 0;
     if (state === "playing") {
       if (foot.tap && !holdInput[i]) round.press(i, beat, "tap");
-      if (foot.raised && !down[i]) holdInput[i] = round.press(i, beat, "hold");
+      if (foot.raised && !down[i])
+        holdInput[i] = round.press(
+          i,
+          beat - Math.min(80, stamp - foot.raisedAt),
+          "hold",
+        );
       if (!foot.raised) holdInput[i] = false;
     }
     down[i] = foot.raised;
@@ -260,17 +291,21 @@ $("cameraPlay").onclick = () => {
   if (state !== "calibrate" || $("cameraPlay").disabled) return;
   audio.unlock(options);
   lastSeen = performance.now();
+  camera.tracker.settle(lastSeen);
   startPlaying();
 };
 const camera = new Camera($("feed"), trackingFrame, trackingError);
+$("feed").addEventListener("pointerdown", () => {
+  if (state === "calibrate" && camera.tracker) $("cameraPlay").disabled = true;
+});
 async function setupCamera(retryPreview = false) {
   $("recovery").hidden = true;
   const token = ++session;
-  tested = [false, false];
   $("cameraPlay").hidden = true;
   $("cameraPlay").disabled = true;
   openPanel("calibrate");
   $("preview").append($("feed"));
+  $("status").dataset.ready = "false";
   $("status").textContent = "Waiting for camera";
   $("framing").textContent =
     "Allow the rear camera and point your phone down at both feet.";
@@ -282,8 +317,6 @@ async function setupCamera(retryPreview = false) {
     if (!playing || token !== session) return;
     $("cameraPlay").hidden = false;
     $("cameraPlay").textContent = round ? "Resume" : "Start game";
-    $("framing").textContent =
-      "Tap each foot to calibrate its sensitivity. Keep heels down. Touch a toe tip to adjust its ring.";
   } catch (e) {
     if (token === session) trackingError(e);
   }
@@ -470,7 +503,7 @@ function frame(now) {
         );
     }
     if (state === "playing") {
-      round.update(elapsed, down, isCamera() ? 80 : 0);
+      round.update(elapsed, down, isCamera() ? 115 : 0);
       $("progress").value = elapsed;
       if (elapsed >= duration) finish();
       else if (elapsed >= announceUntil) {

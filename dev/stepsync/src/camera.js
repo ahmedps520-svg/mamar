@@ -1,4 +1,9 @@
-import { openRearCamera, stopStream } from "./capture.js";
+import {
+  openRearCamera,
+  stopStream,
+  supportsTorch,
+  setTorch,
+} from "./capture.js";
 import { FootTracker, grayscale, WIDTH } from "./motion.js";
 
 export class Camera {
@@ -9,6 +14,14 @@ export class Camera {
     this.onFrame = onFrame;
     this.onError = onError;
     this.token = 0;
+    this.tools = feed.querySelector("#cameraTools");
+    this.torch = feed.querySelector("#torch");
+    this.notice = feed.querySelector("#lightNotice");
+    this.torch.onclick = () => this.toggleLight();
+    feed.querySelector("#recenter").onclick = () => {
+      this.tracker = new FootTracker(this.sensitivity);
+      this.lastTap = [-1000, -1000];
+    };
     this.sample = document.createElement("canvas");
     this.sample.width = WIDTH;
     this.ctx = this.sample.getContext("2d", { willReadFrequently: true });
@@ -23,6 +36,7 @@ export class Camera {
   }
   async start(sensitivity) {
     const token = ++this.token;
+    this.sensitivity = sensitivity;
     this.tracker = new FootTracker(sensitivity);
     this.lastTap = [-1000, -1000];
     this.feed.style.setProperty("--center", "50%");
@@ -46,12 +60,48 @@ export class Camera {
     video.playsInline = true;
     video.setAttribute("webkit-playsinline", "");
     this.feed.hidden = false;
+    this.tools.hidden = true;
     stream.getVideoTracks()[0].onended = () => {
       if (token === this.token)
         this.onError(new DOMException("Camera stopped", "AbortError"));
     };
     video.srcObject = stream;
     return this.play();
+  }
+  showLight(enabled, supported = true) {
+    this.torch.classList.toggle("unsupported", !supported);
+    this.torch.disabled = !supported;
+    this.torch.setAttribute("aria-pressed", String(enabled));
+    this.torch.querySelector("span").textContent = supported
+      ? enabled
+        ? "Light on"
+        : "Light off"
+      : "Light unavailable";
+  }
+  async toggleLight() {
+    const token = this.token;
+    const track = this.video.srcObject?.getVideoTracks()[0];
+    if (!track || this.torch.disabled) return;
+    const enabled = this.torch.getAttribute("aria-pressed") !== "true";
+    this.torch.disabled = true;
+    this.notice.hidden = true;
+    clearTimeout(this.noticeTimer);
+    this.tracker.settle(performance.now());
+    try {
+      await setTorch(track, enabled);
+      if (token === this.token) this.showLight(enabled);
+    } catch {
+      if (token !== this.token) return;
+      this.showLight(track.getSettings?.().torch ?? !enabled);
+      this.notice.textContent = enabled
+        ? "Flashlight unavailable. Try a brighter spot."
+        : "Couldn’t turn off the light. Close the camera to stop it.";
+      this.notice.hidden = false;
+      this.noticeTimer = setTimeout(() => (this.notice.hidden = true), 3200);
+    } finally {
+      // Give auto-exposure time to adapt before looking for foot motion.
+      if (token === this.token) this.tracker.settle(performance.now() + 200);
+    }
   }
   async play() {
     const token = this.token;
@@ -86,6 +136,12 @@ export class Camera {
         lastTime = frameTime;
         if (!received) {
           received = true;
+          const track = v.srcObject.getVideoTracks()[0];
+          this.showLight(
+            track.getSettings?.().torch === true,
+            supportsTorch(track),
+          );
+          this.tools.hidden = false;
           clearTimeout(this.watchdog);
         }
         const now = performance.now();
@@ -120,7 +176,7 @@ export class Camera {
     schedule(read);
     return true;
   }
-  draw({ feet, ready }, now) {
+  draw({ feet }, now) {
     const { videoWidth: w, videoHeight: h } = this.video;
     const canvas = this.overlay;
     if (canvas.width !== w || canvas.height !== h) {
@@ -146,7 +202,7 @@ export class Camera {
       ctx.shadowBlur = w * 0.012;
       ctx.strokeStyle = color;
       ctx.lineWidth = w * 0.009;
-      if (!ready) ctx.setLineDash([w * 0.025, w * 0.016]);
+      if (!p.found) ctx.setLineDash([w * 0.025, w * 0.016]);
       ctx.beginPath();
       ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.stroke();
@@ -175,6 +231,8 @@ export class Camera {
   stop() {
     this.token++;
     clearTimeout(this.watchdog);
+    clearTimeout(this.noticeTimer);
+    this.notice.hidden = this.tools.hidden = true;
     stopStream(this.video.srcObject);
     this.video.srcObject = null;
     this.feed.hidden = true;

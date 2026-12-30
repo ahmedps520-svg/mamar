@@ -63,6 +63,15 @@ try {
       // Repaint without moving to keep frames flowing.
       window.tick = setInterval(() => ctx.drawImage(c, 0, 0), 35);
       window.stream = c.captureStream(30);
+      const track = window.stream.getVideoTracks()[0];
+      let light = false;
+      track.getCapabilities = () => ({ torch: !window.noLight });
+      track.getSettings = () => ({ torch: light, facingMode: "environment" });
+      track.applyConstraints = async ({ advanced }) => {
+        if (window.blockLight)
+          throw new DOMException("Busy", "NotReadableError");
+        light = advanced[0].torch;
+      };
       return window.stream;
     };
   });
@@ -86,7 +95,40 @@ try {
     "environment",
   );
   assert.equal(await page.evaluate(() => window.constraints.audio), false);
+  // Start must be available with both feet flat and zero practice taps.
+  await page.getByText("Ready to play").waitFor();
   await snap("align");
+  await page.click("#torch");
+  await page.waitForSelector('#torch[aria-pressed="true"]');
+  await page.waitForSelector("#cameraPlay:enabled");
+  await snap("light");
+  await page.click("#torch");
+  await page.waitForSelector('#torch[aria-pressed="false"]');
+  await page.evaluate(() => (window.blockLight = true));
+  await page.click("#torch");
+  await page.waitForSelector("#lightNotice:visible");
+  await page.evaluate(() => (window.blockLight = false));
+  await page.click("#torch");
+  await page.waitForSelector('#torch[aria-pressed="true"]');
+  await page.waitForSelector("#cameraPlay:enabled");
+  const preview = await page.locator("#preview canvas").boundingBox();
+  await page.touchscreen.tap(
+    preview.x + preview.width * 0.25,
+    preview.y + preview.height * 0.43,
+  );
+  await page.waitForTimeout(90);
+  await page.waitForSelector("#cameraPlay:enabled");
+  await page.click("#recenter");
+  await page.waitForTimeout(90);
+  await page.waitForSelector("#cameraPlay:enabled");
+  await page.click("#cameraPlay");
+  await page.waitForSelector('#hud #torch[aria-pressed="true"]');
+  await page.click("#torch");
+  await page.waitForSelector('#hud #torch[aria-pressed="false"]');
+  await page.waitForTimeout(750);
+  await page.evaluate(() => (window.beat = 2.04));
+  await page.waitForTimeout(250);
+  assert.equal(await page.locator("#score").innerText(), "000000");
   const move = async (lane) => {
     await page.evaluate(
       (i) => window.paint(i === 0 ? 17 : 0, i === 1 ? 17 : 0),
@@ -95,13 +137,6 @@ try {
     await page.waitForTimeout(230);
     await page.evaluate(() => window.paint());
   };
-  await move(0);
-  await page.getByText("Try a right tap", { exact: true }).waitFor();
-  await move(1);
-  await page.getByText("Both taps detected!", { exact: true }).waitFor();
-  await page.click("#cameraPlay");
-  await page.waitForTimeout(500);
-  await page.evaluate(() => (window.beat = 2.04));
   await move(0);
   await page.waitForFunction(
     () => document.querySelector("#score").textContent === "000100",
@@ -119,9 +154,24 @@ try {
     await page.evaluate(() => window.stream.getVideoTracks()[0].readyState),
     "ended",
   );
+  await page.evaluate(() => (window.noLight = true));
+  await page.click("#resume");
+  await page.waitForSelector("#cameraPlay:enabled");
+  assert.equal(await page.locator("#torch").isDisabled(), true);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await snap("small-align");
+  await page.evaluate(() => window.paint(0, 0, true));
+  await page.waitForSelector("#cameraPlay:disabled");
+  await snap("missing");
+  await page.evaluate(() => window.paint());
+  await page.waitForSelector("#cameraPlay:enabled");
+  await page.click("#cameraPlay");
+  await page.waitForSelector("#hud:visible");
+  assert.equal(await page.locator("#torch").isVisible(), false);
+  await page.click("#pauseBtn");
   assert.deepEqual(errors, []);
   console.log(
-    "Rear camera request, toe calibration, left/right hits, tracking loss and camera shutdown passed",
+    "Rear camera, automatic setup, flashlight controls and errors, left/right hits, tracking loss, resume and camera shutdown passed",
   );
 } finally {
   await browser.close();
