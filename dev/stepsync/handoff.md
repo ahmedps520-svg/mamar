@@ -28,7 +28,7 @@
 | Editable source         | [mamar/dev/stepsync](https://github.com/ahmedps520-svg/mamar/tree/main/dev/stepsync)                               |
 | Live GitHub Pages build | [ahmedps520-svg.github.io/stepsync](https://github.com/ahmedps520-svg/ahmedps520-svg.github.io/tree/main/stepsync) |
 
-Work directly in `dev/stepsync/` in the latest `mamar` checkout. Its root `_config.yml` excludes `dev` from Pages. Publishing a gameplay change requires a separate build commit in the Pages repository. The live site runs this version since [733f44b](https://github.com/ahmedps520-svg/ahmedps520-svg.github.io/commit/733f44b), built from source commit [ec92510](https://github.com/ahmedps520-svg/mamar/commit/ec92510). That source is on the branch `claude/stoic-noether-sotqk5` and not on `main` yet, so do not publish from `main` before it is merged.
+Work directly in `dev/stepsync/` in the latest `mamar` checkout. Its root `_config.yml` excludes `dev` from Pages. Publishing a gameplay change requires a separate build commit in the Pages repository. The live site runs this version since [3837931](https://github.com/ahmedps520-svg/ahmedps520-svg.github.io/commit/3837931), built from source commit [1765a1d](https://github.com/ahmedps520-svg/mamar/commit/1765a1d). That source is on the branch `claude/stoic-noether-sotqk5` and not on `main` yet, so do not publish from `main` before it is merged.
 
 ## Why the rings failed
 
