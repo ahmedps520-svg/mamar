@@ -1,3 +1,5 @@
+import { footprint } from "./overlay.js";
+
 const colors = [
   ["#ff246b", "#ff96bd", "#ad0b46", "#5c0a41", "#ffEDF7"],
   ["#00d9ff", "#87faff", "#086edc", "#052c79", "#eeffff"],
@@ -279,12 +281,44 @@ function tile(i, z, pad = false, lit = false, held = false) {
   }
   c.restore();
 }
-function shoe(i, amount) {
+// Every hit leaves a glowing footprint that spreads out around the shoe.
+let prints = [];
+const PRINT = 620; // ms
+export const clearPrints = () => (prints = []);
+export function stamp(lane, at, perfect) {
+  prints.push({ lane, at, perfect });
+}
+function drawPrints(now) {
+  prints = prints.filter((p) => now - p.at < PRINT);
+  for (const { lane, at, perfect } of prints) {
+    const age = Math.max(0, (now - at) / PRINT),
+      spread = 1 - (1 - age) ** 3,
+      s = lane ? 1 : -1,
+      k = Math.min(1, near / 210) * (0.72 + 0.42 * spread);
+    const [bright, light] = colors[lane];
+    c.save();
+    c.translate(s * near * 0.5, target + 4 + 16 * spread);
+    c.globalAlpha = Math.min(1, 1.7 * (1 - age));
+    glow(0, 0, 150 * k, 150 * k, bright + "cc");
+    c.rotate(s * 0.12);
+    c.scale(s * 1.24 * k, 0.94 * k);
+    c.lineWidth = 15;
+    c.lineJoin = "round";
+    c.strokeStyle = bright;
+    c.stroke(footprint());
+    c.fillStyle = perfect ? "#ffec7a" : light;
+    c.fill(footprint());
+    c.restore();
+  }
+}
+function shoe(i, amount, age) {
   const x = (i ? 1 : -1) * near * 0.5;
-  const y = target - 8 - amount * 39;
-  const size = Math.min(1, near / 210) * (1 + amount * 0.11);
-  glow(x, target, near * 0.42, 32, "#000019ef");
-  if (amount) glow(x, target, near * 0.67, 91, colors[i][0] + "af");
+  const y = target - 8 - amount * 52;
+  // Press down for a moment right after landing.
+  const press = age > 0 && age < 0.4 ? Math.sin((age / 0.4) * Math.PI) : 0;
+  const size = Math.min(1, near / 210) * (1 + amount * 0.13 - press * 0.07);
+  glow(x, target + 6, near * (0.42 - 0.1 * amount), 32, "#000019ef");
+  if (amount > 0.05) glow(x, target, near * 0.67, 91, colors[i][0] + "af");
   if (shoes[i].naturalWidth)
     c.drawImage(shoes[i], x - 52 * size, y - 74 * size, 104 * size, 148 * size);
 }
@@ -342,6 +376,7 @@ function indicators(game, time, lifts, now, flashes) {
   }
   c.restore();
 }
+const height = [0, 0];
 export function initScene(el) {
   canvas = el;
   c = el.getContext("2d");
@@ -402,9 +437,12 @@ export function render(now, game, time, lifts, flashes, camera) {
       tile(lane, z + dz);
   }
   if (game && !camera) indicators(game, time, lifts, now, flashes);
+  if (game) drawPrints(now);
   for (let i = 0; i < 2; i++) {
-    shoe(i, lifts[i]);
     const age = (now - flashes[i]) / 400;
+    // Ease between camera frames, so the shoes move as smoothly as the road.
+    height[i] += (lifts[i] - height[i]) * (lifts[i] > height[i] ? 0.45 : 0.6);
+    shoe(i, height[i], age);
     if (age >= 0 && age < 1) {
       c.globalAlpha = 1 - age;
       const x = (i ? 1 : -1) * near * 0.5;

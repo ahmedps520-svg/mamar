@@ -70,10 +70,18 @@ export function makeChart(level) {
 }
 
 export class Round {
-  constructor(level, report, chart = makeChart(level), length = duration) {
+  // A stray movement in front of a camera costs points, but not the combo.
+  constructor(
+    level,
+    report,
+    chart = makeChart(level),
+    length = duration,
+    camera = false,
+  ) {
     this.duration = length;
     this.notes = chart;
     this.level = level;
+    this.camera = camera;
     this.window = levels[level].window;
     this.travel = levels[level].travel;
     this.report = report;
@@ -86,37 +94,46 @@ export class Round {
       this.extras =
         0;
   }
+  nearest(time, lane) {
+    let best = null;
+    for (const n of this.notes) {
+      if (n.at > time + this.window) break;
+      if (n.done || n.active || n.lane !== lane) continue;
+      const gap = Math.abs(n.at - time);
+      if (gap <= this.window && !(best && Math.abs(best.at - time) <= gap))
+        best = n;
+    }
+    return best;
+  }
   press(lane, time, gesture = "any") {
-    const n = this.notes
-      .filter(
-        (n) => !n.done && !n.active && Math.abs(n.at - time) <= this.window,
-      )
-      .sort((a, b) => Math.abs(a.at - time) - Math.abs(b.at - time))[0];
+    const n = this.nearest(time, lane);
     // Camera lifts can initiate a hold. They are not attempts on regular notes.
-    if (gesture === "hold" && (!n?.hold || n.lane !== lane)) return false;
-    if (n && n.lane !== lane) {
-      this.finish(n, false, "WRONG");
-      return false;
-    }
+    if (gesture === "hold" && !n?.hold) return false;
     if (!n || (n.hold && gesture === "tap")) {
-      if (
-        this.level !== "easy" &&
-        time >= this.notes[0].at - this.window &&
-        time < this.notes.at(-1).at + this.window
-      ) {
-        this.combo = 0;
-        this.extras++;
-        this.score = Math.max(0, this.score - 40);
-        this.report("EXTRA", lane);
-      }
+      this.stray(lane, time, !!this.nearest(time, 1 - lane));
       return false;
     }
-    n.perfect = Math.abs(n.at - time) <= levels[this.level].perfect;
+    n.offset = time - n.at;
+    n.perfect = Math.abs(n.offset) <= levels[this.level].perfect;
     if (n.hold) {
       n.active = true;
       this.report("HOLD", lane);
     } else this.finish(n, true);
     return true;
+  }
+  // The block for the other foot stays in play, so stepping with the correct
+  // foot right after still counts.
+  stray(lane, time, wrong) {
+    const strict =
+      this.level !== "easy" &&
+      time >= this.notes[0].at - this.window &&
+      time < this.notes.at(-1).at + this.window;
+    if (strict) {
+      if (!this.camera) this.combo = 0;
+      this.extras++;
+      this.score = Math.max(0, this.score - 40);
+    }
+    if (strict || wrong) this.report(wrong ? "WRONG FOOT" : "EXTRA", lane);
   }
   update(time, down, frameGrace = 0) {
     for (const n of this.notes) {
@@ -124,16 +141,20 @@ export class Round {
       if (n.done) continue;
       if (n.active) {
         if (time >= n.at + n.hold - 90) this.finish(n, true);
-        else if (!down[n.lane]) this.finish(n, false);
+        else if (down[n.lane]) n.released = null;
+        else {
+          n.released ??= time;
+          if (time - n.released >= frameGrace) this.finish(n, false);
+        }
       } else if (time > n.at + this.window + frameGrace) this.finish(n, false);
     }
   }
-  finish(note, hit, reason = "MISS") {
+  finish(note, hit) {
     note.done = true;
     if (!hit) {
       this.combo = 0;
       this.missed++;
-      this.report(reason, note.lane);
+      this.report("MISS", note.lane);
       return;
     }
     this.combo++;
@@ -144,6 +165,6 @@ export class Round {
       (note.perfect ? 100 : 60) +
       (note.hold ? 50 : 0) +
       Math.min(10, this.combo - 1) * 5;
-    this.report(note.perfect ? "PERFECT" : "GOOD", note.lane);
+    this.report(note.perfect ? "PERFECT" : "GOOD", note.lane, note.offset);
   }
 }

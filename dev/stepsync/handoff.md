@@ -1,24 +1,66 @@
 # Step Sync handoff
 
-**Next priority is real iPhone tracking accuracy.** The player holds the phone screen up, with the main rear camera pointing down at both feet. They keep their heels planted, lift their toes and tap the floor on the beat. The user reported both phantom taps while standing still and real taps that did nothing. The latest fixes are live. A physical iPhone retest is still outstanding.
+**Next priority is a test on a real iPhone.** The player holds the phone screen up, with the main rear camera pointing down at both feet. They keep their heels planted, lift their toes and tap the floor on the beat. The user reported phantom taps, real taps that did nothing, and feet that were hard to see. The tracker, timing, scoring and live view were rebuilt to fix this. They are tested on rendered feet, and the foot finder on a few real photos. Nobody has tried them on a physical phone yet.
 
 [Play the game](https://projects.mamar.site/stepsync/) · [Camera setup](https://projects.mamar.site/stepsync/camera.html) · [Video import](https://projects.mamar.site/stepsync/remix.html) · [Player guide and scoring](README.md)
 
 ## Where to work
 
-| Purpose | GitHub location on main | Last game change |
-| --- | --- | --- |
-| Editable source | [mamar/dev/stepsync](https://github.com/ahmedps520-svg/mamar/tree/main/dev/stepsync) | [cb9e512](https://github.com/ahmedps520-svg/mamar/commit/cb9e51282ab9940384498789d4361d480faccefc) |
-| Live GitHub Pages build | [ahmedps520-svg.github.io/stepsync](https://github.com/ahmedps520-svg/ahmedps520-svg.github.io/tree/main/stepsync) | [817f21d](https://github.com/ahmedps520-svg/ahmedps520-svg.github.io/commit/817f21d15deef5bebc2fa25e03d947ab7760970d) |
+| Purpose                 | GitHub location                                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Editable source         | [mamar/dev/stepsync](https://github.com/ahmedps520-svg/mamar/tree/main/dev/stepsync)                               |
+| Live GitHub Pages build | [ahmedps520-svg.github.io/stepsync](https://github.com/ahmedps520-svg/ahmedps520-svg.github.io/tree/main/stepsync) |
 
-Work directly in `dev/stepsync/` in the latest `mamar` checkout. Its root `_config.yml` excludes `dev` from Pages. Publishing a gameplay change requires a separate build commit in the Pages repository. This handoff is a source-only change.
+Work directly in `dev/stepsync/` in the latest `mamar` checkout. Its root `_config.yml` excludes `dev` from Pages. Publishing a gameplay change requires a separate build commit in the Pages repository. The live site still runs the previous version until someone does that.
 
-## Diagnose the next missed tap
+## What changed and why
 
-1. Open Camera setup in Safari. Try the installed PWA too. Aim at both feet, including a case with dark socks on a patterned rug and the right foot near the edge. Touch either toe tip to move its ring. **Start game must enable as soon as both rings are found.** A previous settling timer restarted indefinitely on slow streams. Practice stays optional.
-2. Watch the L/R counters. Keep feet still while gently tilting the phone, then try ten taps per foot and a fast alternating sequence. Compare Normal and High sensitivity. Record missed, extra and wrong-side taps separately. Repeat on a plain floor and with the flashlight if supported.
-3. If a ring drifts or the counter misses, inspect [camera.js](src/camera.js) and [motion.js](src/motion.js). Check frame intervals, reacquisition, the floor alignment score, lift confirmation and return. The tracker uses 192-pixel-wide grayscale frames. It estimates camera movement from the surrounding floor and legs. The shoe can animate before confirmation. A regular tap requires a confirmed lift followed by a return. Only one lift is active at a time.
-4. If the counters work but notes miss, inspect `trackingFrame` in [main.js](src/main.js), `Round.press` and `Round.update` in [game.js](src/game.js), and the clock in [audio.js](src/audio.js). Compare capture time, tap time, lane and note window. Holds start on lift. Test pause, resume and lost tracking. Keep diagnostics local and avoid recording camera frames.
+| Problem                 | Cause                                                                                                                                | Now                                                                                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Taps did nothing        | The old tracker compared small 192-pixel frames, allowed one lifted foot at a time, and often followed the floor instead of the shoe | [floor.js](src/floor.js) removes the movement of the phone, [motion.js](src/motion.js) measures 25 spots on each foot separately                          |
+| Phantom taps            | A tilting phone moved the feet against the floor, which looked like a lift                                                           | A shift both feet share never counts. A lift has to be sudden and last two frames                                                                         |
+| Rings beside the feet   | Rings started at fixed spots and depended on a touch                                                                                 | [locate.js](src/locate.js) finds both toe tips and corrects a ring that is off                                                                            |
+| Good steps scored badly | Hits used the arrival time of a frame, ignored the delay of the speaker, and a wrong foot used up the block                          | Landings are timed between two frames. [timing.js](src/timing.js) learns the remaining delay. Each step counts for its own lane                           |
+| Feet were hard to see   | The live strip was a fifth of the screen, with markers on top of the toes                                                            | The live view takes a third of the screen, zooms in on both feet and brightens dim rooms. Rings sit around the toes and show the next beat and the result |
+
+## Measured accuracy
+
+All of these are rendered clips, with camera shake, blur, noise, shadows, and random floors, shoes and camera heights. They are harder to follow than a steady phone, but they are not a phone.
+
+| Clips                                         | Steps caught | Extra taps |
+| --------------------------------------------- | -----------: | ---------: |
+| Previous tracker, 30 random clips (seed 1300) |    79 of 304 |         26 |
+| New tracker, the same clips                   |   289 of 304 |          0 |
+| New tracker, the same clips at 60 fps         |   283 of 304 |          8 |
+| New tracker, the 27 regular clips             |   267 of 272 |          6 |
+
+Seed 1300 was only used for this final check, so nothing was tuned for it. Seeds 500 and 900 and the regular clips were used while tuning. 12 of the 15 misses are in one clip, with small toe lifts and bare feet on a nearly blank floor. Landings are timed about 18 ms early with a spread of 13 ms, which [timing.js](src/timing.js) corrects.
+
+In Chromium with a rendered video stream, setup finds both feet without a touch, and all 12 steps of the first ten seconds score on a wooden floor and on a patterned rug.
+
+## Try it on a phone first
+
+1. Open Camera setup in Safari, and try the installed PWA too. Both rings should land on the toes within a second. **Start game must enable as soon as both rings are found.** Practice stays optional.
+2. Keep both feet flat and gently tilt the phone for ten seconds. The L and R counters must not move. Then do ten taps per foot and a fast alternating run. Write down missed, extra and wrong-side taps separately. Repeat with dark socks on a patterned rug, on a plain floor, and with the flashlight.
+3. Play a round on Normal. If most hits say **A BIT LATE** or **A BIT EARLY** after the first ten notes, look at [timing.js](src/timing.js) and at `heard` in [main.js](src/main.js).
+
+| What you see                                     | Where to look                                                                                                                      |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Rings land in the wrong place                    | `Finder` in [locate.js](src/locate.js). [tools/finder](tools/finder/README.md) explains how to teach it a new kind of shoe         |
+| Rings slide off while the phone moves            | `align` and `refine` in [floor.js](src/floor.js)                                                                                   |
+| Counters miss small taps, or count hand movement | `LIFT`, `JITTER` and `judge` in [motion.js](src/motion.js)                                                                         |
+| Counters work but notes miss                     | `trackingFrame` in [main.js](src/main.js), `Round.press` in [game.js](src/game.js), the clock in [audio.js](src/audio.js)          |
+| The game stutters                                | The cost of one frame in `play` in [camera.js](src/camera.js). It skips every other frame at 60 fps when a frame takes over 7.5 ms |
+
+Run `npm run bench` before and after any change to the tracker, and once more with a new `--fresh` seed. Tuning against one clip easily breaks another. Keep diagnostics local and avoid recording camera frames.
+
+## Known limits
+
+- A bare floor without any pattern gives the tracker little to hold on to. Setup says so when it notices one. Long holds are the weakest there.
+- Small toe lifts, up to about three centimetres, barely change the picture from above. They work on a patterned floor. On a blank floor many are missed, and High sensitivity helps only a little.
+- A foot’s shadow can look like a second foot when shoe and floor have the same colour. A ring may land on it. Drag it back, or change the light.
+- The foot finder can pick the wrong thing when objects lie right at the toes or a second pair of shoes is in view. Dragging a ring fixes it.
+- The camera is asked for 1024 × 768 at 60 frames a second. The browser may choose something else, and a 16:9 mode shows a narrower strip of floor.
 
 ## Video soundtrack feature
 
@@ -28,11 +70,12 @@ Clips can run from two seconds to ten minutes. MP4 or MOV with AAC is the best s
 
 ## Verification and deployment
 
-Use Node 24 and npm. From `dev/stepsync/`, run the following in one terminal.
+Use Node 22 or later and npm. From `dev/stepsync/`, run the following in one terminal.
 
 ```sh
 npm ci
 npm test
+npm run bench
 npm run build
 npm run preview -- --host 127.0.0.1 --port 3000 --strictPort
 ```
@@ -46,8 +89,8 @@ npm run test:camera
 npm run test:import
 ```
 
-All four test commands passed for the linked release. The browser runs used mobile-sized Chromium with a simulated camera. Both supplied MP4s produced charts locally. An offline MOV fixture at 120 BPM passed playback, scoring, pause and replay checks. A separate synthetic benchmark detected 11 of 12 small taps and 20 of 20 fast taps, with zero taps across seven stationary scenarios. Those benchmark clips are outside the repository. The committed regression cases are in [tests](tests/). These results do not establish physical iPhone accuracy.
+All commands passed for this version. The browser runs used mobile-sized Chromium with a simulated camera. These results do not establish accuracy on a physical iPhone.
 
-For a release, commit the source in `mamar`. Copy the **contents** of `dist/` into the Pages repository’s `stepsync/` folder, removing only superseded generated assets there. Preserve the shared CNAME and other projects. Review the scoped diff and push both main branches. Check the Pages workflow and compare the live files with the build. All 25 files matched for the linked release.
+For a release, commit the source in `mamar`. Copy the **contents** of `dist/` into the Pages repository’s `stepsync/` folder, removing only superseded generated assets there. Preserve the shared CNAME and other projects. Review the scoped diff and push both main branches. Check the Pages workflow and compare the live files with the build.
 
 [Vite](vite.config.js) generates the HTML entry points and a versioned [service worker](sw.js). If Safari shows old controls, check the live asset hashes and reopen the app online after the new worker installs.

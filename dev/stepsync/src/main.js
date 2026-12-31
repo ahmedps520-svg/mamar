@@ -1,11 +1,12 @@
 import "./style.css";
-import { initScene, render } from "./scene.js";
+import { initScene, render, stamp, clearPrints } from "./scene.js";
 import { Round, duration, makeChart } from "./game.js";
 
 import { leadIn, videoChart } from "./beats.js";
 import { importSong } from "./import-song.js";
 import { cameraIssue } from "./capture.js";
 import { Camera } from "./camera.js";
+import { Timing } from "./timing.js";
 import * as audio from "./audio.js";
 const $ = (id) => document.getElementById(id);
 const all = (selector) => document.querySelectorAll(selector);
@@ -115,6 +116,7 @@ let down = [false, false],
   lifts = [0, 0],
   flashes = [-999, -999];
 let holdInput = [false, false];
+let timing = new Timing(options.timing);
 const isCamera = () => options.mode === "camera";
 const headings = {
   setup: "Play mode",
@@ -161,7 +163,7 @@ function save() {
     options.sensitivity.slice(1);
   $("begin").textContent = isCamera() ? "Enable camera" : "Play now";
   $("hint").textContent = isCamera()
-    ? "Aim the rear camera at both feet. Keep your heels down and tap your toes to the beat."
+    ? "Hold the phone above your feet with the screen up. Keep your heels down and tap your toes to the beat."
     : "Tap the matching side when a block reaches a shoe. You can also use the left and right arrow keys.";
   $("privacy").textContent = isCamera()
     ? "Video stays on this device. Nothing is recorded."
@@ -212,6 +214,7 @@ function home() {
   panel.close();
   state = "home";
   $("home").hidden = false;
+  document.body.classList.remove("filming");
   $("hud").hidden = true;
   $("feed").hidden = true;
 }
@@ -302,81 +305,89 @@ $("quickSense").onclick = () => {
   options.sensitivity = { normal: "high", high: "low", low: "normal" }[
     options.sensitivity
   ];
-  if (camera.tracker) {
-    camera.sensitivity = options.sensitivity;
-    camera.tracker.setSensitivity(options.sensitivity);
-    camera.tracker.settle(performance.now());
-  }
+  camera.sensitivity = options.sensitivity;
+  camera.tracker.setSensitivity(options.sensitivity);
+  camera.tracker.settle(performance.now());
   save();
 };
-function setupPrompt(ready, feet, dark) {
-  if (ready)
-    return [
-      "Ready to play",
-      "Touch a toe tip to fix its ring. Test a tap to see the count below.",
-    ];
+function setupPrompt({ ready, feet, dark, plain }) {
+  const tested =
+    Number($("leftCount").textContent) + Number($("rightCount").textContent);
   if (dark)
     return [
       "Too dark",
       camera.torch.classList.contains("unsupported")
-        ? "Move somewhere brighter so your toes stand out against the floor."
+        ? "Move somewhere brighter so your feet stand out against the floor."
         : "Turn on the flashlight or move somewhere brighter.",
     ];
-  if (feet.some((f) => f.manual && !f.found))
+  if (ready)
     return [
-      "Make toes stand out",
-      "Try a different floor or brighter light. Spread your feet apart and tap Reset.",
+      "Ready to play",
+      plain
+        ? "This floor is very plain, so some taps may be missed. A rug, tiles or wood work better."
+        : tested
+          ? "Taps look good. Drag a ring if it isn’t on your toe tip."
+          : "Tap each foot once to try it. Drag a ring if it isn’t on your toe tip.",
     ];
-  if (feet.some((f) => f.found)) {
+  if (feet[0].found !== feet[1].found) {
     const side = feet[0].found ? "right" : "left";
     return [
       "Find your " + side + " foot",
-      "Touch your " + side + " toe tip on the screen. Keep both feet flat.",
+      "Get both feet in the picture, or touch your " +
+        side +
+        " toe tip on the screen.",
     ];
   }
   return [
     "Point down at both feet",
-    "Keep your feet flat and apart. Touch each toe tip in the preview.",
+    "Line your feet up with the two footprints. The rings then find your toes.",
   ];
 }
-function trackingFrame({ ready, feet, dark }, stamp, capture) {
+function trackingFrame(result, now) {
+  const { ready, feet } = result;
   if (state === "calibrate") {
-    $("cameraPlay").disabled = !ready;
-    const [prompt, tip] = setupPrompt(ready, feet, dark);
-    if ($("status").textContent !== prompt) {
-      $("status").textContent = prompt;
-      $("status").dataset.ready = String(ready);
-      $("framing").textContent = tip;
-    }
     // Optional practice taps give feedback, but never gate the Start button.
     if (ready)
       feet.forEach((foot, i) => {
         if (!foot.tap) return;
         const counter = $(i ? "rightCount" : "leftCount");
         counter.textContent = String(Number(counter.textContent) + 1);
-        camera.tracker.learn(i, foot.peak);
+        camera.mark(i, "GOOD");
         audio.blip(i ? 1.4 : 1.16);
       });
+    $("cameraPlay").disabled = !ready;
+    const [prompt, tip] = setupPrompt(result);
+    if ($("status").textContent !== prompt) {
+      $("status").textContent = prompt;
+      $("status").dataset.ready = String(ready);
+    }
+    if ($("framing").textContent !== tip) $("framing").textContent = tip;
     return;
   }
   if (state !== "playing" && state !== "resuming") return;
   if (!ready) {
-    if (stamp - lastSeen < 125) return;
+    if (now - lastSeen < 125) return;
     down = [false, false];
     lifts = [0, 0];
     return;
   }
-  lastSeen = stamp;
+  lastSeen = now;
   setLive(true);
-  const beat = audio.position() - Math.min(110, performance.now() - capture);
+  // Where the music was when the camera saw something happen.
+  const heard = (time) => audio.position() - (performance.now() - time);
   for (const [i, foot] of feet.entries()) {
-    lifts[i] = foot.raised ? 1 : foot.motion;
+    lifts[i] = foot.raised ? Math.max(0.3, foot.motion) : foot.motion * 0.5;
     if (state === "playing") {
-      if (foot.tap && !holdInput[i]) round.press(i, beat, "tap");
+      if (foot.tap && !holdInput[i]) {
+        const beat = heard(foot.tapAt);
+        const offset = timing.offset;
+        timing.learn(round.notes, i, beat);
+        round.press(i, beat - offset, "tap");
+      }
       if (foot.raised && !down[i])
         holdInput[i] = round.press(
           i,
-          beat - Math.min(80, stamp - foot.raisedAt),
+          heard(foot.raisedAt) - timing.offset,
           "hold",
         );
       if (!foot.raised) holdInput[i] = false;
@@ -435,6 +446,7 @@ function startPlaying() {
   $("hud").hidden = false;
   $("touchpad").hidden = isCamera();
   $("live").hidden = !isCamera();
+  document.body.classList.toggle("filming", isCamera());
   $("hud").append($("feed"));
   // Safari can pause inline video when it moves out of the setup dialog.
   if (isCamera()) {
@@ -451,7 +463,8 @@ function startPlaying() {
     resumeAt = performance.now() + 1600;
     state = "resuming";
   } else {
-    round = new Round(options.level, judge, chart(), roundLength());
+    round = new Round(options.level, judge, chart(), roundLength(), isCamera());
+    clearPrints();
     $("progress").max = round.duration;
     $("score").textContent = digits(0);
     state = "playing";
@@ -478,11 +491,12 @@ function finish() {
   audio.stop();
   camera.stop();
   release();
+  if (isCamera()) options.timing = Math.round(timing.offset);
   const record = round.score > options.best;
   if (record) {
     options.best = round.score;
-    save();
   }
+  save();
   $("record").textContent = record ? "New best!" : "Final score";
   $("total").textContent = digits(round.score);
   $("stats").replaceChildren();
@@ -568,21 +582,34 @@ function announce(text, sub = "", color = "var(--yellow)") {
   $("judgment").style.color = color;
   if ($("streak").textContent !== sub) $("streak").textContent = sub;
 }
-function judge(text, i) {
-  const error = ["EXTRA", "WRONG", "MISS"].includes(text);
+function judge(text, i, offset = 0) {
+  const error = ["EXTRA", "WRONG FOOT", "MISS"].includes(text);
   $("score").textContent = digits(round.score);
+  if (text !== "MISS") camera.mark(i, text);
   if (!error) {
     flashes[i] = performance.now();
+    stamp(i, flashes[i], text === "PERFECT");
     audio.blip(i ? 1.4 : 1.16);
   }
-  const sub = round.combo > 1 ? round.combo + "x COMBO" : "";
+  const combo = round.combo > 1 ? round.combo + "x COMBO" : "";
+  // Say which way to correct a step that was only good.
+  const hint = text !== "GOOD" ? "" : offset < 0 ? "A BIT EARLY" : "A BIT LATE";
   announce(
     text,
-    sub,
+    hint || combo,
     error ? "var(--pink)" : text === "GOOD" ? "var(--blue)" : "var(--yellow)",
   );
   announceUntil =
-    elapsed + { easy: 400, normal: 245, hard: 175, expert: 130 }[options.level];
+    elapsed + { easy: 460, normal: 330, hard: 220, expert: 160 }[options.level];
+}
+// How close the next block for each foot is, for the rings on the live feed.
+function cues() {
+  return [0, 1].map((lane) => {
+    const n = round.notes.find((n) => !n.done && n.lane === lane);
+    if (!n) return 0;
+    if (n.active) return 1 + Math.max(0, (elapsed - n.at) / n.hold);
+    return Math.max(0, Math.min(0.999, 1 - (n.at - elapsed) / 900));
+  });
 }
 let lastDraw = -Infinity;
 function frame(now) {
@@ -602,7 +629,12 @@ function frame(now) {
         );
     }
     if (state === "playing") {
-      round.update(elapsed, down, isCamera() ? 115 : 0);
+      // Camera steps arrive a little after they happen.
+      round.update(
+        elapsed,
+        down,
+        isCamera() ? 160 + Math.max(0, timing.offset) : 0,
+      );
       $("progress").value = elapsed;
       if (elapsed >= round.duration) finish();
       else if (elapsed >= announceUntil) {
@@ -622,6 +654,8 @@ function frame(now) {
       }
     }
   }
+  camera.cues = state === "playing" ? cues() : [0, 0];
+  camera.paint(performance.now());
   if (!panel.open && (round || now - lastDraw >= 32)) {
     render(now, round, elapsed, lifts, flashes, isCamera());
     lastDraw = now;

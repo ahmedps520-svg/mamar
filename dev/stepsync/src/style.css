@@ -441,14 +441,23 @@ label,
   margin: 0 auto;
   isolation: isolate;
 }
-#feed > video,
-#feed > canvas {
+#view {
   position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: var(--ratio, 0.75);
+  transform-origin: 0 0;
+}
+#view video {
+  display: block;
   width: 100%;
   height: 100%;
+  object-fit: fill;
+}
+#feed > canvas {
+  position: absolute;
   inset: 0;
-  object-fit: cover;
-  object-position: 50% var(--center, 50%);
+  width: 100%;
+  height: 100%;
 }
 #preview #feed {
   width: min(100%, calc(45dvh * var(--ratio, 0.75)));
@@ -617,12 +626,40 @@ progress::-webkit-progress-value {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  bottom: max(1.7dvh, env(safe-area-inset-bottom));
-  height: min(19dvh, calc(22dvh - env(safe-area-inset-bottom)));
-  width: min(93vw, 56dvh);
+  bottom: max(1.4dvh, calc(env(safe-area-inset-bottom) - 8px));
+  height: min(31dvh, calc(33dvh - env(safe-area-inset-bottom)));
+  width: min(95vw, 60dvh);
   pointer-events: none;
-  border-color: #6640b8;
-  box-shadow: 0 0 22px #321769;
+  border-color: #9576f6;
+  box-shadow: 0 0 26px #5a2ab8;
+}
+/* Camera mode needs the lower third for the live picture of the feet. */
+.filming main:before,
+.filming #stage {
+  top: -12dvh;
+}
+.filming main {
+  background: #090520;
+}
+.filming #feedback {
+  top: calc(max(16.5%, 118px) + var(--safe));
+  font-size: clamp(19px, min(4.2dvh, 6.2vw), 46px);
+}
+.filming #feedback b {
+  margin-top: 12px;
+}
+.filming #live {
+  top: auto;
+  bottom: calc(31dvh + max(1.4dvh, env(safe-area-inset-bottom)) + 10px);
+  z-index: 1;
+  width: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 12px;
+  padding: 4px 11px;
+  border-radius: 99px;
+  background: #120930d9;
 }
 @media (max-height: 600px) {
   #live {

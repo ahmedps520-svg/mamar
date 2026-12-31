@@ -8,7 +8,8 @@
     "preview": "vite preview",
     "test:browser": "node tests/browser.mjs",
     "test:camera": "node tests/camera.mjs",
-    "test:import": "node tests/import.mjs"
+    "test:import": "node tests/import.mjs",
+    "bench": "node tests/bench.mjs"
   },
   "type": "module",
   "dependencies": {

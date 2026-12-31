@@ -7,9 +7,9 @@ A portrait-first, camera-controlled rhythm PWA. The built-in 120 BPM track lasts
 Open the game in a current version of Safari on an iPhone. For a Home Screen icon use **Share → Add to Home Screen** and open the installed game online once to let it cache. Use a secure HTTPS site with camera permission. If an in-app browser blocks the camera, open the link directly in Safari.
 
 1. Choose **Start Game → Camera → Enable Camera**. Hold your phone with the screen up and the rear camera pointing straight down. Sit or stand with your heels on the floor and a little space between your feet.
-2. Keep both feet flat. **Start game** becomes available as soon as both toe tips are marked. Check that the pink and blue rings sit on your left and right toe tips. Touch a toe tip in the preview to move its ring, or choose **Reset** to find both again. Choose **Start game**. Practice taps are optional. The L and R counters show which taps were detected. Tap **Sensitivity** for High if small taps are missing, or Low if hand movement triggers notes.
-3. Keep your heel planted, lift the matching toes clearly and tap them back on the floor as the block arrives. For a HOLD, lift your toes on the beat and keep them up until the trail ends.
-4. Use **Settings → Tap sensitivity** for smaller or larger motions. Hold the phone steady, use even lighting and choose socks that contrast with the floor. Losing the targets pauses the game for recalibration.
+2. Keep both feet flat. A pink ring finds your left toe tip and a blue ring your right one, without any touch or practice tap. **Start game** becomes available as soon as both are marked. If a ring is off, drag it onto your toes, or choose **Reset** to look for both feet again. Practice taps are optional. The L and R counters show which taps were detected. Tap **Sensitivity** for High if small taps are missing, or Low if hand movement triggers notes.
+3. Keep your heel planted, lift the matching toes clearly and tap them back on the floor as the block arrives. In the live picture a circle closes in on each foot and meets its ring at the right moment. Your result appears right above that foot. For a HOLD, lift your toes on the beat and keep them up until the trail ends.
+4. Use **Settings → Tap sensitivity** for smaller or larger motions. A floor with a visible pattern works best, such as wood, tiles, carpet or a rug. The camera setup tells you when a floor is too plain or a room too dark. Losing sight of the feet pauses the game.
 5. In **Touch** mode tap or hold either side of the playfield. On desktop use the left/right arrows or A/D. Escape pauses.
 
 Use **Light off** in the preview to switch on the rear flashlight, or the flashlight icon during play. This requires a browser and camera that expose flashlight control. If the button reads **Light unavailable**, try a brighter room. Allow a moment for exposure to settle after changing the light.
@@ -24,14 +24,14 @@ The file stays on the device. A worker uses MediaBunny to extract the compressed
 
 ## Difficulty
 
-Normal is the default. Each level changes the chart, approach speed and timing windows. A wrong foot uses up the note. On Normal, Hard and Expert, extra taps break the combo and cost 40 points. Accuracy weights a perfect hit at 100% and a good hit at 60%, with misses and extra taps at zero.
+Normal is the default. Each level changes the chart, approach speed and timing windows. A step always counts for its own lane. Stepping with the other foot leaves the block in play, so you can still correct it. On Normal, Hard and Expert, extra taps and wrong feet cost 40 points. In Touch mode they also break the combo. In camera mode they don’t, as a stray movement in the picture should not end a good run. Accuracy weights a perfect hit at 100% and a good hit at 60%, with misses and extra taps at zero.
 
-| Level | Notes | Perfect | Hit window |
-| --- | ---: | ---: | ---: |
-| Easy | 44 | ±105 ms | ±225 ms |
-| Normal | 72 | ±80 ms | ±165 ms |
-| Hard | 92 | ±62 ms | ±129 ms |
-| Expert | 107 | ±48 ms | ±107 ms |
+| Level  | Notes | Perfect | Hit window |
+| ------ | ----: | ------: | ---------: |
+| Easy   |    44 | ±105 ms |    ±225 ms |
+| Normal |    72 |  ±80 ms |    ±165 ms |
+| Hard   |    92 |  ±62 ms |    ±129 ms |
+| Expert |   107 |  ±48 ms |    ±107 ms |
 
 ## GitHub Pages
 
@@ -43,12 +43,22 @@ The source is in `ahmedps520-svg/mamar` under `dev/stepsync/`. The live build is
 
 Use Node 24 and npm. Run `npm ci`, then `npm run dev` for local development. For production run `npm run build` and deploy the contents of `dist/` at a static HTTPS origin or in a subdirectory such as /stepsync/. The distribution folder can also be used directly if supplied. Allow the page to use its own camera. Opening index.html from the filesystem will not work.
 
-`npm run preview -- --port 3000 --strictPort` tests the production build on localhost. The production service worker precaches the game assets, fonts and sound files. Camera mode requires a rear camera. It tracks the toe and floor patterns in small grayscale frames and detects a tap from movement away from and back toward the resting position. Before registering a lift it checks the floor and lower legs for camera motion across multiple frames. Small or rapid taps can be missed, particularly while the phone is moving. It cannot measure physical contact or pressure. The site requires no API key or backend. See `public/credits.txt` for dependency notices. You can regenerate the committed artwork with Python, Pillow and NumPy by running `python art/world.py` and `python art/sprites.py` from the project root.
+`npm run preview -- --port 3000 --strictPort` tests the production build on localhost. The production service worker precaches the game assets, fonts and sound files. Camera mode requires a rear camera. It cannot measure physical contact or pressure. A tap is the moment the toes stop coming down. The site requires no API key or backend. See `public/credits.txt` for dependency notices. You can regenerate the committed artwork with Python, Pillow and NumPy by running `python art/world.py` and `python art/sprites.py` from the project root.
+
+## How the camera works
+
+Every video frame is shrunk to 320 pixels wide and handled on the phone, in these steps.
+
+1. [locate.js](src/locate.js) finds both toe tips with a very small neural network. It looks again now and then, and moves a ring that ended up in the wrong place. Rings the player dragged stay where they are.
+2. [floor.js](src/floor.js) lines the frame up with an earlier one. This removes the movement of the phone, including tilt, zoom and changes in brightness.
+3. [motion.js](src/motion.js) measures what still moves on each foot, compares it with that foot at rest, and times the landing between two frames.
+4. [timing.js](src/timing.js) learns how late this phone shows its pictures and how early this player steps, up to 180 ms, and corrects for it. The result is kept for the next round. [audio.js](src/audio.js) also takes the delay of the speaker or headphones into account.
 
 ## Tests
 
-- `npm test` exercises calibration, toe movement and handheld camera motion, scoring, holds and all four charts.
+- `npm test` exercises foot finding, toe movement and handheld camera motion on rendered feet, timing, scoring, holds and all four charts.
+- `npm run bench` plays 27 rendered clips through the whole camera pipeline and lists caught, missed and extra steps for each. The first run renders the clips, which takes about three minutes. Add `-- --fresh 900` for 30 random clips from that seed. Use a new seed to check a change against clips nobody has tuned for.
 - With the production preview running, use `npm run test:browser`. Run `npx playwright install chromium` first or set CHROMIUM_PATH to a compatible system Chromium. APP_URL defaults to http://localhost:3000. This smoke test uses a controlled audio clock and denied camera permission to exercise fallback, scoring, resume, replay and offline reload.
-- `npm run test:camera` sends a synthetic top-down video stream through the camera pipeline and checks repeated timestamps, missing frame callbacks, toe placement near the edge of a patterned floor, automatic setup, simulated flashlight controls, left and right hits, loss of tracking and camera shutdown using the same browser setup.
+- `npm run test:camera` plays the game with rendered feet that step along to the song in a real video stream. It checks the footprints shown before any feet are found, automatic and hand-placed rings, practice taps, simulated flashlight controls, the first twelve notes on two floors, missing frame callbacks, loss of tracking and camera shutdown. Set SCREENSHOTS to a folder to keep pictures of each step.
 - `npm run test:import` requires FFmpeg, Chromium and the production preview. It creates temporary no-audio and test pulse clips, then checks offline import, timing, scoring, pause, replay and restoring the built-in track.
 - On a physical phone, test both feet, a sustained hold, phone shake and leaving the frame. Tracking quality depends on contrast, lighting, camera stability and visible movement.

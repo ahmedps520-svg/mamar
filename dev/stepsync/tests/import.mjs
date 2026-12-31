@@ -43,17 +43,33 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(() => {
-    window.clock = 0;
+    // An audio clock that runs like a real one but can skip ahead.
+    let base = 0,
+      since = performance.now();
+    window.clock = () => base + (performance.now() - since) / 1000;
+    window.skipTo = (t) => {
+      base = t;
+      since = performance.now();
+    };
     window.plays = [];
     window.AudioContext = class extends AudioContext {
       get currentTime() {
-        return window.clock;
+        return window.clock();
+      }
+      // The speaker plays everything 30 ms after it was scheduled.
+      get outputLatency() {
+        return 0.03;
       }
     };
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (when = 0, offset = 0) {
       if (this.buffer.duration > 1)
-        window.plays.push({ when, offset, duration: this.buffer.duration });
+        window.plays.push({
+          at: window.clock(),
+          wait: when - window.clock(),
+          offset,
+          duration: this.buffer.duration,
+        });
       return start.call(this, when, offset);
     };
   });
@@ -74,7 +90,7 @@ try {
     await picker.setFiles(file);
     await page.waitForSelector("#begin:enabled");
   };
-  const jump = (t) => page.evaluate((x) => (window.clock = x), t);
+  const jump = (t) => page.evaluate((x) => window.skipTo(x), t);
   await choose(silent);
   assert.match(await page.innerText("#trackMessage"), /no audio/);
   await choose(clip);
@@ -94,23 +110,30 @@ try {
   const playback = () => page.evaluate(() => window.plays.at(-1));
   const first = await playback();
   assert.ok(Math.abs(first.duration - 8) < 0.08);
-  assert.equal(first.when, 2);
+  const near = (value, goal) =>
+    assert.ok(Math.abs(value - goal) < 0.01, value + " is not " + goal);
+  near(first.wait, 2);
   assert.equal(first.offset, 0);
-  await jump(2.25);
+  await jump(first.at + 2.25);
   await page.touchscreen.tap(80, 570);
   assert.equal(await page.innerText("#score"), "000100");
-  await page.click("#pauseBtn");
-  await jump(5);
+  // A paused song goes on from the very spot the player last heard.
+  const stopped = await page.evaluate(() => {
+    document.getElementById("pauseBtn").click();
+    return window.clock() - 0.03;
+  });
+  await jump(first.at + 5);
   await page.click("#resume");
   await page.waitForFunction(() => window.plays.length === 2);
-  assert.ok(Math.abs((await playback()).offset - 0.25) < 0.01);
-  await jump(5.5);
+  const second = await playback();
+  near(second.offset, stopped - first.at - 2);
+  await jump(second.at + 0.75 - second.offset);
   await page.touchscreen.tap(305, 570);
   assert.equal(await page.innerText("#score"), "000205");
-  await jump(14);
+  await jump(second.at + 9);
   await page.waitForSelector("#results:visible");
   await page.click("#replay");
-  assert.equal((await playback()).when, 16);
+  near((await playback()).wait, 2);
   assert.equal(await page.innerText("#score"), "000000");
   await page.click("#pauseBtn");
   await page.click("#paused [data-close]");
@@ -144,12 +167,15 @@ try {
   await page.click("#begin");
   await page.waitForSelector("#cameraPlay:enabled");
   await page.click("#cameraPlay");
-  await page.waitForTimeout(600);
-  assert.equal((await playback()).when, 16);
-  await jump(16.29);
-  await page.evaluate(() => window.paint(12));
-  await page.waitForTimeout(260);
-  await page.evaluate(() => window.paint());
+  await page.waitForSelector("#hud:visible");
+  const third = await playback();
+  near(third.wait, 2);
+  // Lift the left toes and land them right on the first beat.
+  await page.evaluate((beat) => {
+    const until = (t) => Math.max(0, (t - window.clock()) * 1000);
+    setTimeout(() => window.paint(12), until(beat - 0.26));
+    setTimeout(() => window.paint(), until(beat));
+  }, third.at + 2.28);
   await page.waitForFunction(
     () => document.getElementById("score").textContent === "000100",
   );

@@ -1,0 +1,4 @@
+*.rgb
+*.lab
+*.pkl
+__pycache__/

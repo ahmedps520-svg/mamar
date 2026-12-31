@@ -85,7 +85,14 @@ export async function openRearCamera(media, active) {
   const request = (video) => media.getUserMedia({ video, audio: false });
   let stream;
   try {
-    stream = await request({ facingMode: { ideal: "environment" } });
+    // The 4:3 modes see the widest strip of floor in front of the player. More
+    // frames a second make each landing easier to time.
+    stream = await request({
+      facingMode: { ideal: "environment" },
+      width: { ideal: 1024 },
+      height: { ideal: 768 },
+      frameRate: { ideal: 60 },
+    });
   } catch (error) {
     // Never prompt again after a denial. Only relax device constraints.
     if (
