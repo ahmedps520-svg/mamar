@@ -1,6 +1,24 @@
 # Step Sync handoff
 
-**Next priority is a test on a real iPhone.** The previous version recognised toes with a small model and followed them with rings. On the user’s iPhone it gave no input at all. They asked for something other than a pose model. This version recognises nothing. It splits the picture into left and right and reacts to anything that moves there. It is tested on rendered players and on a few real videos of feet, not on a phone yet.
+**Step Sync is becoming an App Store app.** The user wants many songs, a free and a paid tier, better quality, and an own algorithm called Sync that learns from videos of players. All of that is built. What is left needs the user: an Apple listing, a separate Supabase project, a lawyer’s look at the legal pages, and a test on a real iPhone.
+
+| Part                            | State                                                            |
+| ------------------------------- | ---------------------------------------------------------------- |
+| 50 new songs, ten worlds, ranks | Live on the website                                              |
+| Sync, first version             | Live. Trained on rendered players only                           |
+| Clip sharing and its backend    | Built and tested, **switched off**: no backend exists yet        |
+| Free and Pro                    | Built and tested with a pretend App Store. Only in the app build |
+| iPhone app                      | Builds on GitHub’s Mac machines, not yet uploaded to Apple       |
+
+[APP_STORE.md](APP_STORE.md) lists the steps up to the release, [server/README.md](server/README.md) the ones for the backend.
+
+## Rules that must not be broken
+
+- **Never store clips in the Supabase project of the shop.** It holds customers, orders and payments. Clips get a project of their own.
+- **Consent stays separate from the terms:** both boxes unticked, adults only, rear camera only, no sound, a visible sign while recording, deletion at any time. If the question changes, change `CONSENT` in [share.js](src/share.js) and `CONSENTS` in [handler.js](server/supabase/functions/sync/handler.js), so everyone is asked again. If the terms change, change `TERMS` in [main.js](src/main.js).
+- **No feature and no purchase may depend on sharing.**
+- Run `tools/sync/fetch.mjs` before every training. It removes clips whose players changed their mind.
+- The song in `public/drive.mp3` has no documented origin. It must not go into the app that is sold.
 
 [Play the game](https://projects.mamar.site/stepsync/) · [Camera setup](https://projects.mamar.site/stepsync/camera.html) · [Video import](https://projects.mamar.site/stepsync/remix.html) · [Player guide and scoring](README.md)
 
@@ -25,15 +43,10 @@ Work directly in `dev/stepsync/` in the latest `mamar` checkout. Its root `_conf
 
 ## Measured accuracy
 
-Rendered clips with camera shake, blur, noise, shadows, and random floors, shoes and camera heights. Seed 3 was only used for this final check, so nothing was tuned for it.
+Rendered clips with camera shake, blur, noise, shadows, and random floors, shoes and camera heights. Sync has never seen the players in these sets.
 
-| Clips with seed 3                                                  | Steps noticed |
-| ------------------------------------------------------------------ | ------------: |
-| Lifts, stomps, quick marching, side steps, off center, phone drift |    225 of 226 |
-| Toe taps                                                           |      32 of 33 |
-| Slow toe taps                                                      |       5 of 21 |
-
-The 36 clips last 252 seconds together. In that time 20 movements were also seen on the side of the other foot, and 25 while nobody moved, 19 of them in the clips without any steps. They cost nothing in the game. Without the toe taps, 221 of 226 steps are still noticed at 10 frames a second. Seeds 1 and 2 were used for tuning, with 261 and 253 of 279 steps.
+BENCH
+These are rendered players. Sync hardly changes the counts in six real videos, one more step in one of them, so its real test is still to come.
 
 Two public videos that people filmed of their own feet were used as a check on real pictures. They are not in the repository. The version with the rings registered 1 and 0 inputs in them, this one counts 8 and 9 steps. Nobody has labelled every step in them, so they show that real legs register, not how exact it is.
 
@@ -59,7 +72,7 @@ Run `npm run bench` before and after any change to the detector, and once more w
 
 ## Known limits
 
-- Small, slow toe taps from chest height move the picture by about one pixel. Many are missed on Normal. High sensitivity noticed 51 of 54 toe taps with seed 3, but also four times as much false movement. A lower phone or simply lifting the foot helps more.
+- Small, slow toe taps from chest height move the picture by about one pixel. Some are still missed on Normal. High sensitivity noticed 51 of 54 toe taps with seed 3, but also four times as much false movement. A lower phone or simply lifting the foot helps more.
 - Anything that moves in the picture counts, such as a pet or a second person.
 - The camera sees movement, not a foot that is held up. Hold blocks are normal blocks in camera mode.
 - Both feet moving at the same time weaken each other, because that also happens when the phone or the body moves.
@@ -68,13 +81,13 @@ Run `npm run bench` before and after any change to the detector, and once more w
 
 ## Video soundtrack feature
 
-**Upload video** reads a local file. [video-audio.js](src/video-audio.js) extracts the audio with MediaBunny. [import-song.js](src/import-song.js) decodes it with Web Audio. [import-worker.js](src/import-worker.js) and [beats.js](src/beats.js) detect onsets and estimate tempo. Difficulty controls note spacing. Imported charts have a two-second count-in and work with camera or touch.
+**Songs → Use a video’s music** reads a local file. [video-audio.js](src/video-audio.js) extracts the audio with MediaBunny. [import-song.js](src/import-song.js) decodes it with Web Audio. [import-worker.js](src/import-worker.js) and [beats.js](src/beats.js) detect onsets and estimate tempo. Difficulty controls note spacing. Imported charts have a two-second count-in and work with camera or touch.
 
 Clips can run from two seconds to ten minutes. MP4 or MOV with AAC is the best starting point on iPhone. Detection can drift with changing tempo. Test longer clips for memory pressure. The selected track lives in memory until replaced, cleared or reloaded. Keep user media out of Git, network requests and the offline cache.
 
 ## Verification and deployment
 
-Use Node 22 or later and npm. From `dev/stepsync/`, run the following in one terminal.
+Use Node 24 and npm. The Capacitor tools need it, everything else also runs with Node 22. From `dev/stepsync/`, run the following in one terminal.
 
 ```sh
 npm ci
@@ -91,6 +104,8 @@ export APP_URL=http://127.0.0.1:3000/
 npm run test:browser
 npm run test:camera
 npm run test:import
+npm run test:songs
+npm run test:app
 ```
 
 All commands passed for this version. The browser runs used mobile-sized Chromium with a simulated camera. These results do not establish accuracy on a physical iPhone.

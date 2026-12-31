@@ -44,11 +44,18 @@ jobs:
           xcrun simctl install "$device" build/Build/Products/Debug-iphonesimulator/App.app
           mkdir -p shots
           (xcrun simctl launch --console-pty --terminate-running-process "$device" site.mamar.stepsync > shots/console.log 2>&1) &
-          sleep 25
+          # The game asks the store plugin for the status of Pro right away.
+          for i in $(seq 60); do
+            grep -q "To Native.*Store" shots/console.log && break
+            sleep 5
+          done
+          sleep 5
           xcrun simctl io "$device" screenshot shots/home.png
-          xcrun simctl terminate "$device" site.mamar.stepsync
-          cat shots/console.log
-          grep -q "Store" shots/console.log
+          xcrun simctl terminate "$device" site.mamar.stepsync || true
+          grep -v "^$" shots/console.log | cut -c1-300 | head -60
+          sips -Z 800 -s format jpeg -s formatOptions 60 shots/home.png --out shots/home.jpg > /dev/null
+          echo "PICTURE $(base64 -i shots/home.jpg | tr -d '\n') END"
+          grep -q "To Native.*Store" shots/console.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

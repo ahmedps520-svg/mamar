@@ -4,11 +4,20 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
 import { createHandler } from "../server/supabase/functions/sync/handler.js";
 import { memoryStore } from "./support/clip-store.js";
+import { songs, songChart } from "../src/songs.js";
+import { convert } from "../tools/sync/players.mjs";
 import { serve, fakeCamera } from "./support/stream.mjs";
 
 const folder = mkdtempSync(join(tmpdir(), "stepsync-app-"));
@@ -297,9 +306,10 @@ async function sharing() {
   const [[, video]] = store.files;
   assert.equal(row.status, "stored");
   assert.equal(row.consent, "2026-12-31");
-  assert.equal(row.details.song, "step-sync");
+  assert.equal(row.details.song, songs[1].id);
   assert.ok(row.details.steps.length >= 4, "the noticed steps come along");
-  assert.ok(row.details.notes.length === 72);
+  assert.equal(row.details.notes.length, songChart(songs[1], "normal").length);
+  assert.ok(!readdirSync(folder).includes("drive.mp3"), "not in the app");
   const file = join(folder, "clip");
   writeFileSync(file, video.body);
   const probe = JSON.parse(
@@ -314,6 +324,24 @@ async function sharing() {
     "a picture without sound",
   );
   assert.ok(Number(probe[0].nb_read_packets) > 60, "a video that moves");
+  // The training tools see the same steps at the same moments as the game did.
+  const training = join(folder, "training");
+  mkdirSync(join(training, "clips"), { recursive: true });
+  const kept = join(training, "clips", row.id);
+  writeFileSync(kept + "." + row.path.split(".")[1], video.body);
+  writeFileSync(kept + ".json", JSON.stringify(row));
+  assert.equal(await convert(training), 1);
+  const players = join(training, "data/players");
+  const made = readdirSync(players).find((f) => f.endsWith(".json"));
+  const seen = JSON.parse(readFileSync(join(players, made))).found;
+  const { steps } = row.details;
+  const off = steps.map(([lane, at]) =>
+    Math.min(
+      ...seen.filter((s) => s[0] === lane).map((s) => Math.abs(s[1] - at)),
+    ),
+  );
+  const same = off.filter((d) => d < 120).length;
+  assert.ok(same >= steps.length - 1, `${off} ms between game and training`);
   await page.click("#unshare");
   await page.getByText("Clip deleted").waitFor();
   assert.equal(store.rows.size + store.files.size, 0);

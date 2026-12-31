@@ -3,6 +3,9 @@
 //   --seed 7           other random clips
 //   --fixed            keep the line between the feet in the middle
 //   --sensitivity high or low, normal by default
+//   --sync off         without Sync, or the path of another sync.json
+import { existsSync, readFileSync } from "node:fs";
+import { Sync } from "../src/sync.js";
 import { Motion } from "../src/motion.js";
 import { makeClips } from "./support/clips.js";
 import { load, picture, prepare } from "./support/render.mjs";
@@ -12,8 +15,11 @@ const flag = (name, value) => {
   const i = process.argv.indexOf("--" + name);
   return i < 0 ? value : process.argv[i + 1];
 };
-export function play(frames, sensitivity) {
-  const motion = new Motion(sensitivity),
+const file = flag("sync", new URL("../src/sync.json", import.meta.url));
+const model =
+  file !== "off" && existsSync(file) && JSON.parse(readFileSync(file));
+function play(frames, sensitivity) {
+  const motion = new Motion(sensitivity, model ? new Sync(model) : null),
     moves = [];
   motion.auto = !process.argv.includes("--fixed");
   moves.counted = 0;

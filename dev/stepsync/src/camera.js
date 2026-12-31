@@ -6,6 +6,8 @@ import {
   setTorch,
 } from "./capture.js";
 import { Motion, grayscale, WIDTH } from "./motion.js";
+import { Sync } from "./sync.js";
+import knowledge from "./sync.json";
 import { drawSides } from "./overlay.js";
 
 const SAMPLE = 2 * WIDTH;
@@ -58,7 +60,7 @@ export class Camera {
     this.motion.auto = false;
   }
   restart() {
-    this.motion = new Motion(this.sensitivity);
+    this.motion = new Motion(this.sensitivity, new Sync(knowledge));
     if (this.fixed !== null) this.split(this.fixed);
     this.latest = this.motion.result();
     this.glow = [0, 0];

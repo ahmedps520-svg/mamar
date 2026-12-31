@@ -34,7 +34,11 @@ export default defineConfig({
       },
       closeBundle() {
         // The App Store app brings its files along and needs none of this.
-        if (process.env.VITE_APP) return rmSync(dist + "manifest.webmanifest");
+        if (process.env.VITE_APP) {
+          for (const name of ["manifest.webmanifest", "drive.mp3"])
+            rmSync(dist + name);
+          return;
+        }
         // A direct entry point that older offline builds have not cached.
         for (const name of ["play", "camera", "remix"])
           copyFileSync(dist + "index.html", dist + name + ".html");

@@ -12,8 +12,11 @@ const original = {
   original: true,
 };
 export const packs = library.packs;
-export const songs = [original, ...library.songs];
-export const findSong = (id) => songs.find((s) => s.id === id) || original;
+// Nobody wrote down where the first song came from, so the app that is sold does
+// without it. All other songs were composed for this game, see tools/music.
+const sold = import.meta.env?.VITE_APP === "1";
+export const songs = sold ? library.songs : [original, ...library.songs];
+export const findSong = (id) => songs.find((s) => s.id === id) || songs[0];
 
 // Milliseconds from the start of the audio file to a sixteenth note.
 export function timeOf(song, bar, step) {
