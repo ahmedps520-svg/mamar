@@ -9,10 +9,15 @@
     "test:browser": "node tests/browser.mjs",
     "test:camera": "node tests/camera.mjs",
     "test:import": "node tests/import.mjs",
-    "bench": "node tests/bench.mjs"
+    "bench": "node tests/bench.mjs",
+    "test:songs": "node tests/songs.mjs",
+    "test:app": "node tests/app.mjs",
+    "build:app": "VITE_APP=1 vite build --outDir dist-app --emptyOutDir",
+    "ios": "npm run build:app && cap sync ios"
   },
   "type": "module",
   "dependencies": {
+    "@capacitor/core": "^9.2.1",
     "@fontsource/barlow": "^6.0.1",
     "@fontsource/press-start-2p": "^6.0.0",
     "mediabunny": "1.66.8",
@@ -20,6 +25,8 @@
     "vite": "^8.4.6"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
     "prettier": "^3.10.3"
   }
 }

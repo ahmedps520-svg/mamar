@@ -1,0 +1,56 @@
+# Builds the Step Sync app and starts it in an iPhone simulator.
+name: Step Sync iPhone app
+on:
+  push:
+    paths:
+      - dev/stepsync/**
+      - .github/workflows/stepsync-ios.yml
+permissions:
+  contents: read
+concurrency:
+  group: stepsync-ios-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: dev/stepsync
+jobs:
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: dev/stepsync
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run ios
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App \
+            -configuration Debug -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 \
+            | tee build.log | grep -E "error|warning: .*App/App/|BUILD" || { tail -60 build.log; exit 1; }
+      - name: Start in a simulator
+        run: |
+          device=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          phones = [d for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')]
+          print(phones[-1]['udid'])")
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" build/Build/Products/Debug-iphonesimulator/App.app
+          mkdir -p shots
+          (xcrun simctl launch --console-pty --terminate-running-process "$device" site.mamar.stepsync > shots/console.log 2>&1) &
+          sleep 25
+          xcrun simctl io "$device" screenshot shots/home.png
+          xcrun simctl terminate "$device" site.mamar.stepsync
+          cat shots/console.log
+          grep -q "Store" shots/console.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simulator
+          path: dev/stepsync/shots

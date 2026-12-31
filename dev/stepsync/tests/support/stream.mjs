@@ -130,7 +130,8 @@ export function fakeCamera({ url, size: { W, H, FPS, START, total }, clip }) {
       from: window.cam.t,
     });
   // The clip follows the song from the moment the round starts.
-  addEventListener("DOMContentLoaded", () =>
+  addEventListener("DOMContentLoaded", () => {
+    if (window !== top) return; // the page with the terms
     new MutationObserver(() => {
       if (
         !document.getElementById("hud").hidden &&
@@ -138,8 +139,8 @@ export function fakeCamera({ url, size: { W, H, FPS, START, total }, clip }) {
         cam.follow !== false
       )
         act("song");
-    }).observe(document.getElementById("hud"), { attributes: true }),
-  );
+    }).observe(document.getElementById("hud"), { attributes: true });
+  });
   navigator.mediaDevices.getUserMedia = async (constraints) => {
     window.constraints = constraints;
     const data = await loaded;

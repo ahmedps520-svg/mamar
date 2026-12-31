@@ -8,6 +8,7 @@
 export const WIDTH = 160;
 const BACK = 100; // ms between the two pictures that are compared
 const CELL = 8; // pixels of the half-size picture
+const EASE = 0.75; // how much less movement a step needs that Sync recognized
 const clamp = (x, min, max) => Math.max(min, Math.min(x, max));
 
 // Average 2 x 2 camera pixels into one grey pixel, which also removes noise.
@@ -264,7 +265,9 @@ class Middle {
 }
 
 export class Motion {
-  constructor(sensitivity = "normal") {
+  // `sync` may recognize steps that are too small for the plain rules.
+  constructor(sensitivity = "normal", sync = null) {
+    this.sync = sync;
     this.divider = 0.5;
     this.auto = true; // let the divider follow the feet
     this.setSensitivity(sensitivity);
@@ -279,6 +282,7 @@ export class Motion {
     this.dark = false;
     this.map = null;
     this.middle = new Middle();
+    this.sync?.reset();
     this.sides = [0.25, 0.75].map((x) => ({
       level: 0, // how much moves right now, a clear step is 5 or more
       calm: 0.3,
@@ -296,6 +300,7 @@ export class Motion {
   settle(time) {
     this.past = [];
     this.map = null;
+    this.sync?.reset();
     this.quietUntil = time;
     for (const s of this.sides) {
       s.moving = false;
@@ -324,7 +329,9 @@ export class Motion {
       return this.result();
     this.pose = align(old.now, now);
     this.map = changes(old.now, now, this.pose);
-    this.weigh(this.map, BACK / (time - old.time), time - before);
+    const scale = BACK / (time - old.time);
+    const sides = this.weigh(this.map, scale, time - before);
+    this.sync?.update(this, sides, scale, time);
     return this.result(this.sides.map((s, i) => this.follow(i, time, old.now)));
   }
   // Add up what moved left and right of the divider.
@@ -379,6 +386,7 @@ export class Motion {
         s.y += 0.4 * (y / all - s.y);
       }
     });
+    return sides;
   }
   // Lifting a foot and putting it down again is one step, even with a pause in
   // between. While the foot is up, the picture still differs from the one
@@ -396,7 +404,10 @@ export class Motion {
       other = this.sides[1 - side];
     // A steady phone lets small steps through. A restless one asks for more,
     // but never for more than a clear step gives.
-    const start = clamp(0.25 + 3.5 * s.calm, 0.25, 4) * this.limit;
+    let start = clamp(0.25 + 3.5 * s.calm, 0.25, 4) * this.limit;
+    // Sync can only make this easier.
+    if (this.sync)
+      start *= 1 - EASE * clamp(3 * this.sync.sure[side] - 1.5, 0, 1);
     s.need = start;
     if (!s.moving) {
       s.trough = Math.min(s.trough, s.level);

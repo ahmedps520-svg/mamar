@@ -1,21 +1,41 @@
 import "./style.css";
-import { initScene, render, stamp, clearPrints } from "./scene.js";
-import { Round, duration, makeChart } from "./game.js";
+import { initScene, render, setWorld, stamp, clearPrints } from "./scene.js";
+import { Round } from "./game.js";
 
 import { leadIn, videoChart } from "./beats.js";
 import { importSong } from "./import-song.js";
-import { cameraIssue } from "./capture.js";
+import { cameraIssue, looksFront } from "./capture.js";
 import { Camera } from "./camera.js";
 import { Timing } from "./timing.js";
+import { Picker, clock } from "./picker.js";
+import {
+  songs,
+  findSong,
+  songChart,
+  songLength,
+  timeOf,
+  rank,
+  better,
+} from "./songs.js";
+import { songUrl, worldUrl } from "./media.js";
+import { Plan, FREE_GAMES, COUNTS_AFTER, freeSongs } from "./plan.js";
+import { Share } from "./share.js";
 import * as audio from "./audio.js";
 const $ = (id) => document.getElementById(id);
 const all = (selector) => document.querySelectorAll(selector);
 const panel = $("panel");
+const TERMS = "2026-12-31"; // ask again after a change that matters
+const inApp = import.meta.env.VITE_APP === "1";
+const plan = new Plan(inApp, localStorage);
+const share = new Share(import.meta.env.VITE_SYNC_URL || "", localStorage);
 const options = {
   rearCamera: true,
   best: 0,
   mode: "camera",
   level: "normal",
+  song: "step-sync",
+  scores: {}, // the best result for every song and difficulty
+  terms: "", // the version of the terms the player agreed to
   chartVersion: 2,
   sensitivity: "normal",
   frontCamera: false,
@@ -33,62 +53,140 @@ try {
     options.level = "normal";
 } catch {}
 const digits = (n) => String(n).padStart(6, "0");
-let song = null,
+let upload = null, // the music of a video
+  tune = null, // the decoded audio of the chosen song
   importing = null,
-  importError = "";
+  trackError = "";
+const picked = () => findSong(options.song);
 const chart = () =>
-  song ? videoChart(song.analysis, options.level) : makeChart(options.level);
+  upload
+    ? videoChart(upload.analysis, options.level)
+    : songChart(picked(), options.level);
 const roundLength = () =>
-  song ? song.leadIn + Math.ceil(song.buffer.duration * 1000) + 500 : duration;
+  upload
+    ? upload.leadIn + Math.ceil(upload.buffer.duration * 1000) + 500
+    : songLength(picked());
+// Where the music is between two beats, from 0 to 1.
+function beat(time) {
+  if (upload) return 1;
+  const song = picked(),
+    length = 60000 / song.bpm;
+  const since = song.original ? time : time - leadIn - timeOf(song, 0, 0);
+  return since < 0 ? 1 : (since % length) / length;
+}
+async function loadTune() {
+  if (upload) return (tune = upload);
+  const song = picked();
+  tune = null;
+  const result = await audio.load(song, songUrl(song), leadIn);
+  if (!upload && song === picked()) tune = result;
+  return result;
+}
+function dress() {
+  const pack = upload ? "neon" : picked().pack;
+  if (document.body.dataset.world === pack) return;
+  document.body.dataset.world = pack;
+  for (const size of ["narrow", "mid", "wide"]) {
+    const url = worldUrl(pack, size);
+    const name = "--world-" + size;
+    if (url)
+      document.body.style.setProperty(
+        name,
+        `url("${new URL(url, document.baseURI)}")`,
+      );
+    else document.body.style.removeProperty(name);
+  }
+  setWorld(pack);
+}
 function updateTrack() {
-  const seconds = Math.round(song?.buffer.duration ?? duration / 1000);
-  const tempo = song ? song.analysis.bpm : 120;
-  $("trackName").textContent = song
-    ? song.name.replace(/\.[^.]+$/, "")
-    : "Step Sync";
+  const song = picked();
+  const tempo = upload ? upload.analysis.bpm : song.bpm;
+  $("trackName").textContent = upload
+    ? upload.name.replace(/\.[^.]+$/, "")
+    : song.name;
   $("trackTime").textContent =
-    Math.floor(seconds / 60) +
-    ":" +
-    String(seconds % 60).padStart(2, "0") +
+    clock(upload ? Math.round(upload.buffer.duration) : song.length) +
     (tempo ? " · " + tempo + " BPM" : " · Free rhythm");
-  $("pickVideo").textContent = importing
+  $("trackRow").querySelector(".pill").textContent = importing
     ? "Cancel"
-    : song
-      ? "Change"
-      : "Upload video";
-  $("restore").hidden = !song || !!importing;
+    : "Change";
+  $("restore").hidden = !upload || !!importing;
   $("trackRow").classList.toggle("busy", !!importing);
-  $("trackMessage").classList.toggle("error", !!importError);
+  $("trackMessage").classList.toggle("error", !!trackError);
   if (!importing)
     $("trackMessage").textContent =
-      importError ||
-      (song
-        ? options.muted || !options.music
-          ? "Music is off in Settings."
-          : ""
-        : "Turn a video’s audio into playable beats.");
+      trackError ||
+      (options.muted || !options.music ? "Music is off in Settings." : "");
   $("begin").disabled = !!importing;
 }
 function cancelImport() {
   importing?.abort();
   importing = null;
-  importError = "";
+  trackError = "";
   updateTrack();
 }
 $("pickVideo").onclick = () => {
-  if (importing) cancelImport();
+  if (plan.block(null)) openPro("video");
   else $("videoFile").click();
 };
+$("trackRow").onclick = () => {
+  if (importing) cancelImport();
+  else openSongs();
+};
 $("restore").onclick = () => {
-  song = null;
-  importError = "";
+  upload = null;
+  trackError = "";
   save();
+};
+const picker = new Picker($("packs"), $("songList"), {
+  status: (song) => ({
+    rank: ["expert", "hard", "normal", "easy"]
+      .map((level) => options.scores[song.id + ":" + level]?.rank)
+      .reduce((a, b) => (b && (!a || better(b, a)) ? b : a), undefined),
+    locked: plan.block(song) === "song",
+    limited: !plan.open,
+  }),
+  onPick: async (song) => {
+    options.song = song.id;
+    upload = null;
+    trackError = "";
+    save();
+    audio.unlock(options);
+    audio.stopPreview();
+    $("useSong").textContent = "Loading…";
+    try {
+      const result = await loadTune();
+      if (state !== "songs" || picked() !== song) return;
+      const from = song.original ? 16000 : timeOf(song, song.chorus, 0);
+      if (!options.muted) audio.preview(result, from / 1000);
+    } catch {
+      if (state === "songs" && picked() === song)
+        $("useSong").textContent = "No connection. Tap to try again";
+      return;
+    }
+    $("useSong").textContent = "Play this song";
+  },
+});
+function openSongs() {
+  $("useSong").textContent = "Play this song";
+  openPanel("songs");
+  picker.show(picked().pack, upload ? "" : picked().id);
+  picker.list
+    .querySelector("[aria-pressed=true]")
+    ?.scrollIntoView({ block: "nearest" });
+}
+$("browse").onclick = $("otherSong").onclick = openSongs;
+$("useSong").onclick = () => {
+  audio.stopPreview();
+  openPanel("setup");
 };
 $("videoFile").onchange = async (e) => {
   const file = e.target.files[0];
   e.target.value = "";
-  if (!file || state !== "setup") return;
+  if (!file || !["setup", "songs"].includes(state)) return;
   cancelImport();
+  audio.stopPreview();
+  openPanel("setup");
   const task = (importing = new AbortController());
   const setStatus = (text) => {
     if (importing === task) $("trackMessage").textContent = text;
@@ -97,9 +195,9 @@ $("videoFile").onchange = async (e) => {
   setStatus("Reading audio…");
   try {
     const result = await importSong(file, setStatus, task.signal);
-    if (importing === task) song = { ...result, leadIn };
+    if (importing === task) upload = { ...result, leadIn };
   } catch (error) {
-    if (importing === task) importError = error.message;
+    if (importing === task) trackError = error.message;
   } finally {
     if (importing === task) {
       importing = null;
@@ -122,7 +220,12 @@ let down = [false, false],
 let timing = new Timing(options.delay);
 const isCamera = () => options.mode === "camera";
 const headings = {
-  setup: "Play mode",
+  setup: "Play",
+  songs: "Choose a song",
+  welcome: "Before you play",
+  consent: "Help train Sync?",
+  pro: "Step Sync Pro",
+  legal: "",
   settings: "Settings",
   guide: "How to play",
   calibrate: "Camera setup",
@@ -158,8 +261,11 @@ function save() {
     expert: "Fast runs",
   }[options.level];
   $("chartInfo").textContent =
-    chart().length + " notes · " + (song ? "From video" : difficulty);
+    chart().length + " notes · " + (upload ? "From video" : difficulty);
   updateTrack();
+  dress();
+  showPlan();
+  showShare();
   $("quickSense").textContent =
     "Sensitivity · " +
     options.sensitivity[0].toUpperCase() +
@@ -174,8 +280,10 @@ function save() {
       : "Hold the phone above your feet with the screen up. Step, tap or stomp to the beat."
     : "Tap the matching side when a block reaches a shoe. You can also use the left and right arrow keys.";
   $("privacy").textContent = isCamera()
-    ? "Video stays on this device. Nothing is recorded."
-    : "Videos stay on your device.";
+    ? share.on
+      ? "This round’s video will be shared to train Sync."
+      : "Video stays on this device. Nothing is recorded."
+    : "";
   $("sense").textContent = {
     low: "Only big steps count. Helps if your hands shake.",
     normal: "Lift a foot, stomp, slide it or tap your toes.",
@@ -183,6 +291,7 @@ function save() {
   }[options.sensitivity];
 }
 function openPanel(id) {
+  if (state === "songs" && id !== "songs") audio.stopPreview();
   state = id;
   $("heading").textContent = headings[id];
   for (const el of all("#panel>section")) el.hidden = el.id !== id;
@@ -213,6 +322,8 @@ function resetInput() {
 }
 function home() {
   cancelImport();
+  share.cancel();
+  audio.stopPreview();
   session++;
   camera.stop();
   release();
@@ -226,6 +337,152 @@ function home() {
   $("hud").hidden = true;
   $("feed").hidden = true;
 }
+// The legal pages open on top of whatever was there before.
+let behind;
+for (const b of all("[data-legal]"))
+  b.onclick = (e) => {
+    e.preventDefault();
+    behind = state;
+    $("legalPage").src = "./" + b.dataset.legal + ".html";
+    openPanel("legal");
+    $("heading").textContent = b.textContent;
+  };
+$("legalBack").onclick = () => openPanel(behind);
+
+function showPlan() {
+  $("proSettings").hidden = !inApp;
+  $("install").hidden = inApp;
+  const left = plan.left();
+  $("gamesLeft").hidden = plan.open;
+  $("gamesLeft").textContent =
+    left === 1
+      ? "1 free game left today · Go Pro"
+      : `${left} of ${FREE_GAMES} free games left today · Go Pro`;
+  $("proState").textContent = plan.pro
+    ? "Active. Thank you for supporting Step Sync."
+    : `The free version has ${FREE_GAMES} games a day and ${freeSongs} songs.`;
+  $("proAction").textContent = plan.pro ? "Manage subscription" : "See Pro";
+}
+let shop = null;
+if (inApp)
+  import("./shop.js")
+    .then(({ Shop }) => {
+      shop = new Shop((pro) => {
+        plan.pro = pro;
+        save();
+        if (pro && state === "pro") openPanel("setup");
+      });
+      return shop.start();
+    })
+    .catch(console.warn);
+const periods = { monthly: "Monthly", yearly: "Yearly", lifetime: "Lifetime" };
+async function openPro(reason) {
+  $("proReason").textContent =
+    {
+      song: `“${picked().name}” is a Pro song. The first song of every pack is free.`,
+      games: `That was your last free game today. You get ${FREE_GAMES} new ones tomorrow.`,
+      video: "Playing to the music of your own videos is part of Pro.",
+    }[reason] || "Everything in the game, without limits.";
+  $("proSongs").textContent = `All ${songs.length} songs`;
+  openPanel("pro");
+  const note = $("proMessage");
+  note.textContent = "Loading prices…";
+  $("products").replaceChildren();
+  try {
+    const products = await shop.load();
+    note.textContent = products.length
+      ? ""
+      : "The App Store has no prices right now. Try again later.";
+    for (const p of products) {
+      const b = document.createElement("button"),
+        name = document.createElement("strong"),
+        price = document.createElement("span");
+      name.textContent = periods[p.id.split(".").at(-1)] || p.name;
+      price.textContent = p.price + (p.period ? " / " + p.period : " once");
+      b.append(name, price);
+      b.onclick = async () => {
+        note.textContent = "";
+        try {
+          if ((await shop.buy(p.id)) === "pending")
+            note.textContent = "Waiting for approval.";
+        } catch (e) {
+          note.textContent =
+            "The purchase didn’t go through. " + (e.message || "");
+        }
+      };
+      $("products").append(b);
+    }
+  } catch {
+    note.textContent = "Couldn’t reach the App Store. Check your connection.";
+  }
+}
+$("gamesLeft").onclick = () => openPro();
+$("proAction").onclick = () => (plan.pro ? shop.manage() : openPro());
+$("restorePro").onclick = async () => {
+  $("proMessage").textContent = "Looking for your purchases…";
+  try {
+    if (!(await shop.restore()))
+      $("proMessage").textContent =
+        "No purchases found for this Apple Account.";
+  } catch {
+    $("proMessage").textContent =
+      "Couldn’t reach the App Store. Try again later.";
+  }
+};
+
+function showShare(message) {
+  $("shareNote").hidden = $("shareSettings").hidden = !share.available;
+  $("share").textContent = share.on ? "On" : "Off";
+  $("share").setAttribute("aria-pressed", share.on);
+  $("shareInfo").textContent =
+    message ||
+    (share.on
+      ? "Clips from the rear camera are sent after every round. Turning this off deletes all of them."
+      : share.undeleted
+        ? "Sharing is off, but your clips could not be deleted yet. Tap the switch to try again."
+        : "Off. No video leaves this device.");
+}
+async function stopSharing() {
+  showShare("Deleting your clips…");
+  try {
+    await share.withdraw();
+    save();
+    showShare("Sharing is off and your clips are deleted.");
+  } catch {
+    save();
+  }
+}
+$("share").onclick = () => {
+  if (share.on || share.undeleted) stopSharing();
+  else openConsent("settings");
+};
+let afterConsent;
+function openConsent(next) {
+  afterConsent = next;
+  $("adult").checked = $("clips").checked = false;
+  $("shareYes").disabled = true;
+  openPanel("consent");
+}
+$("adult").onchange = $("clips").onchange = () =>
+  ($("shareYes").disabled = !($("adult").checked && $("clips").checked));
+const answered = () => {
+  save();
+  if (afterConsent === "settings") openPanel("settings");
+  else begin();
+};
+$("shareYes").onclick = () => {
+  share.agree({ adult: $("adult").checked, clips: $("clips").checked });
+  answered();
+};
+$("shareNo").onclick = () => {
+  share.decline();
+  answered();
+};
+$("agree").onclick = () => {
+  options.terms = TERMS;
+  save();
+  begin();
+};
 for (const b of all("[data-open]")) b.onclick = () => openPanel(b.dataset.open);
 for (const b of all("[data-close],.close")) b.onclick = home;
 panel.oncancel = (e) => {
@@ -367,7 +624,7 @@ function trackingFrame(result, now) {
       camera.mark(i, "GOOD");
       audio.blip(i ? 1.4 : 1.16);
     });
-    if (ready) $("cameraPlay").disabled = false;
+    if (ready && tune) $("cameraPlay").disabled = false;
     const [prompt, tip] = setupPrompt(result);
     if ($("status").textContent !== prompt) {
       $("status").textContent = prompt;
@@ -390,6 +647,7 @@ function trackingFrame(result, now) {
       : Math.min(0.12, foot.level / 20);
     down[i] = foot.moving;
     if (state !== "playing") continue;
+    if (foot.fresh) share.step(i, foot.began);
     if (foot.started)
       steps[i] = round.step(i, heard(foot.began) - timing.offset, false);
     if (foot.at !== null) {
@@ -423,6 +681,7 @@ async function setupCamera(retryPreview = false) {
   $("status").textContent = "Waiting for camera";
   $("framing").textContent = "Choose Allow if your phone asks for the camera.";
   $("fallback").textContent = "Use touch instead";
+  if (!tune) loadTune().catch(() => {});
   try {
     const playing = await (retryPreview
       ? camera.play()
@@ -435,15 +694,43 @@ async function setupCamera(retryPreview = false) {
     if (token === session) trackingError(e);
   }
 }
-function begin() {
-  if (importing) return;
+async function begin() {
+  if (importing || state === "loading") return;
+  if (options.terms !== TERMS) return openPanel("welcome");
+  const reason = plan.block(upload ? null : picked());
+  if (reason) return openPro(reason);
+  if (isCamera() && share.available && !share.asked) return openConsent("game");
   audio.unlock(options);
+  audio.stop();
+  audio.stopPreview();
   round = null;
   elapsed = 0;
   resetInput();
   keepAwake();
+  trackError = "";
+  const loading = loadTune();
   if (isCamera()) setupCamera();
-  else startPlaying();
+  else {
+    openPanel("setup");
+    state = "loading";
+    $("begin").disabled = true;
+    $("begin").textContent = "Loading…";
+  }
+  const token = session;
+  try {
+    await loading;
+    if (state === "loading") startPlaying();
+  } catch {
+    if (state !== "loading" && (state !== "calibrate" || token !== session))
+      return;
+    camera.stop();
+    release();
+    trackError = "This song could not be loaded. Check your connection.";
+    openPanel("setup");
+  } finally {
+    $("begin").disabled = !!importing;
+    save();
+  }
 }
 function startPlaying() {
   const restarting = !!round;
@@ -470,16 +757,29 @@ function startPlaying() {
     state = "resuming";
   } else {
     round = new Round(options.level, judge, chart(), roundLength(), isCamera());
+    round.song = upload ? "video" : picked().id;
     clearPrints();
+    const track = camera.video.srcObject?.getVideoTracks()[0];
+    const filming =
+      isCamera() &&
+      share.start(track, options.frontCamera || (track && looksFront(track)), {
+        song: round.song,
+        level: options.level,
+        sensitivity: options.sensitivity,
+      });
+    $("recording").hidden = !filming;
     $("progress").max = round.duration;
     $("score").textContent = digits(0);
     state = "playing";
-    audio.play(0, song);
+    audio.play(0, tune);
   }
 }
 function pause(reason = "") {
   if (state !== "playing" && state !== "resuming") return;
   if (state === "playing") elapsed = audio.position();
+  // Only complete rounds are worth sharing.
+  share.cancel();
+  $("recording").hidden = true;
   audio.stop();
   camera.stop();
   release();
@@ -494,26 +794,35 @@ function resume() {
   else startPlaying();
 }
 function finish() {
+  const accuracy = Math.round(
+    (100 * (round.perfect + round.good * 0.6)) /
+      (round.notes.length + round.extras),
+  );
+  const letter = rank(accuracy, round.missed);
+  sendClip(accuracy);
   audio.stop();
   camera.stop();
   release();
   if (isCamera()) options.delay = Math.round(timing.offset);
-  const record = round.score > options.best;
-  if (record) {
-    options.best = round.score;
-  }
+  const key = round.song + ":" + options.level;
+  const before = upload ? null : options.scores[key];
+  const record = round.score > (before?.score ?? 0);
+  if (!upload)
+    options.scores[key] = {
+      score: Math.max(round.score, before?.score ?? 0),
+      rank: before && !better(letter, before.rank) ? before.rank : letter,
+    };
+  options.best = Math.max(options.best, round.score);
   save();
+  $("rank").textContent = letter;
+  $("rank").className = "rank rank" + letter;
+  $("played").textContent = $("trackName").textContent;
   $("record").textContent = record ? "New best!" : "Final score";
   $("total").textContent = digits(round.score);
+  $("nextSong").hidden = !!upload;
   $("stats").replaceChildren();
   for (const [label, n] of [
-    [
-      "Accuracy",
-      Math.round(
-        (100 * (round.perfect + round.good * 0.6)) /
-          (round.notes.length + round.extras),
-      ) + "%",
-    ],
+    ["Accuracy", accuracy + "%"],
     ["Perfect", round.perfect],
     ["Good", round.good],
     ["Missed", round.missed],
@@ -528,6 +837,57 @@ function finish() {
   }
   openPanel("results");
 }
+// Runs only for players who agreed to share their clips.
+async function sendClip(accuracy) {
+  const box = $("shared"),
+    text = $("sharedText"),
+    remove = $("unshare");
+  box.hidden = !share.recording;
+  $("recording").hidden = remove.hidden = true;
+  if (box.hidden) return;
+  text.textContent = "Sending this round to Sync…";
+  const token = (box.token = {});
+  const say = (message) => box.token === token && (text.textContent = message);
+  try {
+    const id = await share.finish(performance.now() - audio.position(), {
+      accuracy,
+      delay: Math.round(timing.offset),
+      notes: round.notes.map((n) => [
+        Math.round(n.at),
+        n.lane,
+        n.offset === undefined ? null : Math.round(n.offset),
+      ]),
+    });
+    if (box.token !== token) return;
+    if (!id) return (box.hidden = true);
+    say("This round was shared to train Sync.");
+    remove.hidden = false;
+    remove.onclick = async () => {
+      remove.hidden = true;
+      try {
+        await share.remove(id);
+        say("Clip deleted.");
+      } catch {
+        say("Not deleted yet. Check your connection.");
+        remove.hidden = false;
+      }
+    };
+  } catch {
+    say("This round was not shared. No connection to Sync.");
+  }
+}
+$("nextSong").onclick = () => {
+  // The next song this player can play, in the order of the list.
+  const at = songs.indexOf(picked());
+  for (let i = 1; i <= songs.length; i++) {
+    const song = songs[(at + i) % songs.length];
+    if (plan.block(song) === "song") continue;
+    options.song = song.id;
+    break;
+  }
+  save();
+  begin();
+};
 $("begin").onclick = begin;
 $("resume").onclick = resume;
 $("pauseBtn").onclick = () => pause();
@@ -622,7 +982,7 @@ let lastDraw = -Infinity;
 function frame(now) {
   if (state === "resuming") {
     if (now >= resumeAt) {
-      audio.play(elapsed, song);
+      audio.play(elapsed, tune);
       state = "playing";
     } else announce(String(Math.ceil((resumeAt - now) / 550)));
   }
@@ -634,6 +994,10 @@ function frame(now) {
         pause(
           "The camera can’t see enough. Check the light and that nothing covers the lens.",
         );
+    }
+    if (elapsed > COUNTS_AFTER && !round.counted) {
+      round.counted = true;
+      plan.count();
     }
     if (state === "playing") {
       // Camera steps arrive a little after they happen.
@@ -664,7 +1028,15 @@ function frame(now) {
   camera.cues = state === "playing" ? cues() : [0, 0];
   camera.paint(performance.now());
   if (!panel.open && (round || now - lastDraw >= 32)) {
-    render(now, round, elapsed, lifts, flashes, isCamera());
+    render(
+      now,
+      round,
+      elapsed,
+      lifts,
+      flashes,
+      isCamera(),
+      round && state === "playing" ? beat(elapsed) : 1,
+    );
     lastDraw = now;
   }
   requestAnimationFrame(frame);
@@ -679,5 +1051,5 @@ if (
 }
 save();
 requestAnimationFrame(frame);
-if (import.meta.env.PROD && "serviceWorker" in navigator)
+if (import.meta.env.PROD && !inApp && "serviceWorker" in navigator)
   navigator.serviceWorker.register("./sw.js").catch(console.warn);

@@ -16,6 +16,24 @@ const H = 960,
   depth = target - horizon;
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 let c, W, near, canvas, scenery;
+// The ground around the road takes on the colors of the song's world.
+const grounds = {
+  neon: ["#33107788", "#8e32ed66", "#993cf655", "#663672"],
+  arcade: ["#0c4a7a88", "#3fd0ff55", "#49b8ff44", "#2c5a78"],
+  house: ["#2a147a88", "#7a5cff66", "#8a4dff55", "#4d3a8c"],
+  block: ["#5a204088", "#ff8a5a55", "#ff6a4a44", "#70404a"],
+  jungle: ["#0a4a3c88", "#3fe08a55", "#2fc07a44", "#2a5a50"],
+  island: ["#0b5a7a88", "#3fe0d055", "#3fb0ff44", "#2f5a70"],
+  lofi: ["#26307088", "#8a9cff4d", "#7a8cf040", "#3c4278"],
+  desert: ["#6a2a3488", "#ffa85a55", "#ff8a4a44", "#74484a"],
+  laser: ["#06406a88", "#2ff0ff66", "#2fb8ff55", "#1c4a78"],
+  funk: ["#6a1a5088", "#ffb84a55", "#ff6a9a4d", "#743a60"],
+};
+let ground = grounds.neon;
+export function setWorld(pack) {
+  ground = grounds[pack] || grounds.neon;
+  if (canvas) resize();
+}
 const frac = (x) => x - Math.floor(x);
 const yAt = (z) => horizon + depth * z;
 const radius = (z) => 26 + (near - 26) * z;
@@ -77,7 +95,14 @@ function road() {
   const end = radius(2.2);
   // Laser grid over the shoulder of the highway
   box(
-    gradient(505, 335, "#2e106100", "#33107788", "#160b41", "#090524"),
+    gradient(
+      505,
+      335,
+      ground[0].slice(0, 7) + "00",
+      ground[0],
+      "#160b41",
+      "#090524",
+    ),
     -W / 2,
     505,
     W,
@@ -85,17 +110,16 @@ function road() {
   );
   for (let j = 0; j < 13; j++) {
     const y = 532 + Math.pow(j, 1.8) * 4;
-    line("#8e32ed66", 2, -W / 2, y, W / 2, y);
+    line(ground[1], 2, -W / 2, y, W / 2, y);
   }
-  for (let j = -16; j <= 16; j++)
-    line("#993cf655", 2, j * 58, 529, j * 268, 960);
+  for (let j = -16; j <= 16; j++) line(ground[2], 2, j * 58, 529, j * 268, 960);
   for (const s of [-1, 1]) {
     const [bright, light, dark] = colors[+(s > 0)];
     c.save();
     c.scale(s, 1);
     // Asphalt, curb, guardrail
     poly(
-      gradient(horizon, 510, "#663672", "#251340", "#110e32", "#0b0923"),
+      gradient(horizon, 510, ground[3], "#251340", "#110e32", "#0b0923"),
       0,
       horizon,
       26,
@@ -383,11 +407,21 @@ export function initScene(el) {
   resize();
   new ResizeObserver(resize).observe(canvas);
 }
-export function render(now, game, time, lifts, flashes, camera) {
+// `beat` runs from 0 to 1 between two beats of the song.
+export function render(now, game, time, lifts, flashes, camera, beat = 1) {
   c.clearRect(-W * 0.5, 0, W, H);
   c.drawImage(scenery, -W * 0.5, 0, W, H);
   const idle = still.matches ? 0 : now;
   if (idle) particles(now);
+  if (idle && game && beat < 1) {
+    // The horizon and the edges of the road light up with the music.
+    const power = (1 - beat) ** 2 * (0.5 + Math.min(0.5, game.combo / 40));
+    c.globalAlpha = power;
+    glow(0, horizon, 210, 64, "#fff0d0aa");
+    for (const s of [-1, 1])
+      line(colors[+(s > 0)][1], 5, s * 27, horizon, s * radius(2.2), yAt(2.2));
+    c.globalAlpha = 1;
+  }
   for (let j = 0; j < 14; j++) {
     const t = (j + frac(game ? time / 500 : idle / 2000)) / 10;
     const z = t * t;

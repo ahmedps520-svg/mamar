@@ -1,5 +1,5 @@
 // Use the audio clock for both the backing track and the falling blocks.
-let ctx, track, custom, fx, source, master, musicGain, fxGain, startTime;
+let ctx, fx, source, master, musicGain, fxGain, startTime;
 let ahead = null; // Audio clock minus page clock, smoothed.
 // The audio clock moves in coarse jumps. The page clock fills in between.
 function clock() {
@@ -17,6 +17,72 @@ const delay = () =>
     400,
     Math.max(0, 1000 * (ctx?.outputLatency || ctx?.baseLatency || 0)),
   );
+async function read(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("Song not found");
+  return ctx.decodeAudioData(await response.arrayBuffer());
+}
+// Decoders differ in how much silence they leave in front of an MP3. Every
+// song starts with a clear first beat, so find it and correct the difference.
+function firstBeat(buffer) {
+  const samples = buffer.getChannelData(0),
+    other = buffer.getChannelData(buffer.numberOfChannels - 1);
+  let peak = 0;
+  for (let i = 0; i < samples.length; i += 7)
+    peak = Math.max(peak, Math.abs(samples[i] + other[i]));
+  const end = Math.min(samples.length, buffer.sampleRate);
+  for (let i = 0; i < end; i++)
+    if (Math.abs(samples[i] + other[i]) > 0.12 * peak)
+      return (1000 * i) / buffer.sampleRate;
+  return null;
+}
+// Decoded songs are large, so only the last two are kept.
+const loaded = new Map();
+export function load(song, url, leadIn) {
+  let entry = loaded.get(song.id);
+  if (!entry) {
+    entry = read(url).then((buffer) => {
+      const found = song.original ? null : firstBeat(buffer);
+      const shift = found === null ? 0 : found - song.first;
+      return {
+        buffer,
+        leadIn: song.original
+          ? 0
+          : leadIn - (Math.abs(shift) < 120 ? shift : 0),
+      };
+    });
+    entry.catch(() => loaded.delete(song.id));
+  }
+  loaded.delete(song.id);
+  loaded.set(song.id, entry);
+  if (loaded.size > 2) loaded.delete(loaded.keys().next().value);
+  return entry;
+}
+let sampler;
+export function stopPreview() {
+  if (!sampler) return;
+  const { source, gain } = sampler;
+  sampler = null;
+  gain.gain.setTargetAtTime(0, ctx.currentTime, 0.06);
+  source.stop(ctx.currentTime + 0.3);
+}
+// A few seconds of a song while choosing.
+export function preview({ buffer }, from, seconds = 15) {
+  stopPreview();
+  if (!ctx) return;
+  const gain = ctx.createGain(),
+    source = ctx.createBufferSource(),
+    now = ctx.currentTime;
+  source.buffer = buffer;
+  source.connect(gain).connect(musicGain);
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(1, now + 0.15);
+  gain.gain.setValueAtTime(1, now + seconds - 1.5);
+  gain.gain.linearRampToValueAtTime(0, now + seconds);
+  source.start(now, Math.min(from, Math.max(0, buffer.duration - 5)), seconds);
+  const mine = (sampler = { source, gain });
+  source.onended = () => sampler === mine && (sampler = null);
+}
 let lag = 0;
 export function position() {
   // Glide when headphones connect, so blocks never jump.
@@ -36,16 +102,8 @@ export function unlock(options) {
     musicGain.connect(master);
     fxGain = ctx.createGain();
     fxGain.connect(master);
-    const read = async (url) =>
-      ctx.decodeAudioData(await (await fetch(url)).arrayBuffer());
     read("./hit.wav")
       .then((buffer) => (fx = buffer))
-      .catch(console.warn);
-    read("./drive.mp3")
-      .then((buffer) => {
-        track = buffer;
-        if (!custom && startTime !== undefined) play(position() + lag);
-      })
       .catch(console.warn);
   }
   ctx?.resume().catch(console.warn);
@@ -61,20 +119,19 @@ export function stop() {
   source?.stop();
   source = null;
   startTime = undefined;
-  custom = null;
 }
-export function play(offset, song = null) {
+// `song` holds the decoded audio and how long the countdown before it is.
+export function play(offset, song) {
   stop();
+  stopPreview();
   ahead = null; // It may have stood still while the page was paused.
   lag = delay();
   startTime = clock() - offset;
-  custom = song;
-  const buffer = song ? song.buffer : track;
-  if (!ctx || !buffer) return;
-  const seconds = (offset - (song?.leadIn || 0)) / 1000;
-  if (seconds >= buffer.duration) return;
+  if (!ctx || !song?.buffer) return;
+  const seconds = (offset - song.leadIn) / 1000;
+  if (seconds >= song.buffer.duration) return;
   source = ctx.createBufferSource();
-  source.buffer = buffer;
+  source.buffer = song.buffer;
   source.connect(musicGain);
   source.start(ctx.currentTime + Math.max(0, -seconds), Math.max(0, seconds));
 }

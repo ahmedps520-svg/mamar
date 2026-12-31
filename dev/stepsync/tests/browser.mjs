@@ -36,10 +36,21 @@ try {
   await click("#settings [data-close]");
   await click("[data-open=setup]");
   await click("#begin");
+  // The terms come up once, before the first game.
+  await click('#welcome [data-legal="terms"]');
+  await page
+    .frameLocator("#legalPage")
+    .getByText("Accepting these terms does not mean you agree to share video")
+    .waitFor();
+  await click("#legalBack");
+  // This build cannot send video, so it does not offer it either.
+  assert.equal(await page.locator("#shareNote").isVisible(), false);
+  await click("#agree");
   await page.getByText("Camera access blocked").waitFor();
   await click("#retry");
   await page.getByText("NotAllowedError").waitFor();
   await click("#fallback");
+  await page.waitForSelector("#hud:visible");
   await jump(2);
   await page.touchscreen.tap(80, 630);
   assert.equal(await page.locator("#score").innerText(), "000100");
@@ -53,13 +64,21 @@ try {
   await jump(65);
   await page.locator("#results").waitFor();
   assert.equal(await page.locator("#total").innerText(), "000205");
+  assert.equal(await page.locator("#rank").innerText(), "D");
   await click("#replay");
+  await page.waitForSelector("#hud:visible");
   assert.equal(await page.locator("#score").innerText(), "000000");
   await click("#pauseBtn");
   await click("#paused [data-close]");
   await context.setOffline(true);
   await page.reload();
   assert.equal(await page.locator("#best").innerText(), "000205");
+  await click("[data-open=setup]");
+  await click('#setup [value="touch"]');
+  await click("#begin");
+  await page.waitForSelector("#hud:visible"); // no second question
+  await click("#pauseBtn");
+  await click("#paused [data-close]");
   await page.evaluate(async () => {
     for (const path of ["./drive.mp3"]) {
       const response = await fetch(path);

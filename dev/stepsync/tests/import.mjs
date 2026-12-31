@@ -78,6 +78,12 @@ try {
     process.env.APP_URL || "http://localhost:3000/",
   );
   await page.goto(url.href);
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "stepsync",
+      '{"terms":"2026-12-31","rearCamera":true,"chartVersion":2}',
+    ),
+  );
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   // All video handling, including the import worker, should work offline.
@@ -85,7 +91,7 @@ try {
   const choose = async (file) => {
     const [picker] = await Promise.all([
       page.waitForEvent("filechooser"),
-      page.click("#pickVideo"),
+      page.click("#trackRow").then(() => page.click("#pickVideo")),
     ]);
     await picker.setFiles(file);
     await page.waitForSelector("#begin:enabled");
@@ -132,7 +138,9 @@ try {
   assert.equal(await page.innerText("#score"), "000205");
   await jump(second.at + 9);
   await page.waitForSelector("#results:visible");
+  assert.equal(await page.locator("#nextSong").isVisible(), false);
   await page.click("#replay");
+  await page.waitForFunction(() => window.plays.length === 3);
   near((await playback()).wait, 2);
   assert.equal(await page.innerText("#score"), "000000");
   await page.click("#pauseBtn");
@@ -186,6 +194,7 @@ try {
   await page.click("[data-open=setup]");
   await page.click("#restore");
   assert.match(await page.innerText("#chartInfo"), /^72 notes/);
+  assert.equal(await page.innerText("#trackName"), "Step Sync");
   assert.deepEqual(errors, []);
   console.log(
     "Offline MOV import, no-audio rejection, detection at 120 BPM, chart difficulty, audio scheduling, score, pause, replay and restore passed",

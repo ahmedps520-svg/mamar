@@ -64,6 +64,17 @@
         <symbol id="pause" viewBox="0 0 20 20">
           <path d="M2 2h6v16H2zm10 0h6v16h-6z" />
         </symbol>
+        <symbol id="note" viewBox="0 0 20 20">
+          <path
+            d="M7 1h11v13h-1v2h-2v1h-4v-1h-1v-3h1v-1h4V6h-5v11H9v2H7v1H3v-1H2v-3h1v-1h4z"
+          />
+        </symbol>
+        <symbol id="lock" viewBox="0 0 20 20">
+          <path
+            d="M6 1h8v2h2v5h2v11H2V8h2V3h2zm1 3v4h6V4zm2 7v4h2v-4z"
+            fill-rule="evenodd"
+          />
+        </symbol>
         <symbol id="camera" viewBox="0 0 20 20">
           <path d="M1 4h12v12H1zm13 4h2V6h2V5h2v10h-2v-1h-2v-2h-2z" />
         </symbol>
@@ -94,9 +105,14 @@
           <button class="primary" data-open="setup">
             <svg><use href="#play" /></svg>Start game
           </button>
-          <button class="help" data-open="guide">
-            <svg><use href="#help" /></svg>How to play
-          </button>
+          <div class="more">
+            <button class="help" id="browse">
+              <svg><use href="#note" /></svg>Songs
+            </button>
+            <button class="help" data-open="guide">
+              <svg><use href="#help" /></svg>How to play
+            </button>
+          </div>
         </div>
       </div>
       <section id="hud" hidden>
@@ -125,6 +141,7 @@
           ><button aria-label="Right lane">R</button>
         </div>
         <div id="live" hidden><i></i> Watching your feet</div>
+        <div id="recording" hidden><i></i>Recording for Sync</div>
       </section>
       <div id="feed" hidden>
         <div id="view"><video muted playsinline autoplay></video></div>
@@ -161,27 +178,21 @@
             </button>
           </div>
           <p id="hint"></p>
-          <h3>Soundtrack</h3>
-          <div id="trackRow">
+          <h3>Song</h3>
+          <button id="trackRow" aria-label="Choose a song">
             <svg viewBox="0 0 26 26" aria-hidden="true">
               <path
                 d="M1 10h3v7H1zm5-6h3v18H6zm5 3h3v12h-3zm5-6h3v24h-3zm5 8h3v8h-3z"
               />
             </svg>
-            <div class="trackDetails">
+            <span class="trackDetails">
               <strong id="trackName">Step Sync</strong>
               <span id="trackTime">0:52 · 120 BPM</span>
-            </div>
-            <button id="pickVideo">Upload video</button>
-            <input
-              type="file"
-              id="videoFile"
-              accept="video/*,.mov,.mp4,.m4v,.webm"
-              hidden
-            />
-          </div>
+            </span>
+            <span class="pill">Change</span>
+          </button>
           <div id="trackMessage" role="status"></div>
-          <button class="link" id="restore" hidden>Use original track</button>
+          <button class="link" id="restore" hidden>Remove video</button>
           <h3>Difficulty</h3>
           <div class="choice" data-choice="level">
             <button value="easy">Easy</button
@@ -191,7 +202,105 @@
           </div>
           <div id="chartInfo" aria-live="polite"></div>
           <button class="primary" id="begin">Enable camera</button>
+          <button class="link" id="gamesLeft" hidden></button>
           <small id="privacy"></small>
+        </section>
+        <section id="songs">
+          <div id="packs" role="group" aria-label="Song packs"></div>
+          <div id="songList"></div>
+          <button class="primary" id="useSong">Play this song</button>
+          <button class="link" id="pickVideo">Use a video’s music</button>
+          <input
+            type="file"
+            id="videoFile"
+            accept="video/*,.mov,.mp4,.m4v,.webm"
+            hidden
+          />
+        </section>
+        <section id="welcome">
+          <ul>
+            <li>
+              <b>Clear the floor.</b> Play on a dry, even floor with nothing to
+              trip over. Stop if you feel dizzy or unwell.
+            </li>
+            <li>
+              <b>Your camera stays private.</b> The game finds your steps on
+              this device. It does not record or send the picture.
+            </li>
+            <li id="shareNote">
+              <b>Sharing clips is a separate choice.</b> You can help train our
+              step detection, Sync, with clips of your feet. It is off unless
+              you turn it on.
+            </li>
+          </ul>
+          <p class="fine">
+            By continuing you agree to the
+            <button data-legal="terms">Terms of Use</button>. How we handle data
+            is in the <button data-legal="privacy">Privacy Policy</button>.
+          </p>
+          <button class="primary" id="agree">Agree and play</button>
+        </section>
+        <section id="consent">
+          <p>
+            Sync is the part of the game that notices your steps. It gets better
+            by learning from real players. You can help by sharing video.
+          </p>
+          <ul>
+            <li>
+              <b>What is sent:</b> the rear camera’s video while you play, which
+              shows your feet, legs and floor. Also the song, the steps the game
+              noticed and your score. Never sound, never the front camera.
+            </li>
+            <li>
+              <b>What it is for:</b> training and testing Sync. The Step Sync
+              team can watch the clips. They are never sold or used for ads.
+            </li>
+            <li>
+              <b>How long:</b> 24 months at most. Turn sharing off in Settings
+              at any time, and all your clips are deleted.
+            </li>
+            <li>
+              <b>Your choice:</b> the game is exactly the same without it.
+            </li>
+          </ul>
+          <label class="tick"
+            ><input type="checkbox" id="adult" /><span
+              >I am 18 or older, and nobody else will be in the picture.</span
+            ></label
+          >
+          <label class="tick"
+            ><input type="checkbox" id="clips" /><span
+              >I agree that my camera clips are sent to the Step Sync team and
+              used to train Sync, as the
+              <button type="button" data-legal="privacy">Privacy Policy</button>
+              describes.</span
+            ></label
+          >
+          <div class="answers">
+            <button class="primary" id="shareNo">No thanks</button>
+            <button class="primary" id="shareYes" disabled>Share</button>
+          </div>
+        </section>
+        <section id="legal">
+          <iframe id="legalPage" title="Legal text"></iframe>
+          <button class="primary" id="legalBack">Back</button>
+        </section>
+        <section id="pro">
+          <p id="proReason"></p>
+          <ul>
+            <li><b>Unlimited games</b> every day</li>
+            <li><b id="proSongs"></b> on every difficulty</li>
+            <li><b>Any video’s music</b> turned into steps</li>
+          </ul>
+          <div id="products"></div>
+          <div id="proMessage" role="status"></div>
+          <button class="link" id="restorePro">Restore purchases</button>
+          <p class="fine">
+            Subscriptions renew automatically until you cancel, at the price
+            shown. Cancel at least 24 hours before the period ends in your Apple
+            Account settings. <button data-legal="terms">Terms of Use</button> ·
+            <button data-legal="privacy">Privacy Policy</button>
+          </p>
         </section>
         <section id="settings">
           <label>Music<button class="switch" id="music"></button></label>
@@ -205,9 +314,27 @@
             ><button value="high">High</button>
           </div>
           <p id="sense"></p>
-          <h3>Install on iPhone</h3>
-          <p>
-            Open this game in Safari, tap Share, then choose Add to Home Screen.
+          <div id="shareSettings" hidden>
+            <label
+              >Help train Sync<button class="switch" id="share"></button
+            ></label>
+            <p id="shareInfo"></p>
+          </div>
+          <div id="proSettings" hidden>
+            <h3>Step Sync Pro</h3>
+            <p id="proState"></p>
+            <button class="link" id="proAction"></button>
+          </div>
+          <div id="install">
+            <h3>Install on iPhone</h3>
+            <p>
+              Open this game in Safari, tap Share, then choose Add to Home
+              Screen.
+            </p>
+          </div>
+          <p class="fine">
+            <button data-legal="terms">Terms of Use</button> ·
+            <button data-legal="privacy">Privacy Policy</button>
           </p>
           <button class="primary" data-close>Done</button>
         </section>
@@ -243,10 +370,10 @@
           </p>
           <h3>Play a video’s music</h3>
           <p>
-            Choose Upload video in Play mode. Select an MP4, MOV or WebM with a
-            clear beat, up to 10 minutes. Step Sync finds the beats on your
-            device and plays the audio after a countdown. Reloading clears the
-            selection.
+            Open the song list and choose Use a video’s music. Select an MP4,
+            MOV or WebM with a clear beat, up to 10 minutes. Step Sync finds the
+            beats on your device and plays the audio after a countdown.
+            Reloading clears the selection.
           </p>
           <h3>Touch mode</h3>
           <p>
@@ -284,11 +411,25 @@
           <button class="link" data-close>Quit to menu</button>
         </section>
         <section id="results">
-          <h3 id="record"></h3>
-          <strong id="total"></strong>
+          <div id="outcome">
+            <b id="rank"></b>
+            <div>
+              <span id="played"></span>
+              <h3 id="record"></h3>
+              <strong id="total"></strong>
+            </div>
+          </div>
           <div id="stats"></div>
-          <button class="primary" id="replay">Play again</button>
-          <button class="link" data-close>Main menu</button>
+          <div id="shared" role="status" hidden>
+            <span id="sharedText"></span
+            ><button class="link" id="unshare" hidden>Delete this clip</button>
+          </div>
+          <button class="primary" id="nextSong">Next song</button>
+          <div class="more">
+            <button class="link" id="replay">Play again</button>
+            <button class="link" id="otherSong">Songs</button>
+            <button class="link" data-close>Menu</button>
+          </div>
         </section>
       </dialog>
     </main>

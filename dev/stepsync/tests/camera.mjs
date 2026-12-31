@@ -41,6 +41,10 @@ async function open(clip, path, viewport) {
   page.errors = [];
   page.on("pageerror", (e) => page.errors.push(e.message));
   await page.addInitScript(() => {
+    localStorage.setItem(
+      "stepsync",
+      '{"terms":"2026-12-31","rearCamera":true,"chartVersion":2}',
+    );
     // Some live streams deliver frames with an unchanged media clock, and
     // some stop sending frame callbacks altogether.
     const native = HTMLVideoElement.prototype.requestVideoFrameCallback;
@@ -52,6 +56,7 @@ async function open(clip, path, viewport) {
     // Keep every judgement for the checks below.
     window.calls = [];
     addEventListener("DOMContentLoaded", () => {
+      if (window !== top) return; // the page with the terms
       const text = document.getElementById("judgment");
       new MutationObserver(() => {
         if (/PERFECT|GOOD|MISS|EXTRA|WRONG/.test(text.textContent))

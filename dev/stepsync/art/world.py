@@ -134,6 +134,7 @@ def scene(name,width,spacing):
                 for j in range(7):
                     poly([(x,y+9),(x+5,y+8),(x+randint(-13,13),y-randint(1,13))],'100a35')
     I.save('public/'+name+'.png')
-scene('sunset',1440,246)
-scene('mid',700,160)
-scene('narrow',400,99)
+if __name__=='__main__':
+    scene('sunset',1440,246)
+    scene('mid',700,160)
+    scene('narrow',400,99)
