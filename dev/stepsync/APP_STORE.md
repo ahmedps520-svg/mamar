@@ -89,7 +89,7 @@ Leave out the paragraph from "unless you decide" on for as long as clip sharing 
 
 ## App Privacy answers
 
-**Without clip sharing** (`VITE_SYNC_URL` is empty): Data Not Collected.
+**Without clip sharing** (`VITE_SYNC_URL` is empty): Data Not Collected. For such a release also shorten `NSCameraUsageDescription` in `ios/App/App/Info.plist` to its first sentence and empty the list `NSPrivacyCollectedDataTypes` in `PrivacyInfo.xcprivacy`, so Apple finds the same answer everywhere.
 
 **With clip sharing:** three kinds of data, each for _Other Purposes_, linked to the user, not used for tracking. They are optional, but Apple still wants them listed.
 
