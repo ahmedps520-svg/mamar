@@ -45,8 +45,15 @@ Work directly in `dev/stepsync/` in the latest `mamar` checkout. Its root `_conf
 
 Rendered clips with camera shake, blur, noise, shadows, and random floors, shoes and camera heights. Sync has never seen the players in these sets.
 
-BENCH
-These are rendered players. Sync hardly changes the counts in six real videos, one more step in one of them, so its real test is still to come.
+| Seeds 2, 3 and 4 together                                          | Without Sync |  With Sync |
+| ------------------------------------------------------------------ | -----------: | ---------: |
+| Lifts, stomps, quick marching, side steps, off center, phone drift |   663 of 676 | 663 of 676 |
+| Toe taps                                                           |     75 of 99 |   87 of 99 |
+| Slow toe taps                                                      |     37 of 63 |   51 of 63 |
+| Movements also seen on the side of the other foot                  |           72 |         78 |
+| Movements seen while nobody moved, in 12.6 minutes                 |           68 |         74 |
+
+These players come from the same renderer as the training material, which flatters Sync. In six real videos of 7 to 9 seconds it changes no step count at all. It does no harm there and does not help yet, so its real test is still to come. Once there are real clips, hold some players back and measure on them.
 
 Two public videos that people filmed of their own feet were used as a check on real pictures. They are not in the repository. The version with the rings registered 1 and 0 inputs in them, this one counts 8 and 9 steps. Nobody has labelled every step in them, so they show that real legs register, not how exact it is.
 

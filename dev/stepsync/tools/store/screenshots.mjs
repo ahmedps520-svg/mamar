@@ -35,7 +35,13 @@ const page = await browser.newPage({
 });
 await page.addInitScript(() => {
   localStorage.stepsync ??= JSON.stringify({
-    ...{ terms: "2026-12-31", chartVersion: 2, mode: "touch", best: 28450 },
+    ...{
+      terms: "2026-12-31",
+      rearCamera: true,
+      chartVersion: 2,
+      mode: "touch",
+      best: 28450,
+    },
     scores: {
       "coin-rush:normal": { score: 21300, rank: "A" },
       "boss-door:normal": { score: 28450, rank: "S" },
