@@ -72,7 +72,6 @@ if (isMainThread) {
       recorder.add(gray, time);
     }
     write(file, recorder, {
-      source: "simulated",
       kind: clip.kind,
       steps: events.map((s) => [s.lane, s.from, s.at]),
     });

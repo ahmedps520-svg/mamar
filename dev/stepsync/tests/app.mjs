@@ -1,23 +1,12 @@
-// Plays the App Store build with a pretend App Store and the real backend code
-// for shared clips. Builds the app by itself.
+// Plays the App Store build with a pretend App Store and checks that a round on
+// the camera records and sends nothing. Builds the app by itself.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { execFileSync } from "node:child_process";
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
-import { createHandler } from "../server/supabase/functions/sync/handler.js";
-import { memoryStore } from "./support/clip-store.js";
-import { songs, songChart } from "../src/songs.js";
-import { convert } from "../tools/sync/players.mjs";
 import { serve, fakeCamera } from "./support/stream.mjs";
 
 const folder = mkdtempSync(join(tmpdir(), "stepsync-app-"));
@@ -28,36 +17,8 @@ const types = {
   ".mp3": "audio/mpeg",
   ".png": "image/png",
 };
-let down = false; // the backend cannot be reached
-const requests = [];
-const server = createServer(async (req, res) => {
+const server = createServer((req, res) => {
   const url = new URL(req.url, base);
-  const chunks = [];
-  for await (const chunk of req) chunks.push(chunk);
-  const body = Buffer.concat(chunks);
-  if (url.pathname.startsWith("/functions/") || req.method === "PUT") {
-    requests.push(req.method + " " + url.pathname);
-    if (down) return req.socket.destroy();
-  }
-  if (req.method === "PUT") {
-    store.files.set(url.pathname.slice("/upload/".length), {
-      size: body.length,
-      at: Date.now(),
-      body,
-    });
-    return res.writeHead(200).end();
-  }
-  if (url.pathname.startsWith("/functions/")) {
-    const answer = await handle(
-      new Request(url, {
-        method: req.method,
-        headers: req.headers,
-        body: body.length ? body : undefined,
-      }),
-    );
-    res.writeHead(answer.status, Object.fromEntries(answer.headers));
-    return res.end(Buffer.from(await answer.arrayBuffer()));
-  }
   try {
     const name = url.pathname === "/" ? "/index.html" : url.pathname;
     const file = readFileSync(join(folder, normalize(name)));
@@ -71,14 +32,8 @@ const server = createServer(async (req, res) => {
 });
 await new Promise((done) => server.listen(0, "127.0.0.1", done));
 const base = `http://127.0.0.1:${server.address().port}`;
-const store = memoryStore((path) => base + "/upload/" + path);
-const handle = createHandler({ store, cleanupKey: "x", origins: [base] });
 execFileSync("npx", ["vite", "build", "--outDir", folder, "--emptyOutDir"], {
-  env: {
-    ...process.env,
-    VITE_APP: "1",
-    VITE_SYNC_URL: base + "/functions/v1/sync",
-  },
+  env: { ...process.env, VITE_APP: "1" },
   stdio: "pipe",
 });
 const feed = await serve({
@@ -238,155 +193,71 @@ async function plans() {
   await page.context().close();
 }
 
-async function sharing() {
+async function privacy() {
   const page = await open({ mode: "camera" });
+  const sent = [];
+  page.on("request", (r) => {
+    // The pretend camera of this test loads its picture from another address.
+    if (r.url().startsWith(feed.url)) return;
+    if (r.method() !== "GET" || !/^(blob:|data:)/.test(r.url()))
+      if (r.method() !== "GET" || !r.url().startsWith(base + "/"))
+        sent.push(r.method() + " " + r.url());
+  });
+  await page.evaluate(() => {
+    window.recorders = 0;
+    window.MediaRecorder = class {
+      constructor() {
+        recorders++;
+      }
+    };
+    const beacon = navigator.sendBeacon.bind(navigator);
+    navigator.sendBeacon = (...a) => (recorders++, beacon(...a));
+  });
   await page.click("[data-open=setup]");
   await page.click("#begin");
-  await page.waitForSelector("#welcome:visible");
+  await page
+    .getByText("It never records, sends or keeps the picture")
+    .waitFor();
   await snap(page, "app-terms");
   await page.click("#agree");
-  // Agreeing to the terms shares nothing. This is a question of its own.
-  await page.waitForSelector("#consent:visible");
-  assert.equal(await page.isChecked("#adult"), false);
-  assert.equal(await page.isChecked("#clips"), false);
-  assert.equal(await page.isDisabled("#shareYes"), true);
-  // Yes and no are both on the screen, even on a small phone.
-  for (const [width, height] of [
-    [320, 568],
-    [390, 844],
-  ]) {
-    await page.setViewportSize({ width, height });
-    await page.waitForTimeout(100);
-    for (const id of ["#shareNo", "#shareYes"]) {
-      const box = await page.locator(id).boundingBox();
-      assert.ok(box.y > 0 && box.y + box.height <= height, id);
-    }
-    await snap(page, "app-consent" + width);
-  }
-  await page.click("#shareNo");
   await page.waitForSelector("#cameraPlay:enabled");
+  await page.evaluate(() => act("idle"));
+  await page.waitForTimeout(1200);
+  // The player practises once with each foot, so the camera really is in use.
+  await page.evaluate(() => act("practice"));
+  for (const id of ["#leftCount", "#rightCount"])
+    await page.locator(id).getByText(/[1-9]/).waitFor();
   await page.evaluate(() => act("idle"));
   await page.click("#cameraPlay");
   await page.waitForSelector("#hud:visible");
-  assert.equal(await page.locator("#recording").isVisible(), false);
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(6000);
+  await snap(page, "app-camera");
   await page.evaluate(() => skip(200));
   await page.waitForSelector("#results:visible");
-  assert.equal(await page.locator("#shared").isVisible(), false);
-  assert.deepEqual(requests, [], "a no sends nothing at all");
-
-  // Turning it on later in the settings.
+  await snap(page, "app-results");
   await page.click("#results .more [data-close]");
   await page.click("[data-open=settings]");
-  await page.click("#share");
-  await page.check("#adult");
-  assert.equal(await page.isDisabled("#shareYes"), true, "both boxes");
-  await page.check("#clips");
-  await page.click("#shareYes");
-  await page.waitForSelector("#settings:visible");
-  assert.equal(await page.innerText("#share"), "On");
   await snap(page, "app-settings");
-  await page.click("#settings [data-close]");
-  await page.click("[data-open=setup]");
-  const round = async (seconds) => {
-    await page.waitForSelector("#cameraPlay:enabled");
-    await page.evaluate(() => act("idle"));
-    await page.click("#cameraPlay");
-    await page.waitForSelector("#hud:visible");
-    assert.equal(await page.locator("#recording").isVisible(), true);
-    await page.waitForTimeout(seconds * 1000);
-  };
-  await page.click("#begin");
-  await round(6);
-  await snap(page, "app-recording");
-  await page.evaluate(() => skip(200));
-  await page.getByText("This round was shared to train Sync").waitFor();
-  await snap(page, "app-shared");
-  const [row] = store.rows.values();
-  const [[, video]] = store.files;
-  assert.equal(row.status, "stored");
-  assert.equal(row.consent, "2026-12-31");
-  assert.equal(row.details.song, songs[1].id);
-  assert.ok(row.details.steps.length >= 4, "the noticed steps come along");
-  assert.equal(row.details.notes.length, songChart(songs[1], "normal").length);
+  // Only settings and scores stay on the phone.
+  const kept = await page.evaluate(async () => ({
+    recorders,
+    keys: Object.keys(localStorage).sort(),
+    databases: (await indexedDB.databases()).length,
+  }));
+  assert.deepEqual(kept, {
+    recorders: 0,
+    keys: ["stepsync", "stepsync-games"],
+    databases: 0,
+  });
+  assert.deepEqual(sent, [], "nothing leaves the app");
   assert.ok(!readdirSync(folder).includes("drive.mp3"), "not in the app");
-  const file = join(folder, "clip");
-  writeFileSync(file, video.body);
-  const probe = JSON.parse(
-    execFileSync("ffprobe", [
-      ...["-v", "error", "-count_packets", "-show_streams"],
-      ...["-of", "json", file],
-    ]),
-  ).streams;
-  assert.deepEqual(
-    probe.map((s) => s.codec_type),
-    ["video"],
-    "a picture without sound",
-  );
-  assert.ok(Number(probe[0].nb_read_packets) > 60, "a video that moves");
-  // The training tools see the same steps at the same moments as the game did.
-  const training = join(folder, "training");
-  mkdirSync(join(training, "clips"), { recursive: true });
-  const kept = join(training, "clips", row.id);
-  writeFileSync(kept + "." + row.path.split(".")[1], video.body);
-  writeFileSync(kept + ".json", JSON.stringify(row));
-  assert.equal(await convert(training), 1);
-  const players = join(training, "data/players");
-  const made = readdirSync(players).find((f) => f.endsWith(".json"));
-  const seen = JSON.parse(readFileSync(join(players, made))).found;
-  const { steps } = row.details;
-  const off = steps.map(([lane, at]) =>
-    Math.min(
-      ...seen.filter((s) => s[0] === lane).map((s) => Math.abs(s[1] - at)),
-    ),
-  );
-  const same = off.filter((d) => d < 120).length;
-  assert.ok(same >= steps.length - 1, `${off} ms between game and training`);
-  await page.click("#unshare");
-  await page.getByText("Clip deleted").waitFor();
-  assert.equal(store.rows.size + store.files.size, 0);
-
-  // A round that is left early is not sent, one without a connection says so.
-  await page.click("#replay");
-  await round(0.5);
-  await page.click("#pauseBtn");
-  assert.equal(await page.locator("#recording").isVisible(), false);
-  await page.click("#paused [data-close]");
-  assert.equal(store.rows.size, 0);
-  await page.click("[data-open=setup]");
-  await page.click("#begin");
-  await round(1);
-  down = true;
-  await page.evaluate(() => skip(200));
-  await page.getByText("This round was not shared").waitFor();
-  down = false;
-  await page.click("#replay");
-  await round(1);
-  await page.evaluate(() => skip(200));
-  await page.getByText("This round was shared to train Sync").waitFor();
-  assert.equal(store.rows.size, 1);
-
-  // Off means off at once, and everything is deleted, if need be later.
-  await page.click("#results .more [data-close]");
-  await page.click("[data-open=settings]");
-  down = true;
-  await page.click("#share");
-  await page.getByText("could not be deleted yet").waitFor();
-  assert.equal(await page.innerText("#share"), "Off");
-  assert.equal(store.rows.size, 1);
-  down = false;
-  await page.click("#share");
-  await page.getByText("Sharing is off and your clips are deleted").waitFor();
-  assert.equal(store.rows.size + store.files.size, 0);
-  const saved = await page.evaluate(() => localStorage["stepsync-sync"]);
-  assert.equal(JSON.parse(saved).key, undefined);
   await page.context().close();
 }
 try {
-  await Promise.all([plans(), sharing()]);
+  await Promise.all([plans(), privacy()]);
   assert.deepEqual(errors, []);
   console.log(
-    "App build: free limits, purchase, restore, consent, clip upload, deletion and withdrawal passed",
+    "App build: free limits, purchase, restore, and a camera round that records and sends nothing passed",
   );
 } finally {
   await browser.close();

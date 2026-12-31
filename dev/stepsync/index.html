@@ -141,7 +141,6 @@
           ><button aria-label="Right lane">R</button>
         </div>
         <div id="live" hidden><i></i> Watching your feet</div>
-        <div id="recording" hidden><i></i>Recording for Sync</div>
       </section>
       <div id="feed" hidden>
         <div id="view"><video muted playsinline autoplay></video></div>
@@ -225,12 +224,7 @@
             </li>
             <li>
               <b>Your camera stays private.</b> The game finds your steps on
-              this device. It does not record or send the picture.
-            </li>
-            <li id="shareNote">
-              <b>Sharing clips is a separate choice.</b> You can help train our
-              step detection, Sync, with clips of your feet. It is off unless
-              you turn it on.
+              this device. It never records, sends or keeps the picture.
             </li>
           </ul>
           <p class="fine">
@@ -239,47 +233,6 @@
             is in the <button data-legal="privacy">Privacy Policy</button>.
           </p>
           <button class="primary" id="agree">Agree and play</button>
-        </section>
-        <section id="consent">
-          <p>
-            Sync is the part of the game that notices your steps. It gets better
-            by learning from real players. You can help by sharing video.
-          </p>
-          <ul>
-            <li>
-              <b>What is sent:</b> the rear camera’s video while you play, which
-              shows your feet, legs and floor. Also the song, the steps the game
-              noticed and your score. Never sound, never the front camera.
-            </li>
-            <li>
-              <b>What it is for:</b> training and testing Sync. The Step Sync
-              team can watch the clips. They are never sold or used for ads.
-            </li>
-            <li>
-              <b>How long:</b> 24 months at most. Turn sharing off in Settings
-              at any time, and all your clips are deleted.
-            </li>
-            <li>
-              <b>Your choice:</b> the game is exactly the same without it.
-            </li>
-          </ul>
-          <label class="tick"
-            ><input type="checkbox" id="adult" /><span
-              >I am 18 or older, and nobody else will be in the picture.</span
-            ></label
-          >
-          <label class="tick"
-            ><input type="checkbox" id="clips" /><span
-              >I agree that my camera clips are sent to the Step Sync team and
-              used to train Sync, as the
-              <button type="button" data-legal="privacy">Privacy Policy</button>
-              describes.</span
-            ></label
-          >
-          <div class="answers">
-            <button class="primary" id="shareNo">No thanks</button>
-            <button class="primary" id="shareYes" disabled>Share</button>
-          </div>
         </section>
         <section id="legal">
           <iframe id="legalPage" title="Legal text"></iframe>
@@ -314,12 +267,6 @@
             ><button value="high">High</button>
           </div>
           <p id="sense"></p>
-          <div id="shareSettings" hidden>
-            <label
-              >Help train Sync<button class="switch" id="share"></button
-            ></label>
-            <p id="shareInfo"></p>
-          </div>
           <div id="proSettings" hidden>
             <h3>Step Sync Pro</h3>
             <p id="proState"></p>
@@ -420,10 +367,6 @@
             </div>
           </div>
           <div id="stats"></div>
-          <div id="shared" role="status" hidden>
-            <span id="sharedText"></span
-            ><button class="link" id="unshare" hidden>Delete this clip</button>
-          </div>
           <button class="primary" id="nextSong">Next song</button>
           <div class="more">
             <button class="link" id="replay">Play again</button>

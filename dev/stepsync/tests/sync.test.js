@@ -1,19 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
-import {
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { Motion } from "../src/motion.js";
 import { Sync, FEATURES, MOMENTS } from "../src/sync.js";
-import { fetchClips } from "../tools/sync/fetch.mjs";
 import { random } from "./support/feet.js";
 
 const model = JSON.parse(
@@ -100,49 +89,5 @@ test("Sync recognizes a step at every frame rate and stays calm otherwise", () =
     assert.ok(before < 0.5, `${fps}: ${before} before the step`);
     assert.ok(best[0] > 0.8, `${fps}: ${best[0]} for the foot that moved`);
     assert.ok(best[1] < 0.5, `${fps}: ${best[1]} for the other foot`);
-  }
-});
-
-test("deleted clips also disappear from the training folder", async () => {
-  const folder = mkdtempSync(join(tmpdir(), "stepsync-fetch-"));
-  const id = (n) => `00000000-0000-4000-8000-00000000000${n}`;
-  let rows = [1, 2].map((n) => ({
-    id: id(n),
-    player: "ab".repeat(32),
-    path: `ab/${id(n)}.mp4`,
-    details: {},
-  }));
-  let broken = false;
-  const server = createServer((req, res) => {
-    if (req.headers.apikey !== "k") return res.writeHead(401).end();
-    if (req.url.startsWith("/rest/"))
-      return broken
-        ? res.writeHead(500).end()
-        : res.end(JSON.stringify(req.url.includes("gt.") ? [] : rows));
-    res.end("video of " + req.url);
-  });
-  await new Promise((done) => server.listen(0, "127.0.0.1", done));
-  const url = "http://127.0.0.1:" + server.address().port;
-  const get = () => fetchClips({ url, key: "k", folder });
-  try {
-    assert.deepEqual(await get(), { clips: 2, added: 2, removed: 0 });
-    const clips = join(folder, "clips"),
-      data = join(folder, "data/players");
-    writeFileSync(join(clips, id(1) + ".steps.json"), "[]");
-    writeFileSync(join(data, `abababab-${id(1)}.f32`), "x");
-    writeFileSync(join(data, `abababab-${id(2)}.f32`), "x");
-    assert.deepEqual(await get(), { clips: 2, added: 0, removed: 0 });
-    // A failed request must not look like an empty list.
-    broken = true;
-    await assert.rejects(get());
-    assert.equal(readdirSync(clips).length, 5);
-    broken = false;
-    rows = [rows[1]];
-    assert.deepEqual(await get(), { clips: 1, added: 0, removed: 4 });
-    assert.ok(!readdirSync(clips).some((f) => f.includes(id(1))));
-    assert.ok(existsSync(join(data, `abababab-${id(2)}.f32`)));
-  } finally {
-    server.close();
-    rmSync(folder, { recursive: true, force: true });
   }
 });

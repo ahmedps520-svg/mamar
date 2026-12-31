@@ -39,8 +39,6 @@ jobs:
           printf '%s' "$KEY" > "$RUNNER_TEMP/key.p8"
       - run: npm ci
       - run: npm run ios
-        env:
-          VITE_SYNC_URL: ${{ vars.STEPSYNC_SYNC_URL }}
       - name: Archive and upload
         run: |
           key=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")

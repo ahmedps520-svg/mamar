@@ -1,23 +1,22 @@
 # Step Sync handoff
 
-**Step Sync is becoming an App Store app.** The user wants many songs, a free and a paid tier, better quality, and an own algorithm called Sync that learns from videos of players. All of that is built. What is left needs the user: an Apple listing, a separate Supabase project, a lawyer’s look at the legal pages, and a test on a real iPhone.
+**Step Sync is becoming an App Store app.** The user wants many songs, a free and a paid tier, better quality, and an own algorithm called Sync. All of that is built. What is left needs the user: an Apple listing, a lawyer’s look at the legal pages, and a test on a real iPhone.
+
+**No videos of players.** The user first wanted Sync to learn from them and then decided: “dont collect and keep videos”. Sharing, its consent screen and its server were removed on December 31, 2026. They were never switched on, so no video was ever collected. Do not bring them back without the user asking for it.
 
 | Part                            | State                                                                                         |
 | ------------------------------- | --------------------------------------------------------------------------------------------- |
 | 50 new songs, ten worlds, ranks | Live on the website                                                                           |
-| Sync, first version             | Live. Trained on rendered players only                                                        |
-| Clip sharing and its backend    | Built and tested, **switched off**: no backend exists yet                                     |
+| Sync, first version             | Live. Learned from rendered players only                                                      |
 | Free and Pro                    | Built and tested with a pretend App Store. Only in the app build                              |
 | iPhone app                      | Builds on GitHub’s Mac machines and starts in the iPhone simulator, not yet uploaded to Apple |
 
-[APP_STORE.md](APP_STORE.md) lists the steps up to the release, [server/README.md](server/README.md) the ones for the backend.
+[APP_STORE.md](APP_STORE.md) lists the steps up to the release.
 
 ## Rules that must not be broken
 
-- **Never store clips in the Supabase project of the shop.** It holds customers, orders and payments. Clips get a project of their own.
-- **Consent stays separate from the terms:** both boxes unticked, adults only, rear camera only, no sound, a visible sign while recording, deletion at any time. If the question changes, change `CONSENT` in [share.js](src/share.js) and `CONSENTS` in [handler.js](server/supabase/functions/sync/handler.js), so everyone is asked again. If the terms change, change `TERMS` in [main.js](src/main.js).
-- **No feature and no purchase may depend on sharing.**
-- Run `tools/sync/fetch.mjs` before every training. It removes clips whose players changed their mind.
+- **The game records, sends and keeps no video.** The legal pages, the App Store answers, `Info.plist` and `PrivacyInfo.xcprivacy` promise that, and `npm run test:app` checks it.
+- If the terms change in a way that matters, change `TERMS` in [main.js](src/main.js), so everyone is asked again.
 - The song in `public/drive.mp3` has no documented origin. It must not go into the app that is sold.
 
 [Play the game](https://projects.mamar.site/stepsync/) · [Camera setup](https://projects.mamar.site/stepsync/camera.html) · [Video import](https://projects.mamar.site/stepsync/remix.html) · [Player guide and scoring](README.md)
@@ -53,7 +52,7 @@ Rendered clips with camera shake, blur, noise, shadows, and random floors, shoes
 | Movements also seen on the side of the other foot                  |           72 |         78 |
 | Movements seen while nobody moved, in 12.6 minutes                 |           68 |         74 |
 
-These players come from the same renderer as the training material, which flatters Sync. In six real videos of 7 to 9 seconds it changes no step count at all. It does no harm there and does not help yet, so its real test is still to come. Once there are real clips, hold some players back and measure on them.
+These players come from the same renderer as the training material, which flatters Sync. In six real videos of 7 to 9 seconds it changes no step count at all. It does no harm there and does not help either, so its real test is still to come on a phone.
 
 Two public videos that people filmed of their own feet were used as a check on real pictures. They are not in the repository. The version with the rings registered 1 and 0 inputs in them, this one counts 8 and 9 steps. Nobody has labelled every step in them, so they show that real legs register, not how exact it is.
 

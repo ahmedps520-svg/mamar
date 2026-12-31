@@ -25,7 +25,7 @@
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.music-games</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Step Sync watches your feet through the camera to notice your steps. Video stays on your iPhone unless you separately agree in the app to share clips that train our step detection.</string>
+	<string>Step Sync watches your feet through the camera to notice your steps. Video is never recorded and never leaves your iPhone.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

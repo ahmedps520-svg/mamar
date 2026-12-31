@@ -40,11 +40,9 @@ try {
   await click('#welcome [data-legal="terms"]');
   await page
     .frameLocator("#legalPage")
-    .getByText("Accepting these terms does not mean you agree to share video")
+    .getByText("We don’t record, collect or keep video of you")
     .waitFor();
   await click("#legalBack");
-  // This build cannot send video, so it does not offer it either.
-  assert.equal(await page.locator("#shareNote").isVisible(), false);
   await click("#agree");
   await page.getByText("Camera access blocked").waitFor();
   await click("#retry");

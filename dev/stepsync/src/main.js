@@ -4,7 +4,7 @@ import { Round } from "./game.js";
 
 import { leadIn, videoChart } from "./beats.js";
 import { importSong } from "./import-song.js";
-import { cameraIssue, looksFront } from "./capture.js";
+import { cameraIssue } from "./capture.js";
 import { Camera } from "./camera.js";
 import { Timing } from "./timing.js";
 import { Picker, clock } from "./picker.js";
@@ -19,7 +19,6 @@ import {
 } from "./songs.js";
 import { songUrl, worldUrl } from "./media.js";
 import { Plan, FREE_GAMES, COUNTS_AFTER, freeSongs } from "./plan.js";
-import { Share } from "./share.js";
 import * as audio from "./audio.js";
 const $ = (id) => document.getElementById(id);
 const all = (selector) => document.querySelectorAll(selector);
@@ -27,7 +26,6 @@ const panel = $("panel");
 const TERMS = "2026-12-31"; // ask again after a change that matters
 const inApp = import.meta.env.VITE_APP === "1";
 const plan = new Plan(inApp, localStorage);
-const share = new Share(import.meta.env.VITE_SYNC_URL || "", localStorage);
 const options = {
   rearCamera: true,
   best: 0,
@@ -223,7 +221,6 @@ const headings = {
   setup: "Play",
   songs: "Choose a song",
   welcome: "Before you play",
-  consent: "Help train Sync?",
   pro: "Step Sync Pro",
   legal: "",
   settings: "Settings",
@@ -265,7 +262,6 @@ function save() {
   updateTrack();
   dress();
   showPlan();
-  showShare();
   $("quickSense").textContent =
     "Sensitivity · " +
     options.sensitivity[0].toUpperCase() +
@@ -280,9 +276,7 @@ function save() {
       : "Hold the phone above your feet with the screen up. Step, tap or stomp to the beat."
     : "Tap the matching side when a block reaches a shoe. You can also use the left and right arrow keys.";
   $("privacy").textContent = isCamera()
-    ? share.on
-      ? "This round’s video will be shared to train Sync."
-      : "Video stays on this device. Nothing is recorded."
+    ? "Video stays on this device. Nothing is recorded."
     : "";
   $("sense").textContent = {
     low: "Only big steps count. Helps if your hands shake.",
@@ -322,7 +316,6 @@ function resetInput() {
 }
 function home() {
   cancelImport();
-  share.cancel();
   audio.stopPreview();
   session++;
   camera.stop();
@@ -430,54 +423,6 @@ $("restorePro").onclick = async () => {
   }
 };
 
-function showShare(message) {
-  $("shareNote").hidden = $("shareSettings").hidden = !share.available;
-  $("share").textContent = share.on ? "On" : "Off";
-  $("share").setAttribute("aria-pressed", share.on);
-  $("shareInfo").textContent =
-    message ||
-    (share.on
-      ? "Clips from the rear camera are sent after every round. Turning this off deletes all of them."
-      : share.undeleted
-        ? "Sharing is off, but your clips could not be deleted yet. Tap the switch to try again."
-        : "Off. No video leaves this device.");
-}
-async function stopSharing() {
-  showShare("Deleting your clips…");
-  try {
-    await share.withdraw();
-    save();
-    showShare("Sharing is off and your clips are deleted.");
-  } catch {
-    save();
-  }
-}
-$("share").onclick = () => {
-  if (share.on || share.undeleted) stopSharing();
-  else openConsent("settings");
-};
-let afterConsent;
-function openConsent(next) {
-  afterConsent = next;
-  $("adult").checked = $("clips").checked = false;
-  $("shareYes").disabled = true;
-  openPanel("consent");
-}
-$("adult").onchange = $("clips").onchange = () =>
-  ($("shareYes").disabled = !($("adult").checked && $("clips").checked));
-const answered = () => {
-  save();
-  if (afterConsent === "settings") openPanel("settings");
-  else begin();
-};
-$("shareYes").onclick = () => {
-  share.agree({ adult: $("adult").checked, clips: $("clips").checked });
-  answered();
-};
-$("shareNo").onclick = () => {
-  share.decline();
-  answered();
-};
 $("agree").onclick = () => {
   options.terms = TERMS;
   save();
@@ -647,7 +592,6 @@ function trackingFrame(result, now) {
       : Math.min(0.12, foot.level / 20);
     down[i] = foot.moving;
     if (state !== "playing") continue;
-    if (foot.fresh) share.step(i, foot.began);
     if (foot.started)
       steps[i] = round.step(i, heard(foot.began) - timing.offset, false);
     if (foot.at !== null) {
@@ -699,7 +643,6 @@ async function begin() {
   if (options.terms !== TERMS) return openPanel("welcome");
   const reason = plan.block(upload ? null : picked());
   if (reason) return openPro(reason);
-  if (isCamera() && share.available && !share.asked) return openConsent("game");
   audio.unlock(options);
   audio.stop();
   audio.stopPreview();
@@ -759,15 +702,6 @@ function startPlaying() {
     round = new Round(options.level, judge, chart(), roundLength(), isCamera());
     round.song = upload ? "video" : picked().id;
     clearPrints();
-    const track = camera.video.srcObject?.getVideoTracks()[0];
-    const filming =
-      isCamera() &&
-      share.start(track, options.frontCamera || (track && looksFront(track)), {
-        song: round.song,
-        level: options.level,
-        sensitivity: options.sensitivity,
-      });
-    $("recording").hidden = !filming;
     $("progress").max = round.duration;
     $("score").textContent = digits(0);
     state = "playing";
@@ -777,9 +711,6 @@ function startPlaying() {
 function pause(reason = "") {
   if (state !== "playing" && state !== "resuming") return;
   if (state === "playing") elapsed = audio.position();
-  // Only complete rounds are worth sharing.
-  share.cancel();
-  $("recording").hidden = true;
   audio.stop();
   camera.stop();
   release();
@@ -799,7 +730,6 @@ function finish() {
       (round.notes.length + round.extras),
   );
   const letter = rank(accuracy, round.missed);
-  sendClip(accuracy);
   audio.stop();
   camera.stop();
   release();
@@ -836,45 +766,6 @@ function finish() {
     $("stats").append(row);
   }
   openPanel("results");
-}
-// Runs only for players who agreed to share their clips.
-async function sendClip(accuracy) {
-  const box = $("shared"),
-    text = $("sharedText"),
-    remove = $("unshare");
-  box.hidden = !share.recording;
-  $("recording").hidden = remove.hidden = true;
-  if (box.hidden) return;
-  text.textContent = "Sending this round to Sync…";
-  const token = (box.token = {});
-  const say = (message) => box.token === token && (text.textContent = message);
-  try {
-    const id = await share.finish(performance.now() - audio.position(), {
-      accuracy,
-      delay: Math.round(timing.offset),
-      notes: round.notes.map((n) => [
-        Math.round(n.at),
-        n.lane,
-        n.offset === undefined ? null : Math.round(n.offset),
-      ]),
-    });
-    if (box.token !== token) return;
-    if (!id) return (box.hidden = true);
-    say("This round was shared to train Sync.");
-    remove.hidden = false;
-    remove.onclick = async () => {
-      remove.hidden = true;
-      try {
-        await share.remove(id);
-        say("Clip deleted.");
-      } catch {
-        say("Not deleted yet. Check your connection.");
-        remove.hidden = false;
-      }
-    };
-  } catch {
-    say("This round was not shared. No connection to Sync.");
-  }
 }
 $("nextSong").onclick = () => {
   // The next song this player can play, in the order of the list.

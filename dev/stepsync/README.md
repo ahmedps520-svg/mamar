@@ -2,14 +2,13 @@
 
 A camera-controlled rhythm game played with the feet, as a website and as an iPhone app. It has 51 songs in ten packs, each pack with its own pixel world, and four difficulty levels. You can also bring a video and play to its soundtrack.
 
-| Part                                           | Where                                           |
-| ---------------------------------------------- | ----------------------------------------------- |
-| Game                                           | `src/`, `index.html`, `public/`                 |
-| Songs, worlds and the scripts that make them   | `media/`, `tools/music/`, `art/`                |
-| Sync, the learned part of the step detection   | [src/sync.js](src/sync.js), [tools/sync](#sync) |
-| Backend for shared clips, switched off for now | [server/](server/README.md)                     |
-| iPhone app and everything the App Store needs  | `ios/`, [APP_STORE.md](APP_STORE.md)            |
-| Terms and privacy policy                       | `public/terms.html`, `public/privacy.html`      |
+| Part                                          | Where                                           |
+| --------------------------------------------- | ----------------------------------------------- |
+| Game                                          | `src/`, `index.html`, `public/`                 |
+| Songs, worlds and the scripts that make them  | `media/`, `tools/music/`, `art/`                |
+| Sync, the learned part of the step detection  | [src/sync.js](src/sync.js), [tools/sync](#sync) |
+| iPhone app and everything the App Store needs | `ios/`, [APP_STORE.md](APP_STORE.md)            |
+| Terms and privacy policy                      | `public/terms.html`, `public/privacy.html`      |
 
 ## Play
 
@@ -25,7 +24,7 @@ Open the game in a current version of Safari on an iPhone. For a Home Screen ico
 
 A dark picture pauses the game. Use **Light off** in the preview to switch on the rear flashlight, or the flashlight icon during play. This requires a browser and camera that expose flashlight control. If the button reads **Light unavailable**, try a brighter room. Allow a moment for exposure to settle after changing the light.
 
-Your camera stream stays on the device. No microphone or analytics is used. Clips are only recorded and sent if the game was built with a backend address and the player turned on **Help train Sync**, see [Sync](#sync). The live website has no such address. Scores and preferences use localStorage. Camera tracks are released on pause, exit, page hide and round completion.
+Your camera stream stays on the device. No microphone or analytics is used. Nothing is recorded, sent or kept, on the website and in the app alike. Scores and preferences use localStorage. Camera tracks are released on pause, exit, page hide and round completion.
 
 ## Play a video’s soundtrack
 
@@ -60,16 +59,10 @@ The App Store app has five free games a day and the first song of every pack for
 
 Sync is a small neural network of about 4,700 numbers on top of the movement detector. It looks at how the movement on each side behaved during the last third of a second. When it recognizes a step, the detector asks for less movement on that side. It can only make a step easier, so it never swallows one that would have counted without it. It runs on the phone.
 
-So far it has learned from rendered players only. Real clips should help most, because the two worlds differ. To train it with them:
+It has learned from rendered players only. **The game does not collect, record or keep video of players**, so there is none to learn from either. To train it again:
 
-1. Set up the [backend](server/README.md) in a Supabase project of its own and build the game with its address in `VITE_SYNC_URL`.
-2. Players who agree share a clip after every round. The question is separate from the terms, only for adults, and off by default.
-3. In `tools/sync`, `node fetch.mjs` downloads the clips and removes the ones whose players changed their mind. **Always run it right before training.**
-4. `node review.mjs` shows them in the browser. Mark the steps of some clips by hand, best of those with many missed blocks. The other clips still teach something, since the song says when a player probably stepped.
-5. `node simulate.mjs 100 140` renders the simulated players, `node players.mjs` prepares the clips, and `python3 train.py` trains and writes `src/sync.json`. It needs NumPy and JAX.
-6. Compare `npm run bench` with `npm run bench -- --sync off`, then try it on a phone. Keep the new version only if it is better.
-
-Never commit clips or anything made from them except `src/sync.json`.
+1. In `tools/sync`, `node simulate.mjs 100 140` renders the players and `python3 train.py` trains and writes `src/sync.json`. It needs NumPy and JAX.
+2. Compare `npm run bench` with `npm run bench -- --sync off`, then try it on a phone. Keep the new version only if it is better.
 
 ## GitHub Pages
 
@@ -96,12 +89,12 @@ There is no pose model and nothing that has to recognise a foot. Every video fra
 
 ## Tests
 
-- `npm test` exercises the movement detector on rendered players and simple drawings, timing, scoring, the camera request, the charts of all songs, the free limits, Sync, and the consent, deletion and expiry of shared clips.
+- `npm test` exercises the movement detector on rendered players and simple drawings, timing, scoring, the camera request, the charts of all songs, the free limits and Sync.
 - `npm run bench` runs the detector on 36 rendered clips with ten kinds of steps and situations, and a player who stands still. It lists noticed steps, how many were counted, and false movements. The first run renders the clips, which takes about 90 seconds. Add `-- --seed 7` for other random clips. Use a new seed to check a change against clips nobody has tuned for.
 - With the production preview running, use `npm run test:browser`. Run `npx playwright install chromium` first or set CHROMIUM_PATH to a compatible system Chromium. APP_URL defaults to http://localhost:3000. This smoke test uses a controlled audio clock and denied camera permission to exercise fallback, scoring, resume, replay and offline reload.
 - `npm run test:camera` plays the game with rendered feet that step along to the song in a real video stream, with lifts, sideways steps and toe taps. It checks a covered lens, practice steps, the front camera, a dragged line, simulated flashlight controls, the first twelve notes on two floors, missing frame callbacks, pausing and camera shutdown. Set SCREENSHOTS to a folder to keep pictures of each step.
 - `npm run test:songs` chooses a song, checks that blocks and music agree, and plays offline. With `EVERY_SONG=1` it also decodes every file and checks its first beat.
-- `npm run test:app` builds the App Store version and plays it with a pretend App Store and the real backend code: free limits, purchase, restore, consent, a clip from recording to training, deletion and withdrawal. It requires FFmpeg.
+- `npm run test:app` builds the App Store version and plays it with a pretend App Store: free limits, purchase and restore. It also plays a round on the camera and checks that nothing is recorded, sent or kept.
 - GitHub Actions builds the iPhone app on a Mac and starts it in a simulator after every push.
 - `npm run test:import` requires FFmpeg, Chromium and the production preview. It creates temporary no-audio and test pulse clips, then checks offline import, timing, scoring, pause, replay and removing the video.
 - On a physical phone, test both feet, small and large steps, phone shake, the front camera and a covered lens.
