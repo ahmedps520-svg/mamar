@@ -11,7 +11,7 @@
 | Editable source         | [mamar/dev/stepsync](https://github.com/ahmedps520-svg/mamar/tree/main/dev/stepsync)                               |
 | Live GitHub Pages build | [ahmedps520-svg.github.io/stepsync](https://github.com/ahmedps520-svg/ahmedps520-svg.github.io/tree/main/stepsync) |
 
-Work directly in `dev/stepsync/` in the latest `mamar` checkout. Its root `_config.yml` excludes `dev` from Pages. Publishing a gameplay change requires a separate build commit in the Pages repository. The live site still runs the previous version until someone does that.
+Work directly in `dev/stepsync/` in the latest `mamar` checkout. Its root `_config.yml` excludes `dev` from Pages. Publishing a gameplay change requires a separate build commit in the Pages repository. The live site runs this version since [0c78c2b](https://github.com/ahmedps520-svg/ahmedps520-svg.github.io/commit/0c78c2b), built from source commit [eb96550](https://github.com/ahmedps520-svg/mamar/commit/eb96550).
 
 ## What changed and why
 
