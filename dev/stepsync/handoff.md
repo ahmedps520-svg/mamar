@@ -2,13 +2,13 @@
 
 **Step Sync is becoming an App Store app.** The user wants many songs, a free and a paid tier, better quality, and an own algorithm called Sync that learns from videos of players. All of that is built. What is left needs the user: an Apple listing, a separate Supabase project, a lawyer’s look at the legal pages, and a test on a real iPhone.
 
-| Part                            | State                                                            |
-| ------------------------------- | ---------------------------------------------------------------- |
-| 50 new songs, ten worlds, ranks | Live on the website                                              |
-| Sync, first version             | Live. Trained on rendered players only                           |
-| Clip sharing and its backend    | Built and tested, **switched off**: no backend exists yet        |
-| Free and Pro                    | Built and tested with a pretend App Store. Only in the app build |
-| iPhone app                      | Builds on GitHub’s Mac machines, not yet uploaded to Apple       |
+| Part                            | State                                                                                         |
+| ------------------------------- | --------------------------------------------------------------------------------------------- |
+| 50 new songs, ten worlds, ranks | Live on the website                                                                           |
+| Sync, first version             | Live. Trained on rendered players only                                                        |
+| Clip sharing and its backend    | Built and tested, **switched off**: no backend exists yet                                     |
+| Free and Pro                    | Built and tested with a pretend App Store. Only in the app build                              |
+| iPhone app                      | Builds on GitHub’s Mac machines and starts in the iPhone simulator, not yet uploaded to Apple |
 
 [APP_STORE.md](APP_STORE.md) lists the steps up to the release, [server/README.md](server/README.md) the ones for the backend.
 
