@@ -1,13 +1,14 @@
 import {
-  openRearCamera,
+  openCamera,
+  looksFront,
   stopStream,
   supportsTorch,
   setTorch,
 } from "./capture.js";
-import { FootTracker, grayscale, WIDTH } from "./motion.js";
-import { Finder } from "./locate.js";
-import { drawFeet } from "./overlay.js";
+import { Motion, grayscale, WIDTH } from "./motion.js";
+import { drawSides } from "./overlay.js";
 
+const SAMPLE = 2 * WIDTH;
 const clamp = (x, min, max) => Math.max(min, Math.min(x, max));
 
 export class Camera {
@@ -20,82 +21,82 @@ export class Camera {
     this.onFrame = onFrame;
     this.onError = onError;
     this.token = 0;
-    this.finder = new Finder();
     this.tools = feed.querySelector("#cameraTools");
     this.torch = feed.querySelector("#torch");
     this.notice = feed.querySelector("#lightNotice");
     this.torch.onclick = () => this.toggleLight();
-    feed.querySelector("#recenter").onclick = () => this.restart();
     this.sample = document.createElement("canvas");
-    this.sample.width = WIDTH;
+    this.sample.width = SAMPLE;
     this.ctx = this.sample.getContext("2d", { willReadFrequently: true });
+    this.fixed = null; // where the player dragged the line to
+    this.front = false;
     this.restart();
-    // Touch or drag to put a ring exactly on a toe tip.
-    let lane = null;
+    // Drag the line between the feet.
+    let dragging = false;
+    const drag = (e) => {
+      if (!dragging || !this.setup) return;
+      const box = this.overlay.getBoundingClientRect();
+      this.split(clamp((e.clientX - box.left) / box.width, 0.2, 0.8));
+    };
     this.overlay.onpointerdown = (e) => {
-      if (!this.tracker.height || !this.setup) return;
-      const spot = this.spot(e);
-      const { feet } = this.latest;
-      lane =
-        feet[0].found && feet[1].found
-          ? +(Math.abs(feet[1].x - spot.x) < Math.abs(feet[0].x - spot.x))
-          : feet[0].found || feet[1].found
-            ? +feet[0].found
-            : +(spot.x > 0.5);
+      const box = this.overlay.getBoundingClientRect();
+      const away = e.clientX - box.left - this.motion.divider * box.width;
+      if (!this.setup || Math.abs(away) > 40) return;
+      dragging = true;
       this.overlay.setPointerCapture?.(e.pointerId);
-      this.aim(lane, spot);
+      drag(e);
     };
-    this.overlay.onpointermove = (e) => {
-      if (lane !== null && this.setup) this.aim(lane, this.spot(e));
-    };
+    this.overlay.onpointermove = drag;
     this.overlay.onpointerup = this.overlay.onpointercancel = () =>
-      (lane = null);
+      (dragging = false);
   }
   get setup() {
     return !!this.feed.closest("#preview");
   }
-  restart() {
-    this.tracker = new FootTracker(this.sensitivity);
-    if (this.sample.height > 1 && this.lastFrame)
-      this.tracker.resize(this.sample.height);
-    this.finder.reset();
-    this.latest = this.tracker.result();
-    this.clearMarks();
-    if (this.lastFrame && this.setup) this.report(this.latest);
+  split(x) {
+    this.fixed = this.motion.divider = x;
+    this.motion.auto = false;
   }
-  clearMarks() {
+  restart() {
+    this.motion = new Motion(this.sensitivity);
+    if (this.fixed !== null) this.split(this.fixed);
+    this.latest = this.motion.result();
+    this.glow = [0, 0];
+    this.toes = [0.25, 0.75].map((x) => ({ x, y: 0.5 }));
     this.hits = [null, null];
     this.cues = [0, 0];
   }
-  spot(e) {
-    const box = this.overlay.getBoundingClientRect();
-    return {
-      x: clamp((e.clientX - box.left) / box.width, 0, 1),
-      y: clamp((e.clientY - box.top) / box.height, 0, 1),
-    };
-  }
-  // Move the ring on the exact frame the player touched. This also works when
-  // the camera takes a while to send its next frame.
-  aim(lane, { x, y }) {
-    this.hits[lane] = null;
-    this.tracker.aim(lane, x, y);
-    if (this.lastFrame)
-      this.report(this.tracker.update(this.lastFrame, this.stamp));
-  }
-  report(result) {
-    this.latest = result;
-    this.onFrame(result, performance.now());
+  // The far end of what moves on one side. That is where the toes are, while
+  // most of the movement comes from the leg.
+  findToes(lane) {
+    const { cols, rows, cells } = this.latest.map;
+    const spots = [];
+    cells.forEach((v, i) => {
+      const x = ((i % cols) + 0.5) / cols,
+        y = (((i / cols) | 0) + 0.5) / rows;
+      if (v > 0.3 && +(x > this.motion.divider) === lane) spots.push([x, y]);
+    });
+    if (spots.length < 2) return;
+    const far = this.front ? -1 : 1;
+    spots.sort((a, b) => far * (a[1] - b[1]));
+    const end = spots.slice(0, Math.ceil(spots.length / 3));
+    const mean = (k) => end.reduce((s, p) => s + p[k], 0) / end.length;
+    const toes = this.toes[lane];
+    toes.x += (mean(0) - toes.x) * 0.3;
+    toes.y += (mean(1) + 0.04 * far - toes.y) * 0.3;
   }
   // Show how a step was judged, right at the foot that made it.
   mark(lane, text) {
-    this.hits[lane] = { text, at: performance.now() };
+    this.hits[lane] = { ...this.toes[lane], text, at: performance.now() };
   }
-  async start(sensitivity) {
+  async start(sensitivity, front = false) {
     const token = ++this.token;
+    if (front !== this.front) this.fixed = null;
+    this.front = front;
     this.sensitivity = sensitivity;
     this.lastFrame = null;
     this.stamp = -Infinity;
-    this.zoom = null;
+    this.focus = 0.5;
     this.restart();
     const policy = document.permissionsPolicy || document.featurePolicy;
     if (policy?.allowsFeature?.("camera") === false)
@@ -103,9 +104,10 @@ export class Camera {
         "Camera restricted in this page",
         "EmbeddedCameraBlocked",
       );
-    const stream = await openRearCamera(
+    const stream = await openCamera(
       navigator.mediaDevices,
       () => this.token === token,
+      front,
     );
     if (!stream || token !== this.token) {
       stopStream(stream);
@@ -118,6 +120,11 @@ export class Camera {
     video.setAttribute("webkit-playsinline", "");
     this.feed.hidden = false;
     this.tools.hidden = true;
+    // Show the front camera like a mirror, so left stays left.
+    const [track] = stream.getVideoTracks();
+    this.mirrored =
+      front && (looksFront(track) || !track.getSettings?.().facingMode);
+    video.classList.toggle("mirrored", this.mirrored);
     stream.getVideoTracks()[0].onended = () => {
       if (token === this.token)
         this.onError(new DOMException("Camera stopped", "AbortError"));
@@ -143,7 +150,7 @@ export class Camera {
     this.torch.disabled = true;
     this.notice.hidden = true;
     clearTimeout(this.noticeTimer);
-    this.tracker.settle(performance.now());
+    this.motion.settle(performance.now());
     try {
       await setTorch(track, enabled);
       if (token === this.token) this.showLight(enabled);
@@ -157,7 +164,7 @@ export class Camera {
       this.noticeTimer = setTimeout(() => (this.notice.hidden = true), 3200);
     } finally {
       // Give auto-exposure time to adapt before looking for foot motion.
-      if (token === this.token) this.tracker.settle(performance.now() + 200);
+      if (token === this.token) this.motion.settle(performance.now() + 200);
     }
   }
   async play() {
@@ -199,16 +206,19 @@ export class Camera {
       }
       try {
         const height = clamp(
-          Math.round((WIDTH * v.videoHeight) / v.videoWidth),
-          100,
-          570,
+          2 * Math.round((WIDTH * v.videoHeight) / v.videoWidth),
+          160,
+          640,
         );
         if (this.sample.height !== height) this.sample.height = height;
-        this.ctx.drawImage(v, 0, 0, WIDTH, height);
-        const pixels = this.ctx.getImageData(0, 0, WIDTH, height).data;
+        this.ctx.setTransform(
+          ...(this.mirrored ? [-1, 0, 0, 1, SAMPLE, 0] : [1, 0, 0, 1, 0, 0]),
+        );
+        this.ctx.drawImage(v, 0, 0, SAMPLE, height);
+        const pixels = this.ctx.getImageData(0, 0, SAMPLE, height).data;
         const frame = grayscale(pixels);
         // On the polling path a display refresh can show the same video
-        // frame twice. Never use those copies to confirm a pending lift.
+        // frame twice. Such a copy says nothing about movement.
         const count = v.getVideoPlaybackQuality?.().totalVideoFrames;
         if (
           !metadata &&
@@ -228,19 +238,9 @@ export class Camera {
         this.stamp = Math.max(this.stamp + 1, stamp);
         this.setRatio(v.videoWidth / v.videoHeight);
         this.brighten(frame);
-        const result = this.tracker.update(frame, this.stamp);
-        const aims = this.finder.update(
-          pixels,
-          WIDTH,
-          height,
-          result,
-          now,
-          this.setup ? 450 : 1000,
-        );
-        aims?.forEach((aim, i) => {
-          if (aim) this.tracker.aim(i, aim.x, aim.y, false);
-        });
-        this.report(result);
+        this.latest = this.motion.update(frame, this.stamp);
+        this.latest.feet.forEach((foot, i) => foot.moving && this.findToes(i));
+        this.onFrame(this.latest, performance.now());
       } catch (e) {
         console.error(e);
         this.onError(e, "tracking");
@@ -294,43 +294,22 @@ export class Camera {
     this.shownGain = text;
     this.video.style.filter = text && `brightness(${text})`;
   }
-  // During play, zoom in until both feet fill the panel, and follow them.
+  // The panel is wider than the picture during play. Follow the feet up and
+  // down, so that they stay in view.
   frameFeet(width, height) {
     const full = width / this.ratio;
-    if (this.setup) this.zoom = null;
-    if (!this.setup) {
-      const [a, b] = this.latest.feet;
-      const goal = this.zoom ? { ...this.zoom.goal } : { x: 0.5, y: 0.5, z: 1 };
-      if (a.found && b.found) {
-        goal.x = (a.x + b.x) / 2;
-        goal.y = (a.y + b.y) / 2 + 0.05 * this.ratio;
-        goal.z = clamp(0.92 / (Math.abs(b.x - a.x) + 0.42), 1, 1.9);
-        // Toes and the ring labels above them need some room as well.
-        goal.z = Math.min(goal.z, height / (width * 0.5));
-        goal.z = Math.max(goal.z, 1);
-      }
-      if (!this.zoom) this.zoom = { ...goal };
-      else {
-        this.zoom.x += (goal.x - this.zoom.x) * 0.1;
-        this.zoom.y += (goal.y - this.zoom.y) * 0.1;
-        this.zoom.z += (goal.z - this.zoom.z) * 0.03;
-      }
-      this.zoom.goal = goal;
-    }
-    const { x, y, z } = this.zoom || { x: 0.5, y: 0.5, z: 1 };
-    const left = clamp(width / 2 - x * width * z, width - width * z, 0),
-      top =
-        full * z > height
-          ? clamp(height / 2 - y * full * z, height - full * z, 0)
-          : (height - full * z) / 2;
-    const css = `translate(${left.toFixed(1)}px,${top.toFixed(1)}px) scale(${z.toFixed(3)})`;
+    this.latest.feet.forEach((foot, i) => {
+      if (foot.moving) this.focus += (this.toes[i].y - this.focus) * 0.03;
+    });
+    const top =
+      full > height
+        ? clamp(height / 2 - this.focus * full, height - full, 0)
+        : (height - full) / 2;
+    const css = `translateY(${top.toFixed(1)}px)`;
     if (css !== this.css) this.view.style.transform = this.css = css;
-    return {
-      scale: z,
-      place: (p) => ({ x: left + p.x * width * z, y: top + p.y * full * z }),
-    };
+    return (p) => ({ x: p.x * width, y: top + p.y * full });
   }
-  // Runs on every display refresh, so rings and beats move smoothly.
+  // Runs on every display refresh, so lights and beats move smoothly.
   paint(now) {
     if (this.feed.hidden || !this.lastFrame || !this.ratio) return;
     const width = this.feed.clientWidth,
@@ -347,13 +326,23 @@ export class Camera {
     const ctx = canvas.getContext("2d");
     ctx.setTransform(density, 0, 0, density, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    drawFeet(ctx, {
-      ...this.frameFeet(width, height),
+    this.latest.feet.forEach((foot, i) => {
+      const goal = foot.moving ? clamp(0.45 + foot.level / 14, 0, 1) : 0;
+      this.glow[i] +=
+        (goal - this.glow[i]) * (goal > this.glow[i] ? 0.5 : 0.16);
+    });
+    drawSides(ctx, {
       width,
+      height,
+      place: this.frameFeet(width, height),
+      divider: this.motion.divider,
       feet: this.latest.feet,
+      map: this.latest.map,
+      glow: this.glow,
       cues: this.cues,
       hits: this.hits,
       setup: this.setup,
+      toes: this.front ? -1 : 1,
       now,
     });
   }
@@ -366,7 +355,7 @@ export class Camera {
     this.video.srcObject = null;
     this.feed.hidden = true;
     this.overlay.width = 0;
-    this.lastFrame = this.zoom = null;
+    this.lastFrame = null;
     this.restart();
   }
 }

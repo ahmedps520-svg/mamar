@@ -1,171 +1,191 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { FootTracker, WIDTH, grayscale } from "../src/motion.js";
-import { Scene } from "./support/feet.js";
+import { Motion, WIDTH, grayscale } from "../src/motion.js";
+import { Scene, random } from "./support/feet.js";
 import { match } from "./support/score.js";
 
-const H = 427;
+const H = 214;
 const looks = {
   carpet: { floor: "carpet", floorColor: "#a58f78", shoe: "#24252c" },
-  wood: { floor: "wood", floorColor: "#b98a5a", shoe: "#e8e6e2" },
-  tile: { floor: "tile", floorColor: "#c9c2b4", shoe: "#7a7f8a" },
+  wood: { floor: "wood", floorColor: "#b98a5a", shoe: "#e8e6e2", bare: true },
+  plain: { floor: "plain", floorColor: "#c9c2b4", shoe: "#7a7f8a" },
 };
-const camera = { x: 0, y: 22, z: 98, pitch: 3, roll: 0, yaw: 0 };
-const tap = (lane, at, more) => ({
-  lane,
-  at,
-  kind: "tap",
-  height: 4.5,
-  rise: 160,
-  fall: 80,
-  hold: 10,
-  ...more,
+// Four kinds of steps, one foot after the other.
+const lift = { kind: "stomp", height: 9, rise: 220, fall: 140 };
+const slow = { kind: "stomp", height: 14, rise: 420, fall: 280 };
+const side = { kind: "stomp", height: 4, rise: 220, fall: 140, slide: 9 };
+const quick = { kind: "stomp", height: 6, rise: 130, fall: 90 };
+const steps = [lift, lift, slow, slow, side, quick, quick].map((kind, i) => {
+  const at = [1500, 2200, 3100, 4000, 4700, 5100, 5400][i];
+  return {
+    hold: 0,
+    ...kind,
+    lane: i % 2,
+    at,
+    from: at - kind.rise - kind.fall,
+  };
 });
-// Feeds rendered frames to a tracker, as the camera would.
-function film(
-  options,
-  length,
-  { tracker = new FootTracker(), aim = true, change = (f) => f, fps = 30 } = {},
-) {
+function draw(options, length) {
   const scene = new Scene({
+    seed: 5,
     width: WIDTH,
     height: H,
-    samples: 1,
-    seed: 3,
-    camera,
+    samples: 2,
+    camera: { x: 0, y: 22, z: 95, pitch: 5, roll: 0, yaw: 0 },
     ...options,
   });
-  tracker.resize(H);
-  if (aim) scene.toes(0).forEach((p, i) => tracker.aim(i, p.x, p.y));
-  const taps = [],
-    results = [];
-  for (let t = 0; t < length; t += 1000 / fps) {
-    const result = tracker.update(
-      change(grayscale(scene.frame(t)), t, scene),
-      t,
-    );
-    result.feet.forEach(
-      (f, lane) => f.tap && taps.push({ lane, time: f.tapAt }),
-    );
-    results.push({ t, ...result });
-  }
-  return { taps, results, scene, tracker };
+  return Array.from({ length: (length * 30) / 1000 }, (_, i) => {
+    const time = (i * 1000) / 30,
+      rgba = scene.frame(time),
+      gray = new Float32Array(WIDTH * H);
+    for (let p = 0; p < gray.length; p++)
+      gray[p] = (rgba[4 * p] + 2 * rgba[4 * p + 1] + rgba[4 * p + 2]) / 4;
+    return { time, gray };
+  });
+}
+function watch(frames, motion = new Motion()) {
+  const moves = [];
+  moves.counted = 0;
+  for (const { time, gray } of frames)
+    motion.update(gray, time).feet.forEach((f, lane) => {
+      if (f.fresh) moves.counted++;
+      if (f.at !== null) moves.push({ lane, from: f.began, to: f.at });
+    });
+  return moves;
 }
 
 for (const [name, look] of Object.entries(looks))
-  test(`every step on ${name} counts once, on the correct foot and close to the beat`, () => {
-    const events = [
-      tap(0, 900),
-      tap(1, 1400),
-      tap(0, 1900),
-      tap(1, 2150),
-      tap(1, 2700, { height: 2.6 }),
-    ];
-    const { taps } = film({ ...look, events }, 3000);
-    const { hits, extra, errors } = match(events, taps);
-    assert.equal(hits, events.length);
-    assert.equal(extra, 0);
-    for (const e of errors) assert.ok(Math.abs(e) < 60, `off by ${e} ms`);
+  test(`lifts, slow lifts, side steps and quick steps all register on ${name}`, () => {
+    const moves = watch(draw({ ...look, events: steps }, 5900));
+    const { hits, wrong, phantom, late } = match(steps, moves);
+    assert.equal(hits, steps.length);
+    assert.ok(wrong + phantom <= 2, `${wrong} + ${phantom}`);
+    assert.ok(Math.abs(moves.counted - steps.length) <= 2, moves.counted);
+    late.sort((a, b) => a - b);
+    assert.ok(Math.abs(late[3]) < 50, late.join(" "));
   });
-test("moving the phone around never counts as a step", () => {
-  const { taps, results } = film({ ...looks.wood, shake: 2.5, sway: 3 }, 3500);
-  assert.deepEqual(taps, []);
-  assert.ok(results.every((r) => !r.feet.some((f) => f.raised)));
+test("holding the phone in a normal hand does not make steps", () => {
+  const frames = draw({ ...looks.wood, shake: 1.2, sway: 1.2 }, 5000);
+  assert.ok(watch(frames).counted <= 1);
 });
-test("rings stay on the toes while the phone moves", () => {
-  const { results, scene } = film({ ...looks.carpet, sway: 2.5 }, 2500);
-  for (const { t, feet } of results.slice(1))
-    scene.toes(t).forEach((toe, i) => {
-      const off = Math.hypot(
-        (toe.x - feet[i].x) * WIDTH,
-        (toe.y - feet[i].y) * H,
+
+// A speckled floor with two dark blocks for feet.
+const rand = random(3);
+const speckle = Float32Array.from(
+  { length: 300 * 300 },
+  () => 110 + 50 * rand(),
+);
+const smooth = speckle.map((_, i) => {
+  let sum = 0;
+  for (const d of [0, 1, 2, 300, 301, 302, 600, 601, 602])
+    sum += speckle[(i + d) % speckle.length];
+  return sum / 9;
+});
+function picture({ feet, shift = 0, light = 1 }) {
+  const out = new Float32Array(WIDTH * H);
+  // Edges fade over a few pixels, as in a real photo.
+  const inside = (distance) => Math.max(0, Math.min(1, distance / 4 + 0.5));
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < WIDTH; x++) {
+      const foot = Math.max(
+        ...feet.map(
+          ([fx, fy]) =>
+            inside(13 - Math.abs(x + shift - fx)) *
+            inside(32 - Math.abs(y - fy)),
+        ),
       );
-      assert.ok(off < 14, `${off.toFixed(0)} px off at ${t.toFixed(0)} ms`);
-    });
-});
-test("held toes stay up until they come down", () => {
-  const { taps, results } = film(
-    { ...looks.wood, events: [tap(0, 2100, { hold: 900 })] },
-    2500,
-  );
-  for (const { t, feet } of results)
-    if (t > 1200 && t < 1980)
-      assert.ok(feet[0].raised && !feet[1].raised, "at " + t);
-  assert.equal(taps.length, 1);
-  assert.ok(Math.abs(taps[0].time - 2100) < 70);
-});
-test("a step between two camera frames is timed more finely than the frame rate", () => {
-  const errors = [0, 8, 16, 25].map((shift) => {
-    const { taps } = film(
-      { ...looks.carpet, samples: 2, sway: 0.4, events: [tap(1, 900 + shift)] },
-      1150,
-    );
-    assert.equal(taps.length, 1);
-    assert.equal(taps[0].lane, 1);
-    return taps[0].time - 900 - shift;
+      const floor = smooth[(y + 20) * 300 + x + 20 + shift];
+      out[y * WIDTH + x] = light * (floor + (45 - floor) * foot);
+    }
+  return out;
+}
+// Moves one block up and down again, `change` may alter each picture.
+function hop(
+  which,
+  places,
+  { motion = new Motion(), change = () => ({}) } = {},
+) {
+  const frames = Array.from({ length: 45 }, (_, i) => {
+    const up = i > 14 && i < 26 ? 14 * Math.sin(((i - 14) / 12) * Math.PI) : 0;
+    const feet = places.map(([x, y], n) => [x, n === which ? y - up : y]);
+    return { time: i * 33.3, gray: picture({ feet, ...change(i) }) };
   });
-  assert.ok(Math.max(...errors) - Math.min(...errors) < 24, errors.join(" "));
+  return watch(frames, motion);
+}
+const middle = [
+  [45, 110],
+  [115, 110],
+];
+test("each foot answers on its own side only", () => {
+  for (const lane of [0, 1]) {
+    const moves = hop(lane, middle);
+    assert.equal(moves.counted, 1);
+    assert.ok(moves.every((m) => m.lane === lane));
+  }
 });
-test("an unready tracker says so, and waits until both feet are placed", () => {
-  const tracker = new FootTracker();
-  const { results } = film(looks.wood, 200, { tracker, aim: false });
-  assert.ok(results.every((r) => !r.ready && !r.feet[0].found));
-  tracker.aim(0, 0.3, 0.6);
-  const image = new Uint8Array(WIDTH * H).fill(128);
-  const one = tracker.update(image, 240);
-  assert.deepEqual(
-    [one.ready, one.feet[0].found, one.feet[1].found],
-    [false, true, false],
-  );
+test("the phone moving, a light change and a flicker are not steps", () => {
+  const still = (change) => hop(-1, middle, { change });
+  assert.equal(still((i) => ({ shift: Math.round(i / 2) })).counted, 0);
+  assert.equal(still((i) => ({ light: i > 20 ? 0.8 : 1 })).counted, 0);
+  assert.equal(still((i) => ({ light: i % 2 ? 0.9 : 1 })).counted, 0);
 });
-test("covering the lens loses the feet, and a short gap does not", () => {
-  const wall = (from, to) => (frame, t) =>
-    t > from && t < to ? new Uint8Array(frame.length).fill(150) : frame;
-  const brief = film(looks.wood, 1300, { change: wall(600, 700) });
-  assert.ok(brief.results.every((r) => r.feet[0].found));
-  assert.ok(brief.results.at(-1).ready);
-  assert.deepEqual(brief.taps, []);
-  const long = film(looks.wood, 1700, { change: wall(600, 1e9) });
-  const last = long.results.at(-1);
-  assert.deepEqual(
-    [last.ready, last.feet[0].found, last.feet[1].found],
-    [false, false, false],
-  );
+test("a foot still registers while the phone moves", () => {
+  const moves = hop(1, middle, { change: (i) => ({ shift: i >> 1 }) });
+  assert.ok(moves.some((m) => m.lane === 1));
+  assert.ok(moves.every((m) => m.lane === 1));
 });
-test("darkness and a bare floor are reported", () => {
-  const dim = film(looks.wood, 100, { change: (f) => f.map((v) => v / 12) });
-  assert.equal(dim.results.at(-1).dark, true);
-  const fine = film(looks.wood, 100);
-  assert.equal(fine.results.at(-1).dark, false);
-  assert.equal(fine.results.at(-1).plain, false);
-  const bare = film(
-    {
-      floor: "plain",
-      floorColor: "#d8d4cc",
-      bare: true,
-      shoe: "#d9a98a",
-      trousers: "#d8d4cc",
-    },
-    100,
-  );
-  assert.equal(bare.results.at(-1).plain, true);
-});
-test("a changing light does not look like a step", () => {
-  const { taps } = film(looks.tile, 2200, {
-    change: (f, t) =>
-      f.map((v) => Math.min(255, v * (0.75 + 0.35 * Math.sin(t / 300)))),
-  });
-  assert.deepEqual(taps, []);
-});
-test("sensitivity decides how small a step may be", () => {
-  const events = [
-    tap(0, 900, { height: 1.8 }),
-    tap(1, 1500, { height: 1.8 }),
-    tap(0, 2100, { height: 1.8 }),
+test("the line moves between feet that are not in the middle", () => {
+  const motion = new Motion();
+  const aside = [
+    [90, 110],
+    [135, 110],
   ];
-  const count = (s) =>
-    film({ ...looks.carpet, events }, 2400, { tracker: new FootTracker(s) })
-      .taps.length;
-  assert.equal(count("low"), 0);
-  assert.ok(count("high") >= 2);
+  let moves;
+  for (let i = 0; i < 8; i++) {
+    moves = hop(i % 2, aside, { motion });
+    motion.settle(-Infinity);
+  }
+  assert.ok(motion.divider > 0.62 && motion.divider < 0.78, motion.divider);
+  assert.ok(moves.every((m) => m.lane === 1));
+  assert.ok(hop(0, aside, { motion }).every((m) => m.lane === 0));
+  // A line that was dragged by hand stays where it is.
+  const fixed = new Motion();
+  fixed.auto = false;
+  for (let i = 0; i < 8; i++) hop(i % 2, aside, { motion: fixed });
+  assert.equal(fixed.divider, 0.5);
+});
+test("sensitivity decides how small a movement may be", () => {
+  const levels = ["low", "normal", "high"].map((name) => {
+    const motion = new Motion(name);
+    for (let i = 0; i < 40; i++)
+      motion.update(picture({ feet: middle }), i * 33);
+    return motion.result().feet[0].need;
+  });
+  assert.ok(levels[0] > levels[1] && levels[1] > levels[2], levels.join());
+});
+test("darkness is reported and does not count as movement", () => {
+  const motion = new Motion();
+  let result;
+  for (let i = 0; i < 30; i++)
+    result = motion.update(
+      picture({ feet: middle, light: i < 15 ? 1 : 0.02 }),
+      i * 33,
+    );
+  assert.equal(result.dark, true);
+  assert.equal(result.ready, false);
+  assert.ok(result.feet.every((f) => !f.moving));
+  // Neither does the picture coming back.
+  for (let i = 30; i < 60; i++) {
+    result = motion.update(picture({ feet: middle }), i * 33);
+    assert.ok(result.feet.every((f) => !f.started));
+  }
+  assert.equal(result.ready, true);
+});
+test("camera pixels are averaged to one grey picture", () => {
+  const rgba = new Uint8ClampedArray(4 * 320 * 8).fill(80);
+  for (let i = 0; i < 320 * 4; i++) rgba[i] = 160;
+  const gray = grayscale(rgba);
+  assert.equal(gray.length, WIDTH * 4);
+  assert.equal(gray[0], 120);
+  assert.equal(gray.at(-1), 80);
 });

@@ -124,18 +124,18 @@
           <button aria-label="Left lane">L</button
           ><button aria-label="Right lane">R</button>
         </div>
-        <div id="live" hidden><i></i> Tracking toes</div>
+        <div id="live" hidden><i></i> Watching your feet</div>
       </section>
       <div id="feed" hidden>
         <div id="view"><video muted playsinline autoplay></video></div>
         <canvas></canvas>
         <div id="cameraTools" hidden>
-          <button id="recenter" aria-label="Find both feet again">
+          <button id="flip" aria-label="Switch between rear and front camera">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
-                d="M2 2h7v3H5v4H2zm13 0h7v7h-3V5h-4zM2 15h3v4h4v3H2zm17 0h3v7h-7v-3h4zM9 9h6v6H9z"
+                d="M12 3a9 9 0 0 1 8.5 6H23l-4 5-4-5h2.3A6 6 0 0 0 6.8 9H3.6A9 9 0 0 1 12 3zM5 10l4 5H6.7a6 6 0 0 0 10.5 0h3.2A9 9 0 0 1 3.500 15H1z"
               /></svg
-            >Reset
+            ><span>Front</span>
           </button>
           <button id="torch" aria-label="Flashlight" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -198,7 +198,7 @@
           <label
             >Sound effects<button class="switch" id="effects"></button
           ></label>
-          <h3>Tap sensitivity</h3>
+          <h3>Step sensitivity</h3>
           <div class="choice" data-choice="sensitivity">
             <button value="low">Low</button
             ><button value="normal">Normal</button
@@ -217,24 +217,29 @@
             Watch the blocks slide toward your shoes. Match
             <b class="pink">L to your left</b> and
             <b class="blue">R to your right</b> as each block reaches its pad.
-            On Normal and above, extra taps cost 40 points. In Touch mode they
-            also break your combo.
+            In Touch mode on Normal and above, extra taps cost 40 points and
+            break your combo.
           </p>
           <h3>Camera mode</h3>
           <p>
-            Hold the phone flat above your feet with the rear camera facing
-            down. A ring finds each toe tip by itself. If one is off, drag it
-            onto your toes. Then select Start game.
+            The camera picture is split into a left and a right side. Keep one
+            foot on each side of the line. When a foot moves, its side lights up
+            and the step counts. Lift a foot, stomp, slide it or tap your toes.
           </p>
           <p>
-            Keep your heels down. Lift the matching toes, then tap the floor on
-            the beat. A circle closes in on your foot and meets the ring when it
-            is time to land. For HOLD, lift on the beat and keep those toes up
-            until the trail ends.
+            Step when the closing circle meets the inner one. You can set off or
+            land on the beat. Both count. Moving a foot between blocks costs
+            nothing.
           </p>
           <p>
-            A floor with a pattern works best, such as wood, tiles, carpet or a
-            rug. Turn on the light if the room is dim.
+            <b>Rear camera:</b> hold the phone above your feet with the screen
+            up. <b>Front camera:</b> stand the phone on the floor, leaning
+            against something firm, and step back until you see both feet. That
+            is steadier than holding it.
+          </p>
+          <p>
+            If the wrong side lights up, drag the line between your feet. Turn
+            on the light if the room is dim.
           </p>
           <h3>Play a video’s music</h3>
           <p>
@@ -245,8 +250,8 @@
           </p>
           <h3>Touch mode</h3>
           <p>
-            Tap or hold the left or right side of the track. On a keyboard, use
-            ← and →.
+            Tap or hold the left or right side of the track. Hold long blocks
+            until the trail ends. On a keyboard, use ← and →.
           </p>
           <button class="primary" data-close>Got it</button>
         </section>
@@ -258,7 +263,7 @@
             <span class="pink">L <b id="leftCount">0</b></span>
             <button
               id="quickSense"
-              aria-label="Switch tap sensitivity"
+              aria-label="Switch step sensitivity"
             ></button>
             <span class="blue">R <b id="rightCount">0</b></span>
           </div>

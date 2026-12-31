@@ -170,11 +170,13 @@ try {
   await page.waitForSelector("#hud:visible");
   const third = await playback();
   near(third.wait, 2);
-  // Lift the left toes and land them right on the first beat.
+  // Lift the left foot and land it right on the first beat.
   await page.evaluate((beat) => {
-    const until = (t) => Math.max(0, (t - window.clock()) * 1000);
-    setTimeout(() => window.paint(12), until(beat - 0.26));
-    setTimeout(() => window.paint(), until(beat));
+    const step = setInterval(() => {
+      const t = (window.clock() - beat) / 0.3 + 1;
+      window.paint(t > 0 && t < 1 ? 46 * Math.sin(t * Math.PI) : 0);
+      if (t > 1) clearInterval(step);
+    }, 15);
   }, third.at + 2.28);
   await page.waitForFunction(
     () => document.getElementById("score").textContent === "000100",

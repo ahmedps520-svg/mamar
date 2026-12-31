@@ -1,7 +1,7 @@
 {
   "name": "Step Sync",
   "short_name": "Step Sync",
-  "description": "Point the rear camera down at your feet and tap your toes to the beat.",
+  "description": "Point the camera at your feet and step to the beat.",
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",

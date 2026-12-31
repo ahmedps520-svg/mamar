@@ -177,6 +177,7 @@ export class Scene {
       shake: 1,
       sway: 1,
       thump: 1, // how much each step jolts the phone
+      drift: 0, // sideways, in cm a second
       light: [-0.5, 0.35, 0.95],
       ambient: 0.5,
       exposure: 1,
@@ -280,7 +281,11 @@ export class Scene {
     rotate(0, 1, cy, sy);
     return {
       base,
-      origin: [camera.x + w.x, camera.y + w.y, camera.z + w.z],
+      origin: [
+        camera.x + w.x + (this.o.drift * t) / 1000,
+        camera.y + w.y,
+        camera.z + w.z,
+      ],
       f: focal * width,
       cx: width / 2,
       cy: height / 2,

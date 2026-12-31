@@ -1,531 +1,445 @@
-// Turns camera frames into lifts and landings for each foot.
+// Notices movement on the left and right side of the camera picture.
 //
-// 1. floor.js removes the movement of the phone, using the whole picture.
-// 2. A grid of small windows over each forefoot measures what is left.
-// 3. A lift grows well beyond the resting jitter of that same foot. The tap
-//    counts when the toe comes back down, timed between two frames.
-import { Floor, Pyramid, WIDTH, drift } from "./floor.js";
-export { WIDTH };
-
-export function grayscale(rgba) {
-  const image = new Uint8Array(rgba.length / 4);
-  for (let i = 0, j = 0; i < image.length; i++, j += 4)
-    image[i] = (rgba[j] + 2 * rgba[j + 1] + rgba[j + 2]) >> 2;
-  return image;
-}
+// Nothing here knows what a foot looks like. Every frame is compared with the
+// picture from a tenth of a second ago. The movement of the phone itself is
+// taken out first. What still changed must have moved on its own, and the side
+// it happened on tells which foot it was. Any kind of step works: a toe tap, a
+// stomp, a slide or a whole leg.
+export const WIDTH = 160;
+const BACK = 100; // ms between the two pictures that are compared
+const CELL = 8; // pixels of the half-size picture
 const clamp = (x, min, max) => Math.max(min, Math.min(x, max));
-// All movement is in pixels of the 320 px wide picture, all times in ms.
-const LIFT = 0.7, // Movement beyond rest that starts a lift,
-  JITTER = 4, // or this many times the usual jitter at rest.
-  SUDDEN = 220, // A lift gets there quickly. Swaying takes longer.
-  LANDED = 0.36, // Share of the highest lift at which the foot is down.
-  LOWEST = 0.42,
-  STILL = 80, // A foot that stops moving this long has landed too.
-  LONGEST = 2600,
-  RENEW = 260; // How often a resting foot gets a new reference frame.
-// Windows over the forefoot, relative to the middle of the toes.
-const grid = [];
-for (let y = -16; y <= 24; y += 10)
-  for (let x = -20; x <= 20; x += 10) grid.push([x, y]);
-// The floor just around the foot.
-const around = [
-  [-22, -34],
-  [0, -36],
-  [22, -34],
-  [-37, -18],
-  [37, -18],
-  [-38, 2],
-  [38, 2],
-  [-38, 22],
-  [38, 22],
-];
-const middle = (list) => list.sort((a, b) => a - b)[list.length >> 1];
 
-// A half-size picture of the toes. It pulls the ring back onto the shoe when
-// the floor fit has drifted, or when the foot itself has shuffled along.
-const T = 11;
-class Portrait {
-  constructor() {
-    this.pixels = new Float32Array((2 * T + 1) ** 2);
-    this.scratch = new Float32Array(this.pixels.length);
-    this.scores = new Float32Array(81);
-    this.empty = true;
+// Average 2 x 2 camera pixels into one grey pixel, which also removes noise.
+export function grayscale(rgba) {
+  const row = 8 * WIDTH,
+    height = (rgba.length / row) >> 1,
+    out = new Float32Array(WIDTH * height);
+  for (let i = 0; i < out.length; i++) {
+    const a = 2 * row * ((i / WIDTH) | 0) + 8 * (i % WIDTH);
+    let sum = 0;
+    for (const p of [a, a + 4, a + row, a + row + 4])
+      sum += rgba[p] + 2 * rgba[p + 1] + rgba[p + 2];
+    out[i] = sum / 16;
   }
-  static cut({ w, h, data }, x, y, out) {
-    let sum = 0,
-      power = 0;
-    for (let j = -T, n = 0; j <= T; j++)
-      for (let i = -T; i <= T; i++, n++) {
-        const v = data[clamp(y + j, 0, h - 1) * w + clamp(x + i, 0, w - 1)];
-        out[n] = v;
-        sum += v;
+  return out;
+}
+
+// The picture at half and quarter size, slightly blurred, with its slopes.
+function layers(gray) {
+  let w = WIDTH,
+    h = gray.length / WIDTH,
+    data = gray;
+  return [0, 1].map(() => {
+    const W = w >> 1,
+      H = h >> 1,
+      small = new Float32Array(W * H);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const i = 2 * y * w + 2 * x;
+        small[y * W + x] =
+          (data[i] + data[i + 1] + data[i + w] + data[i + w + 1]) / 4;
       }
-    const mean = sum / out.length;
-    for (let n = 0; n < out.length; n++) power += (out[n] -= mean) * out[n];
-    const scale = 1 / Math.sqrt(power + 60);
-    for (let n = 0; n < out.length; n++) out[n] *= scale;
-    return out;
-  }
-  // Returns how far the toes are from the expected place, in full pixels.
-  find(pyramid, spot) {
-    const level = pyramid.levels[1];
-    const x = Math.round(spot.x / 2),
-      y = Math.round(spot.y / 2);
-    if (this.empty) {
-      Portrait.cut(level, x, y, this.pixels);
-      this.empty = false;
-      return null;
-    }
-    let best = -1,
-      at = 40;
-    for (let k = 0; k < 81; k++) {
-      Portrait.cut(level, x + (k % 9) - 4, y + ((k / 9) | 0) - 4, this.scratch);
-      let sum = 0;
-      for (let n = 0; n < this.pixels.length; n++)
-        sum += this.pixels[n] * this.scratch[n];
-      this.scores[k] = sum;
-      const dx = (k % 9) - 4,
-        dy = ((k / 9) | 0) - 4;
-      const score = sum - 0.002 * (dx * dx + dy * dy);
-      if (score > best) {
-        best = score;
-        at = k;
-      }
-    }
-    const score = this.scores[at];
-    if (score < 0.72) return { x: 0, y: 0, score };
-    const i = at % 9,
-      j = (at / 9) | 0;
-    const peak = (a, b) =>
-      clamp((0.5 * (a - b)) / Math.min(-1e-4, a + b - 2 * score), -0.5, 0.5);
-    const fx =
-        i > 0 && i < 8 ? peak(this.scores[at - 1], this.scores[at + 1]) : 0,
-      fy = j > 0 && j < 8 ? peak(this.scores[at - 9], this.scores[at + 9]) : 0;
-    // Keep up with turning feet and changing light.
-    Portrait.cut(level, x + i - 4, y + j - 4, this.scratch);
-    for (let n = 0; n < this.pixels.length; n++)
-      this.pixels[n] += 0.12 * (this.scratch[n] - this.pixels[n]);
-    return {
-      x: 2 * (x + i - 4 + fx) - spot.x,
-      y: 2 * (y + j - 4 + fy) - spot.y,
-      score,
+    [w, h, data] = [W, H, small];
+    const soft = new Float32Array(small),
+      gx = new Float32Array(W * H),
+      gy = new Float32Array(W * H);
+    const inside = (each) => {
+      for (let y = 1; y < H - 1; y++)
+        for (let i = y * W + 1; i < y * W + W - 1; i++) each(i);
     };
-  }
+    inside((i) => {
+      const d = small;
+      soft[i] =
+        (4 * d[i] +
+          2 * (d[i - 1] + d[i + 1] + d[i - W] + d[i + W]) +
+          (d[i - W - 1] + d[i - W + 1] + d[i + W - 1] + d[i + W + 1])) /
+        16;
+    });
+    inside((i) => {
+      gx[i] = (soft[i + 1] - soft[i - 1]) / 2;
+      gy[i] = (soft[i + W] - soft[i - W]) / 2;
+    });
+    return { w: W, h: H, data: soft, gx, gy };
+  });
 }
 
-class Foot {
+function solve(A, b, n) {
+  for (let i = 0; i < n; i++) {
+    let p = i;
+    for (let r = i + 1; r < n; r++)
+      if (Math.abs(A[r * n + i]) > Math.abs(A[p * n + i])) p = r;
+    if (Math.abs(A[p * n + i]) < 1e-9) return false;
+    if (p !== i) {
+      for (let c = 0; c < n; c++)
+        [A[i * n + c], A[p * n + c]] = [A[p * n + c], A[i * n + c]];
+      [b[i], b[p]] = [b[p], b[i]];
+    }
+    for (let r = i + 1; r < n; r++) {
+      const f = A[r * n + i] / A[i * n + i];
+      for (let c = i; c < n; c++) A[r * n + c] -= f * A[i * n + c];
+      b[r] -= f * b[i];
+    }
+  }
+  for (let i = n - 1; i >= 0; i--) {
+    for (let c = i + 1; c < n; c++) b[i] -= A[i * n + c] * b[c];
+    b[i] /= A[i * n + i];
+  }
+  return true;
+}
+
+// How the phone moved between two pictures: shift, zoom and turn, plus a
+// change in brightness. Whatever moves differently gets little say.
+const N = 6;
+const A = new Float64Array(N * N),
+  B = new Float64Array(N),
+  J = new Float64Array(N),
+  UNIT = [1, 1, 0.05, 0.05, 0.02, 1],
+  MOST = [3, 3, 0.05, 0.05, 0.2, 30],
+  // A gentle pull towards no change keeps a blank floor stable.
+  PULL = [0.01, 0.01, 0.4, 0.4, 0.4, 0.02];
+function fit(old, now, start, rounds, reach) {
+  const { w, h, data, gx, gy } = old;
+  const d = now.data,
+    cx = (w - 1) / 2,
+    cy = (h - 1) / 2,
+    step = w > 60 ? 2 : 1,
+    pose = start.slice();
+  for (let round = 0; round < rounds; round++) {
+    A.fill(0);
+    B.fill(0);
+    // Start tolerant, then listen only to what agrees with the rest.
+    const strict = reach * Math.max(0.35, 1 - round * 0.22);
+    const [tx, ty, zoom, turn, gain, light] = pose;
+    for (let y = 2; y < h - 2; y += step)
+      for (let x = 2; x < w - 2; x += step) {
+        const i = y * w + x,
+          sx = gx[i],
+          sy = gy[i],
+          slope = Math.sqrt(sx * sx + sy * sy);
+        if (slope < 0.6) continue;
+        const u = x - cx,
+          v = y - cy,
+          X = x + tx + zoom * u - turn * v,
+          Y = y + ty + zoom * v + turn * u;
+        if (!(X >= 1 && Y >= 1 && X < w - 2 && Y < h - 2)) continue;
+        const k = (Y | 0) * w + (X | 0),
+          fx = X % 1,
+          fy = Y % 1;
+        const value =
+          (d[k] * (1 - fx) + d[k + 1] * fx) * (1 - fy) +
+          (d[k + w] * (1 - fx) + d[k + w + 1] * fx) * fy;
+        const error = value - data[i] * (1 + gain) - light;
+        // In pixels of movement, so the bold edge of a trouser leg counts no
+        // more than a faint line on the floor.
+        const size = slope + 2.5,
+          off = error / size / strict,
+          keep = 1 / (1 + off * off) ** 2 / (size * size);
+        J[0] = sx;
+        J[1] = sy;
+        J[2] = (sx * u + sy * v) * UNIT[2];
+        J[3] = (sy * u - sx * v) * UNIT[3];
+        J[4] = -data[i] * UNIT[4];
+        J[5] = -1;
+        for (let a = 0; a < N; a++) {
+          const g = keep * J[a];
+          B[a] -= g * error;
+          for (let c = a; c < N; c++) A[a * N + c] += g * J[c];
+        }
+      }
+    for (let a = 0; a < N; a++) {
+      A[a * N + a] += PULL[a];
+      for (let c = 0; c < a; c++) A[a * N + c] = A[c * N + a];
+    }
+    if (!solve(A, B, N)) break;
+    for (let a = 0; a < N; a++)
+      pose[a] += clamp(B[a] * UNIT[a], -MOST[a], MOST[a]);
+    if (Math.abs(B[0]) + Math.abs(B[1]) < 0.02) break;
+  }
+  return pose;
+}
+function align(old, now) {
+  const [x, y, ...rest] = fit(old[1], now[1], [0, 0, 0, 0, 0, 0], 7, 1.4);
+  return fit(old[0], now[0], [2 * x, 2 * y, ...rest], 5, 1.1);
+}
+
+// How far each patch of the picture moved on its own, in pixels.
+const spread = new Uint32Array(64);
+function changes([a], [b], [tx, ty, zoom, turn, gain, light]) {
+  const { w, h } = a;
+  const cols = (w / CELL) | 0,
+    rows = (h / CELL) | 0,
+    cells = new Float32Array(cols * rows),
+    cx = (w - 1) / 2,
+    cy = (h - 1) / 2,
+    error = new Float32Array(w * h).fill(-1),
+    slope = new Float32Array(w * h);
+  spread.fill(0);
+  let count = 0;
+  for (let y = 0; y < rows * CELL; y++)
+    for (let x = 0; x < cols * CELL; x++) {
+      const u = x - cx,
+        v = y - cy,
+        X = x + tx + zoom * u - turn * v,
+        Y = y + ty + zoom * v + turn * u;
+      if (!(X >= 1 && Y >= 1 && X < w - 2 && Y < h - 2)) continue;
+      const k = (Y | 0) * w + (X | 0),
+        i = y * w + x,
+        fx = X % 1,
+        fy = Y % 1,
+        d = b.data;
+      const value =
+        (d[k] * (1 - fx) + d[k + 1] * fx) * (1 - fy) +
+        (d[k + w] * (1 - fx) + d[k + w + 1] * fx) * fy;
+      error[i] = Math.abs(value - a.data[i] * (1 + gain) - light);
+      slope[i] = Math.sqrt(
+        Math.max(
+          a.gx[i] * a.gx[i] + a.gy[i] * a.gy[i],
+          b.gx[k] * b.gx[k] + b.gy[k] * b.gy[k],
+        ),
+      );
+      spread[Math.min(63, (error[i] * 16) | 0)]++;
+      count++;
+    }
+  // Most of the picture stands still. What differs there is camera noise.
+  let half = 0,
+    seen = 0;
+  while (half < 63 && (seen += spread[half]) < count / 2) half++;
+  const noise = clamp((2.5 * (half + 1)) / 16, 0.4, 1.6);
+  for (let cell = 0; cell < cells.length; cell++) {
+    const start = ((cell / cols) | 0) * CELL * w + (cell % cols) * CELL;
+    let diff = 0,
+      edge = 0,
+      n = 0;
+    for (let y = 0; y < CELL; y++)
+      for (let i = start + y * w; i < start + y * w + CELL; i++) {
+        if (error[i] < 0) continue;
+        diff += Math.max(0, error[i] - noise);
+        edge += slope[i];
+        n++;
+      }
+    if (n > (CELL * CELL) / 3)
+      cells[cell] = Math.min(3, diff / (edge + 2.2 * n));
+  }
+  return { cols, rows, cells };
+}
+
+// Where the two feet are, learned from where single feet moved. The phone
+// drifts in the hand, so the line between left and right has to follow.
+const BINS = 24;
+class Middle {
   constructor() {
-    this.toe = null;
-    this.portrait = new Portrait();
-    this.manual = false;
-    this.cells = grid.map(() => ({
-      x: 0,
-      y: 0,
-      weight: 0,
-      rx: 0,
-      ry: 0,
-      noise: 0.25,
-      active: 1,
-      px: 0,
-      py: 0,
-      sx: 0,
-      sy: 0,
-      ok: false,
-    }));
-    this.border = around.map(() => ({ x: 0, y: 0, weight: 0 }));
-    this.sizes = new Float32Array(grid.length);
-    this.clear();
+    this.bins = new Float64Array(BINS);
   }
-  clear() {
-    this.up = false;
-    this.level = this.last = 0;
-    this.quiet = 0.25;
-    this.jitter = 0.08;
-    this.peak = 0;
-    this.pending = 0;
-    this.moveX = this.moveY = 0;
-    this.slowX = this.slowY = 0;
-    this.seenX = this.seenY = 0;
-    this.blockedUntil = 0;
-    this.landedAt = this.lowAt = -Infinity;
-    this.raisedAt = null;
-    for (const c of this.cells) {
-      c.rx = c.ry = 0;
-      c.noise = 0.25;
-    }
-  }
-  measure(floor, pyramid) {
-    const { x, y } = this.toe;
-    // The fit can be a pixel out next to one foot, mostly on boards and tiles.
-    // Then the floor beside that foot is out by the same amount.
-    const edge = this.border.filter(
-      (c, i) =>
-        drift(
-          floor,
-          pyramid,
-          Math.round(x + around[i][0]),
-          Math.round(y + around[i][1]),
-          c,
-        ) && c.weight > 1.5,
-    );
-    const trust = clamp((edge.length - 2) / 4, 0, 1);
-    const ex = trust && trust * middle(edge.map((c) => c.x)),
-      ey = trust && trust * middle(edge.map((c) => c.y));
-    let sx = 0,
-      sy = 0,
-      total = 0;
-    grid.forEach(([dx, dy], i) => {
-      const c = this.cells[i];
-      c.ok = drift(floor, pyramid, Math.round(x + dx), Math.round(y + dy), c);
-      if (!c.ok) return;
-      c.x -= ex;
-      c.y -= ey;
-      // Trouser legs and knees sway even while the foot rests.
-      c.weight =
-        (Math.min(c.weight, 6) * c.active) / (1 + (c.noise / 0.6) ** 2);
-      sx += c.weight * (c.x - c.rx);
-      sy += c.weight * (c.y - c.ry);
-      total += c.weight;
+  // Takes the center of one movement and returns the middle between both feet,
+  // or null while only one of them has moved.
+  add(x, weight) {
+    this.bins.forEach((v, i) => (this.bins[i] = v * 0.985));
+    this.bins[clamp((x * BINS) | 0, 0, BINS - 1)] += weight;
+    let all = 0,
+      sum = 0;
+    this.bins.forEach((v, i) => {
+      all += v;
+      sum += v * (i + 0.5);
     });
-    this.total = total;
-    this.moveX = total > 1 ? sx / total : 0;
-    this.moveY = total > 1 ? sy / total : 0;
-  }
-  // Average distance from rest, without the part both feet share.
-  distance(cx, cy) {
-    if (this.total <= 1) return 0;
-    this.cells.forEach((c, i) => {
-      this.sizes[i] = c.ok ? Math.hypot(c.x - c.rx - cx, c.y - c.ry - cy) : 0;
-    });
-    // A lift moves the whole forefoot. A knee or a hem passing over a few
-    // windows does not get to outvote the rest.
-    const cap = 1.3 * this.sizes.slice().sort()[(grid.length * 0.72) | 0];
-    let sum = 0;
-    this.cells.forEach((c, i) => {
-      if (c.ok) sum += c.weight * Math.min(cap, this.sizes[i]) ** 2;
-    });
-    return Math.sqrt(sum / this.total);
-  }
-  // Remember a pose, and tell how far the windows have moved away from it.
-  mark(x, y) {
-    for (const c of this.cells) {
-      c[x] = c.x;
-      c[y] = c.y;
+    let left = 0,
+      leftSum = 0,
+      best = 0,
+      middle = null;
+    for (let i = 0; i < BINS - 1; i++) {
+      left += this.bins[i];
+      leftSum += this.bins[i] * (i + 0.5);
+      const right = all - left;
+      if (left < 0.12 * all || right < 0.12 * all || all < 2) continue;
+      const a = leftSum / left,
+        b = (sum - leftSum) / right,
+        score = left * right * (b - a) ** 2;
+      if (score <= best) continue;
+      best = score;
+      // One foot also wanders a little. Two feet are further apart.
+      middle = (b - a) / BINS > 0.16 ? (a + b) / 2 / BINS : null;
     }
-  }
-  since(x, y) {
-    let sum = 0;
-    for (const c of this.cells)
-      if (c.ok) sum += c.weight * ((c.x - c[x]) ** 2 + (c.y - c[y]) ** 2);
-    return this.total > 1 ? Math.sqrt(sum / this.total) : 0;
-  }
-  // Windows that moved most in a real step show where the shoe is.
-  favour() {
-    let most = 0.5;
-    for (const c of this.cells)
-      most = Math.max(most, (c.reach = Math.hypot(c.px - c.rx, c.py - c.ry)));
-    for (const c of this.cells)
-      if (c.ok)
-        c.active +=
-          0.35 * (0.35 + 1.3 * Math.min(1, (1.4 * c.reach) / most) - c.active);
-  }
-  learn(amount, cx, cy) {
-    for (const c of this.cells)
-      if (c.ok)
-        c.noise +=
-          amount * (Math.hypot(c.x - c.rx - cx, c.y - c.ry - cy) - c.noise);
-  }
-  // Follow slow changes such as parallax while the foot is on the floor. Right
-  // after a landing the change is the foot's own, and no news for the other.
-  relax(amount, other, settled) {
-    if (other) {
-      if (settled) {
-        this.slowX += amount * this.moveX;
-        this.slowY += amount * this.moveY;
-      }
-      this.seenX = other.slowX;
-      this.seenY = other.slowY;
-    }
-    for (const c of this.cells)
-      if (c.ok) {
-        c.rx += amount * (c.x - c.rx);
-        c.ry += amount * (c.y - c.ry);
-      }
+    return middle;
   }
 }
 
-export class FootTracker {
+export class Motion {
   constructor(sensitivity = "normal") {
-    this.feet = [new Foot(), new Foot()];
+    this.divider = 0.5;
+    this.auto = true; // let the divider follow the feet
     this.setSensitivity(sensitivity);
-    this.ready = this.lost = false;
+    this.reset();
   }
   setSensitivity(sensitivity) {
-    this.factor = { low: 1.5, normal: 1, high: 0.72 }[sensitivity];
+    this.limit = { low: 2, normal: 1, high: 0.55 }[sensitivity];
   }
-  resize(height) {
-    this.height = height;
-    this.current = new Pyramid(height);
-    // Feet usually share one reference frame of the floor. While one foot is
-    // in the air, the other can move on to a newer one.
-    this.spare = [
-      new Pyramid(height),
-      new Pyramid(height),
-      new Pyramid(height),
-    ];
-    this.floors = [new Floor(height), new Floor(height)];
-    this.ready = false;
+  reset() {
+    this.past = [];
+    this.quietUntil = -Infinity;
+    this.dark = false;
+    this.map = null;
+    this.middle = new Middle();
+    this.sides = [0.25, 0.75].map((x) => ({
+      level: 0, // how much moves right now, a clear step is 5 or more
+      calm: 0.3,
+      need: 1.2, // the level that counts as a step right now
+      moving: false,
+      began: 0,
+      ended: -Infinity,
+      peak: 0,
+      trough: 0,
+      x,
+      y: 0.5,
+    }));
   }
-  // Put a foot's ring at a spot in the latest frame (fractions of its size).
-  aim(lane, x, y, manual = true) {
-    this.follow();
-    const foot = this.feet[lane];
-    foot.toe = this.inside(x * WIDTH, y * this.height);
-    foot.manual = manual;
-    foot.portrait.empty = true;
-    foot.clear();
-    this.ready = this.lost = false;
-  }
-  inside(x, y) {
-    return { x: clamp(x, 12, WIDTH - 13), y: clamp(y, 14, this.height - 15) };
-  }
-  // The next frame becomes a new reference. Start from where the feet are now.
-  follow() {
-    if (this.ready) for (const f of this.feet) f.toe = this.position(f);
-  }
-  // Ignore movement for a moment, for example while the exposure changes.
+  // Ignore the picture for a moment, for example while the light changes.
   settle(time) {
-    this.follow();
-    for (const f of this.feet) {
-      f.clear();
-      f.blockedUntil = time + 150;
+    this.past = [];
+    this.map = null;
+    this.quietUntil = time;
+    for (const s of this.sides) {
+      s.moving = false;
+      s.level = 0;
     }
-    this.ready = this.lost = false;
   }
-  position(foot) {
-    const m = foot.floor.shift(foot.toe.x, foot.toe.y);
-    return { x: foot.toe.x + m.x, y: foot.toe.y + m.y };
-  }
-  // What the other foot did since this one was last at rest on the floor.
-  common(f, other) {
-    if (f.up && other.up) return [0, 0];
-    const x = other.moveX + other.slowX - f.seenX,
-      y = other.moveY + other.slowY - f.seenY;
-    return Math.hypot(x, y) < Math.hypot(f.moveX, f.moveY)
-      ? [x, y]
-      : [f.moveX, f.moveY];
-  }
-  // Make the current frame the new reference for these feet.
-  anchor(feet, time) {
-    const spots = this.feet.map((f) => (this.ready ? this.position(f) : f.toe));
-    const [a, b] = spots;
-    const bottom = Math.max(a.y, b.y);
-    // Legs are far above the floor and swing with the phone. Shoes may lift.
-    const weigh = (x, y) => {
-      const leg = clamp(1 - (y - bottom - 15) / 25, 0.03, 1);
-      return leg;
-    };
-    const kept = this.feet.find((f) => !feet.includes(f))?.floor;
-    const floor = this.floors.find((v) => v !== kept);
-    if (floor.reference) this.spare.push(floor.reference);
-    floor.anchor(this.current, weigh);
-    floor.anchoredAt = time;
-    this.current = this.spare.pop();
-    this.feet.forEach((f, i) => {
-      if (!feet.includes(f)) return;
-      f.floor = floor;
-      if (!f.up) {
-        const off = f.portrait.find(floor.reference, spots[i]);
-        if (off) {
-          spots[i].x += 0.5 * off.x;
-          spots[i].y += 0.5 * off.y;
-        }
-      }
-      f.toe = this.inside(spots[i].x, spots[i].y);
-      for (const c of f.cells) {
-        c.rx = c.ok ? c.rx - c.x : 0;
-        c.ry = c.ok ? c.ry - c.y : 0;
-      }
-    });
-  }
-  update(image, time) {
-    const height = image.length / WIDTH;
-    if (this.height !== height) this.resize(height);
-    this.current.load(image);
+  update(gray, time) {
+    this.seen = time - BACK * 0.5;
     let sum = 0;
-    for (let i = 0; i < image.length; i += 97) sum += image[i];
-    this.light = (sum * 97) / image.length;
-    if (this.feet.some((f) => !f.toe)) return this.result();
-    if (!this.ready) {
-      for (const f of this.feet) for (const c of f.cells) c.ok = false;
-      this.anchor(this.feet, time);
-      this.ready = true;
-      this.time = time;
-      return this.result();
-    }
-    const dt = clamp(time - this.time, 1, 400);
-    const [a, b] = this.feet;
-    if (
-      !a.floor.align(this.current) ||
-      (b.floor !== a.floor && !b.floor.align(this.current))
-    ) {
-      return this.lose(time);
-    }
-    this.lost = false;
-    a.measure(a.floor, this.current);
-    b.measure(b.floor, this.current);
-    // A shift that both feet share is parallax, never a step.
-    const shared = [this.common(a, b), this.common(b, a)];
-    this.feet.forEach((f, i) => {
-      f.last = f.level;
-      f.level = f.distance(...shared[i]);
-    });
-    const taps = this.feet.map((f, i) =>
-      this.judge(f, this.feet[1 - i], time, dt, ...shared[i]),
+    for (let i = 0; i < gray.length; i += 61) sum += gray[i];
+    this.dark = (sum * 61) / gray.length < 14;
+    // Uncovering the lens is not a step.
+    if (this.dark) this.settle(time + 200);
+    const now = layers(gray);
+    if (this.past[0]?.now[0].h !== now[0].h) this.past = [];
+    this.past = this.past.filter((p) => time - p.time < 260);
+    // The picture closest to a tenth of a second old.
+    const age = (p) => Math.abs(time - p.time - BACK);
+    const old = this.past.reduce(
+      (a, p) => (a && age(a) < age(p) ? a : p),
+      null,
     );
-    this.time = time;
-    const out = this.result(taps);
-    const renew = this.feet.filter((f) => {
-      const m = f.floor.shift(f.toe.x, f.toe.y),
-        travel = Math.hypot(m.x, m.y);
-      if (f.up) return travel > 80;
-      const calm =
-        !f.pending &&
-        f.level < f.quiet + 0.3 * this.factor &&
-        time > f.landedAt + 160;
-      return travel > 40 || (calm && time - f.floor.anchoredAt > RENEW);
+    const before = this.past.at(-1)?.time;
+    this.past.push({ time, now });
+    if (!old || time - old.time < 45 || time < this.quietUntil)
+      return this.result();
+    this.pose = align(old.now, now);
+    this.map = changes(old.now, now, this.pose);
+    this.weigh(this.map, BACK / (time - old.time), time - before);
+    return this.result(this.sides.map((s, i) => this.follow(i, time, old.now)));
+  }
+  // Add up what moved left and right of the divider.
+  split({ cols, rows, cells }) {
+    const sides = [0, 1].map(() => ({ all: 0, x: 0, y: 0 }));
+    let square = 0;
+    cells.forEach((v, i) => {
+      // Slight changes are leftovers of the phone's own movement.
+      const m = v - 0.1;
+      if (m <= 0) return;
+      const x = ((i % cols) + 0.5) / cols,
+        y = (((i / cols) | 0) + 0.5) / rows,
+        right = clamp((x - this.divider) * cols + 0.5, 0, 1);
+      square += m * x * x;
+      sides.forEach((s, side) => {
+        const k = m * (side ? right : 1 - right);
+        s.all += k;
+        s.x += k * x;
+        s.y += k * y;
+      });
     });
-    if (renew.length) this.anchor(renew, time);
-    return out;
-  }
-  // The floor is gone: a covered lens, a wall, or the phone went down. Wait a
-  // moment for it to come back, then ask for the feet to be found again.
-  lose(time) {
-    const gone = time - this.time;
-    if (gone > 150) this.lost = true;
-    if (gone > 700) {
-      for (const f of this.feet) {
-        f.clear();
-        f.toe = null;
-        f.manual = false;
+    const total = sides[0].all + sides[1].all,
+      center = total && (sides[0].x + sides[1].x) / total;
+    // A movement in one narrow place is a single foot, even on the line.
+    const single = total > 0 && square / total - center * center < 0.15 ** 2;
+    if (single) {
+      const own = +(center > this.divider);
+      for (const k of ["all", "x", "y"]) {
+        sides[own][k] += sides[1 - own][k];
+        sides[1 - own][k] = 0;
       }
-      this.ready = false;
     }
-    return this.result();
+    // What happens on both sides at once is mostly the phone or the body.
+    const shared = Math.min(sides[0].all, sides[1].all);
+    for (const s of sides) s.level = s.all - 0.75 * shared;
+    return { sides, single, total, center };
   }
-  judge(f, other, time, dt, cx, cy) {
-    const limit = LIFT * this.factor * (1 + 0.3 * f.floor.bare);
-    const start = f.quiet + Math.max(limit, JITTER * f.jitter);
-    if (!f.up) {
-      const crowded = other.up && f.level < 0.34 * other.level;
-      // A step is sudden. Drifting past the limit is the phone, not the foot.
-      if (f.level < f.quiet + (start - f.quiet) * 0.45) f.lowAt = time;
-      const sudden = time - f.lowAt < SUDDEN;
-      if (f.level > start && !crowded && sudden && time > f.blockedUntil) {
-        if (!f.pending)
-          f.pending =
-            time - (dt * (f.level - start)) / Math.max(0.01, f.level - f.last);
-        // One frame is never enough. It could be noise or a dropped frame.
-        else {
-          f.up = true;
-          f.raisedAt = f.pending;
-          f.peak = Math.max(f.level, f.last);
-          f.pending = 0;
-          f.mark("px", "py");
-          f.mark("sx", "sy");
-          f.stillSince = time;
-        }
-        return null;
+  weigh(map, scale, passed) {
+    const { sides, single, total, center } = this.split(map);
+    if (single && this.auto && total * scale > 1.2) {
+      const middle = this.middle.add(center, Math.min(1, (total * scale) / 4));
+      if (middle !== null)
+        this.divider += 0.12 * (clamp(middle, 0.2, 0.8) - this.divider);
+    }
+    // A flicker lasts one frame, a movement several.
+    const fresh = 1 - 0.3 ** (passed / 33);
+    this.sides.forEach((s, side) => {
+      const { all, x, y, level } = sides[side];
+      s.level += fresh * (level * scale - s.level);
+      if (all > 0.4) {
+        s.x += 0.4 * (x / all - s.x);
+        s.y += 0.4 * (y / all - s.y);
       }
-      f.pending = 0;
-      const since = time - f.landedAt;
-      // Feet rarely land exactly where they started. Accept the new spot.
-      const pace = since > 40 && since < 220 ? 70 : 320;
-      if (since > 40) f.relax(1 - Math.exp(-dt / pace), other, since >= 220);
-      if (since > 250 && f.level < start) {
-        f.learn(1 - Math.exp(-dt / 700), cx, cy);
-        const k = 1 - Math.exp(-dt / 900);
-        f.jitter +=
-          k *
-          (Math.min(Math.abs(f.level - f.quiet) * 1.25, 2 * f.jitter) -
-            f.jitter);
-        f.quiet += k * (f.level - f.quiet);
+    });
+  }
+  // Lifting a foot and putting it down again is one step, even with a pause in
+  // between. While the foot is up, the picture still differs from the one
+  // before the step.
+  landing(s, side, old) {
+    const pause = s.began - s.ended;
+    if (pause < 60) return true;
+    if (pause > 450 || s.before?.[0].h !== old[0].h) return false;
+    const map = changes(s.before, old, align(s.before, old));
+    return this.split(map).sides[side].level > 0.5 * Math.max(s.peak, s.need);
+  }
+  // One movement runs from the first clear change until it dies down.
+  follow(side, time, old) {
+    const s = this.sides[side],
+      other = this.sides[1 - side];
+    // A steady phone lets small steps through. A restless one asks for more,
+    // but never for more than a clear step gives.
+    const start = clamp(0.25 + 3.5 * s.calm, 0.25, 4) * this.limit;
+    s.need = start;
+    if (!s.moving) {
+      s.trough = Math.min(s.trough, s.level);
+      // A foot that swings across the middle also stirs the other side.
+      if (
+        s.level > Math.max(start, 1.4 * s.trough) &&
+        s.level > 0.45 * other.level
+      ) {
+        s.moving = true;
+        s.began = time - BACK * 0.5;
+        const fresh = !this.landing(s, side, old);
+        if (fresh) s.before = old;
+        s.peak = s.level;
+        return { started: true, fresh };
       }
+      s.calm += 0.05 * (Math.min(s.level, 2) - s.calm);
       return null;
     }
-    if (f.level > f.peak) {
-      f.peak = f.level;
-      f.mark("px", "py");
-    }
-    if (f.since("sx", "sy") > f.quiet + 0.2) {
-      f.mark("sx", "sy");
-      f.stillSince = time;
-    }
-    // A foot can come down beside its old spot. It leaves the top of the lift
-    // and then stops moving, without ever getting back to where it began.
-    const height = f.peak - f.quiet;
-    const parked =
-      time - f.stillSince > STILL &&
-      (f.level < f.quiet + height * 0.62 ||
-        f.since("px", "py") > f.quiet + height * 0.6);
-    const down =
-      f.quiet + Math.max(LOWEST * this.factor, (f.peak - f.quiet) * LANDED);
-    const age = time - f.raisedAt;
-    if (f.level <= down) {
-      const at =
-        time - (dt * (down - f.level)) / Math.max(0.01, f.last - f.level);
-      const { peak, raisedAt } = f;
-      this.land(f, time);
-      // A real step is either clearly visible or takes a moment.
-      if (at - raisedAt < (height < 1.6 * this.factor ? 75 : 20)) return null;
-      f.favour();
-      return { at: clamp(at, time - dt, time), peak };
-    }
-    if (parked) {
-      const { peak, stillSince } = f;
-      this.land(f, time);
-      f.favour();
-      f.relax(1);
-      return { at: stillSince - 20, peak };
-    }
-    // Held far too long. The foot has moved to a new place.
-    if (age > LONGEST) {
-      this.land(f, time);
-      f.relax(1);
-    }
-    return null;
+    s.peak = Math.max(s.peak * 0.985, s.level);
+    if (s.level > Math.max(0.45 * s.peak, 0.6 * start)) return null;
+    s.moving = false;
+    s.trough = s.level;
+    return { at: (s.ended = time - 78) };
   }
-  land(f, time) {
-    f.up = false;
-    f.raisedAt = null;
-    f.pending = 0;
-    f.landedAt = time;
-    f.blockedUntil = time + 70;
-  }
-  result(taps = [null, null]) {
-    const ready = this.ready && !this.lost;
+  result(steps = [null, null]) {
     return {
-      ready,
-      dark: this.light < 24,
-      // A bare floor shows little to tell a moving phone from a moving foot.
-      plain: this.ready && this.feet.some((f) => f.floor.bare === 1),
-      feet: this.feet.map((f, i) => {
-        const p = this.ready ? this.position(f) : f.toe;
-        const span = Math.max(0, f.level - f.quiet);
-        return {
-          x: p ? p.x / WIDTH : i ? 0.7 : 0.3,
-          y: p ? p.y / this.height : 0.6,
-          found: !!f.toe,
-          manual: f.manual,
-          motion: clamp(span / 3, 0, 1),
-          level: f.level,
-          raised: f.up,
-          raisedAt: f.raisedAt,
-          tap: !!taps[i],
-          tapAt: taps[i]?.at ?? null,
-          peak: taps[i]?.peak ?? 0,
-        };
-      }),
+      ready: this.past.length > 1 && !this.dark,
+      dark: this.dark,
+      // The phone itself moves so much that small steps drown in it.
+      shaky: this.sides.every((s) => s.calm > 0.9),
+      map: this.map,
+      feet: this.sides.map(({ level, need, moving, began, x, y }, i) => ({
+        level,
+        need,
+        moving,
+        began,
+        seen: this.seen,
+        x,
+        y,
+        started: !!steps[i]?.started,
+        fresh: !!steps[i]?.fresh, // not the second half of the same step
+        at: steps[i]?.at ?? null, // when a movement ended, usually the landing
+      })),
     };
   }
 }

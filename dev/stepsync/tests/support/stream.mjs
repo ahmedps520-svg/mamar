@@ -22,21 +22,28 @@ const W = 288,
   END = 10500;
 const self = fileURLToPath(import.meta.url);
 const total = Math.round(((END - START) * FPS) / 1000);
-// Steps at most 40 ms off the beat, like a decent player.
+// Steps at most 40 ms off the beat, like a decent player. Every step looks
+// different: small and high lifts, sideways steps and big toe taps.
 export function player(seed) {
   const rand = random(seed);
+  const styles = [
+    { kind: "stomp", height: 7, rise: 200, fall: 120 },
+    { kind: "stomp", height: 13, rise: 240, fall: 150 },
+    { kind: "stomp", height: 4, rise: 200, fall: 130, slide: 8 },
+    { kind: "tap", height: 9, rise: 190, fall: 90 },
+    { kind: "stomp", height: 8, rise: 200, fall: 120 },
+    { kind: "stomp", height: 4, rise: 200, fall: 130, slide: -8 },
+  ];
+  const made = [0, 0];
   const step = (lane, at) => ({
     lane,
     at,
-    kind: "tap",
-    height: 3.5 + 2.5 * rand(),
-    rise: 150 + 30 * rand(),
-    fall: 70 + 30 * rand(),
-    hold: 20 * rand(),
+    hold: 10 * rand(),
+    ...styles[made[lane]++ % styles.length],
   });
   return [
     step(0, -1900),
-    step(1, -1100),
+    step(1, -1000),
     ...makeChart("normal")
       .filter((n) => n.at < END - 400)
       .map((n) => step(n.lane, n.at + 80 * (rand() - 0.5))),
@@ -104,17 +111,6 @@ export async function serve(looks) {
   return {
     url: "http://127.0.0.1:" + server.address().port + "/",
     size: { W, H, FPS, START, total },
-    // Average toe positions while the player waits.
-    toes(name) {
-      const scene = new Scene(options(looks[name]));
-      const all = Array.from({ length: 15 }, (_, i) =>
-        scene.toes(START + i * 100),
-      );
-      return [0, 1].map((lane) => ({
-        x: all.reduce((s, t) => s + t[lane].x / all.length, 0),
-        y: all.reduce((s, t) => s + t[lane].y / all.length, 0),
-      }));
-    },
     close: () => server.close(),
   };
 }
@@ -128,7 +124,11 @@ export function fakeCamera({ url, size: { W, H, FPS, START, total }, clip }) {
     Math.max(0, Math.min(total - 1, Math.round(((t - START) * FPS) / 1000)));
   window.cam = { mode: "idle", since: performance.now() };
   window.act = (mode) =>
-    Object.assign(window.cam, { mode, since: performance.now() });
+    Object.assign(window.cam, {
+      mode,
+      since: performance.now(),
+      from: window.cam.t,
+    });
   // The clip follows the song from the moment the round starts.
   addEventListener("DOMContentLoaded", () =>
     new MutationObserver(() => {
@@ -153,14 +153,15 @@ export function fakeCamera({ url, size: { W, H, FPS, START, total }, clip }) {
       const { mode, since } = window.cam;
       const age = performance.now() - since;
       if (mode === "blank") {
-        ctx.fillStyle = "#aaa";
+        ctx.fillStyle = "#050505"; // a hand over the lens
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         return;
       }
       let t = age;
-      if (mode === "practice") t = Math.min(-300, age - 2300);
+      if (mode === "practice") t = Math.min(-300, window.cam.from + age);
       // Rock back and forth through a stretch without steps.
       if (mode === "idle") t = START + 1400 - Math.abs((age % 2800) - 1400);
+      window.cam.t = t;
       const frame = at(t) * W * H * 3;
       for (let i = 0, k = frame; i < pixels.data.length; i += 4) {
         pixels.data[i] = data[k++];
@@ -177,8 +178,11 @@ export function fakeCamera({ url, size: { W, H, FPS, START, total }, clip }) {
     window.stream = canvas.captureStream(FPS);
     const track = window.stream.getVideoTracks()[0];
     let light = false;
-    track.getCapabilities = () => ({ torch: !window.noLight });
-    track.getSettings = () => ({ torch: light, facingMode: "environment" });
+    const facing = constraints.video.facingMode.ideal;
+    track.getCapabilities = () => ({
+      torch: !window.noLight && facing === "environment",
+    });
+    track.getSettings = () => ({ torch: light, facingMode: facing });
     track.applyConstraints = async ({ advanced }) => {
       if (window.blockLight) throw new DOMException("Busy", "NotReadableError");
       light = advanced[0].torch;

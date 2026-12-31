@@ -1,19 +1,14 @@
-// Everything drawn on top of the live camera picture. Rings sit around the
-// toes and labels above them, so the feet themselves always stay visible.
+// Everything drawn on top of the live camera picture. The picture is split
+// into a left and a right side. Whatever moves there lights up.
 const lanes = [
-  { color: "#ff4c8d", pale: "#ffd0e1", letter: "L" },
-  { color: "#22e4ff", pale: "#d3fbff", letter: "R" },
+  { color: "#ff4c8d", pale: "#ffd0e1", rgb: "255,76,141", letter: "L" },
+  { color: "#22e4ff", pale: "#d3fbff", rgb: "34,228,255", letter: "R" },
 ];
 const good = "#5dffd2";
-const results = {
-  PERFECT: ["PERFECT", "#ffe14a"],
-  GOOD: ["GOOD", good],
-  HOLD: ["HOLD", good],
-  EXTRA: ["EXTRA", "#ff9a5c"],
-  "WRONG FOOT": ["OTHER FOOT", "#ff9a5c"],
-};
-const FLASH = 460; // ms
+const shines = { PERFECT: "#ffe14a", GOOD: good };
+const FLASH = 520; // ms
 const TAU = Math.PI * 2;
+const ink = "#12052e";
 
 // The sole of a right shoe, toes up, 240 units long.
 let sole;
@@ -31,156 +26,214 @@ export function footprint() {
   return sole;
 }
 
-// Shows where to put a foot that has not been found yet.
-function outline(ctx, lane, x, y, size, now) {
-  const { color, letter } = lanes[lane];
-  ctx.save();
-  ctx.translate(x, y + size * 0.42);
-  ctx.scale(((lane ? 1 : -1) * size) / 240, size / 240);
-  ctx.rotate(0.09);
-  ctx.globalAlpha = 0.72 + 0.28 * Math.sin(now / 260);
-  ctx.fillStyle = color + "38";
-  ctx.fill(footprint());
-  ctx.lineWidth = 7;
-  ctx.setLineDash([20, 12]);
-  ctx.lineCap = "round";
-  ctx.strokeStyle = "#12052eb0";
-  ctx.stroke(footprint());
-  ctx.lineWidth = 4.5;
-  ctx.strokeStyle = color;
-  ctx.stroke(footprint());
-  ctx.restore();
-  ctx.save();
-  ctx.font = `900 ${size * 0.2}px Barlow,sans-serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.lineWidth = 5;
-  ctx.lineJoin = "round";
-  ctx.strokeStyle = "#12052ecc";
-  ctx.strokeText(letter, x, y + size * 0.22);
-  ctx.fillStyle = "#fff";
-  ctx.fillText(letter, x, y + size * 0.22);
-  ctx.restore();
-}
-
-function circle(ctx, r, color, width, from = 0, to = TAU) {
+function circle(ctx, r, color, width) {
   ctx.beginPath();
-  ctx.arc(0, 0, r, from, to);
+  ctx.arc(0, 0, r, 0, TAU);
   ctx.lineWidth = width;
   ctx.strokeStyle = color;
   ctx.stroke();
 }
 
-// `cue` tells when the next block for this foot lands, from 0 (far) to 1.
-function ring(ctx, lane, foot, r, { cue, hit, now, setup }) {
-  const { color, pale, letter } = lanes[lane];
-  const age = hit ? (now - hit.at) / FLASH : 1;
-  const lit = age < 1;
-  const [label, shine] = (lit && results[hit.text]) || ["", good];
-  const lift = foot.raised ? Math.max(0.55, foot.motion) : foot.motion * 0.6;
+// A soft dot in the color of a side, drawn once and then reused.
+const dots = [];
+function dot(lane) {
+  if (dots[lane]) return dots[lane];
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  const fill = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  fill.addColorStop(0, `rgba(${lanes[lane].rgb},1)`);
+  fill.addColorStop(0.45, `rgba(${lanes[lane].rgb},.55)`);
+  fill.addColorStop(1, `rgba(${lanes[lane].rgb},0)`);
+  ctx.fillStyle = fill;
+  ctx.fillRect(0, 0, 64, 64);
+  return (dots[lane] = canvas);
+}
+
+// Light up exactly the parts of the picture that moved.
+function movement(ctx, { map, place, divider, feet }) {
+  if (!map) return;
+  const { cols, rows, cells } = map;
+  const a = place({ x: 0, y: 0 }),
+    b = place({ x: 1 / cols, y: 1 / rows });
+  const w = b.x - a.x,
+    h = b.y - a.y;
   ctx.save();
-  if (lit) {
-    // A step throws two waves outward from the toes.
-    const ease = 1 - (1 - age) ** 3;
-    ctx.globalAlpha = 1 - age;
-    circle(ctx, r * (1 + 1.25 * ease), shine, r * 0.24 * (1 - age));
-    circle(ctx, r * (1 + 0.6 * ease), "#ffffff", r * 0.13 * (1 - age));
-    ctx.globalAlpha = 0.42 * (1 - age) ** 2;
-    ctx.fillStyle = shine;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 1.1, 0, TAU);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-  }
-  if (cue > 0 && cue < 1) {
-    // Closes in on the ring and meets it exactly on the beat.
-    ctx.globalAlpha = Math.min(1, cue * 2.2);
-    circle(ctx, r * (1 + 1.5 * (1 - cue)), "#12052e88", r * 0.17);
-    circle(ctx, r * (1 + 1.5 * (1 - cue)), pale, r * 0.085);
-    ctx.globalAlpha = 1;
-  }
-  const size = r * (1 + 0.16 * lift + (lit ? 0.12 * (1 - age) : 0));
-  const tint = lit ? shine : color;
-  circle(ctx, size, "#12052eb8", r * (0.2 + 0.12 * lift));
-  circle(ctx, size, tint, r * (0.1 + 0.13 * lift));
-  if (foot.raised && !lit) circle(ctx, size, "#ffffff", r * 0.07);
-  if (cue >= 1) {
-    // Holding: the white arc runs out when the toes may come down.
-    const left = Math.max(0, 2 - cue);
-    circle(
-      ctx,
-      size,
-      "#ffffff",
-      r * 0.16,
-      -Math.PI / 2,
-      -Math.PI / 2 + TAU * left,
+  ctx.globalCompositeOperation = "lighter";
+  cells.forEach((v, i) => {
+    const x = i % cols,
+      lane = +((x + 0.5) / cols > divider);
+    if (v < 0.25 || !feet[lane].moving) return;
+    ctx.globalAlpha = Math.min(0.75, v * 0.55);
+    ctx.drawImage(
+      dot(lane),
+      a.x + (x - 0.7) * w,
+      a.y + (((i / cols) | 0) - 0.7) * h,
+      2.4 * w,
+      2.4 * h,
     );
-  }
-  if (setup && !foot.raised && !lit) {
-    // A fine cross makes it easy to see whether the ring is on the toe tip.
-    ctx.strokeStyle = color + "c0";
-    ctx.lineWidth = Math.max(1, r * 0.04);
-    ctx.beginPath();
-    for (const [x, y] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
-      ctx.moveTo(x * r * 0.72, y * r * 0.72);
-      ctx.lineTo(x * r * 0.42, y * r * 0.42);
-    }
-    ctx.stroke();
-  }
-  const badge = r * 0.36;
-  ctx.translate(0, -size - badge * 0.55);
-  ctx.beginPath();
-  ctx.arc(0, 0, badge, 0, TAU);
-  ctx.fillStyle = tint;
-  ctx.fill();
-  ctx.lineWidth = r * 0.06;
-  ctx.strokeStyle = "#12052ed0";
-  ctx.stroke();
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#12052e";
-  ctx.font = `900 ${badge * 1.35}px Barlow,sans-serif`;
-  ctx.fillText(lit ? "✓" : letter, 0, badge * 0.08);
-  if (label && !setup) {
-    ctx.globalAlpha = Math.min(1, 2.4 * (1 - age));
-    ctx.translate(0, -badge * 1.75 - r * 0.3 * age);
-    ctx.font = `900 ${Math.max(13, r * 0.46)}px Barlow,sans-serif`;
-    ctx.lineJoin = "round";
-    ctx.lineWidth = r * 0.16;
-    ctx.strokeStyle = "#12052ee0";
-    ctx.strokeText(label, 0, 0);
-    ctx.fillStyle = shine;
-    ctx.fillText(label, 0, 0);
-  }
+  });
   ctx.restore();
 }
 
-// `place` turns a spot in the video (0 to 1) into a spot in the panel.
-export function drawFeet(
-  ctx,
-  { width, feet, place, scale, cues, hits, now, setup },
-) {
-  const r = Math.max(21, width * scale * 0.088);
-  feet.forEach((foot, lane) => {
-    if (!foot.found) {
-      if (!setup) return;
-      const other = feet[1 - lane];
-      const spot = place({
-        x: lane ? 0.7 : 0.3,
-        y: other.found ? other.y : 0.5,
-      });
-      outline(ctx, lane, spot.x, spot.y, width * 0.52, now);
-      return;
-    }
-    const spot = place(foot);
+function text(ctx, value, x, y, size, color) {
+  ctx.font = `900 ${size}px Barlow,sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = size * 0.28;
+  ctx.strokeStyle = ink + "e0";
+  ctx.strokeText(value, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(value, x, y);
+}
+
+function side(ctx, lane, box, view) {
+  const { feet, glow, cues, hits, setup, now, place, toes } = view;
+  const { color, pale, rgb, letter } = lanes[lane];
+  const { left, right, height } = box;
+  const width = right - left,
+    foot = feet[lane],
+    hit = hits[lane],
+    age = hit ? Math.min(1, (now - hit.at) / FLASH) : 1,
+    shine = shines[hit?.text] || good,
+    lit = glow[lane];
+  // The whole side brightens with the movement in it.
+  ctx.fillStyle = `rgba(${rgb},${(0.05 + 0.2 * lit).toFixed(3)})`;
+  ctx.fillRect(left, 0, width, height);
+  const border = 3 + 5 * lit;
+  ctx.lineWidth = border;
+  ctx.strokeStyle = `rgba(${rgb},${(0.5 + 0.5 * lit).toFixed(3)})`;
+  ctx.strokeRect(
+    left + border / 2,
+    border / 2,
+    width - border,
+    height - border,
+  );
+  if (age < 1) {
+    // Every step leaves a footprint where the foot moved.
+    const spot = place(hit);
+    const size = Math.min(width * 0.95, height * 0.62);
     ctx.save();
-    ctx.translate(spot.x, spot.y);
-    ring(ctx, lane, foot, r, { cue: cues[lane], hit: hits[lane], now, setup });
+    ctx.globalAlpha = 1 - age ** 2;
+    ctx.translate(
+      Math.max(left + size * 0.22, Math.min(spot.x, right - size * 0.22)),
+      Math.max(size * 0.5, Math.min(spot.y, height - size * 0.5)),
+    );
+    ctx.scale(((lane ? 1 : -1) * size) / 240, (toes * size) / 240);
+    ctx.fillStyle = shine + "70";
+    ctx.fill(footprint());
+    ctx.lineWidth = 16;
+    ctx.strokeStyle = ink + "a0";
+    ctx.stroke(footprint());
+    ctx.lineWidth = 9;
+    ctx.strokeStyle = shine;
+    ctx.stroke(footprint());
     ctx.restore();
-  });
+  }
+  const cue = cues[lane];
+  const r = Math.min(width * 0.27, height * 0.24);
+  if (!setup) {
+    // Closes in on the inner circle and meets it exactly on the beat.
+    ctx.save();
+    ctx.translate((left + right) / 2, height * 0.52);
+    const near = Math.max(0, cue);
+    ctx.globalAlpha = 0.35 + 0.65 * near;
+    circle(ctx, r, ink + "a0", r * 0.17);
+    circle(ctx, r, color, r * 0.08);
+    if (cue > 0) {
+      ctx.globalAlpha = Math.min(1, cue * 2.2);
+      circle(ctx, r * (1 + 1.1 * (1 - cue)), ink + "90", r * 0.2);
+      circle(ctx, r * (1 + 1.1 * (1 - cue)), pale, r * 0.11);
+    }
+    if (age < 1) {
+      const ease = 1 - (1 - age) ** 3;
+      ctx.globalAlpha = 1 - age;
+      circle(ctx, r * (1 + 0.9 * ease), shine, r * 0.3 * (1 - age));
+    }
+    ctx.restore();
+  }
+  if (setup) {
+    // The meter shows how strong the movement is. Past the mark it counts.
+    const tall = height * 0.44,
+      x = lane ? right - 19 : left + 11,
+      y = (height + tall) / 2;
+    ctx.fillStyle = ink + "c8";
+    ctx.beginPath();
+    ctx.roundRect(x - 2, y - tall - 2, 12, tall + 4, 6);
+    ctx.fill();
+    const level = Math.min(1, Math.sqrt(foot.level / 14));
+    ctx.fillStyle = foot.moving ? good : color;
+    ctx.beginPath();
+    ctx.roundRect(x, y - tall * level, 8, tall * level, 4);
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(
+      x - 3,
+      y - tall * Math.min(1, Math.sqrt(foot.need / 14)) - 1,
+      14,
+      2.5,
+    );
+  }
+  const badge = Math.max(13, Math.min(20, width * 0.12));
+  const bx = lane ? right - badge - 9 : left + badge + 9;
+  ctx.beginPath();
+  ctx.arc(bx, badge + 9, badge * (1 + 0.18 * lit), 0, TAU);
+  ctx.fillStyle = foot.moving ? "#fff" : color;
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = ink + "d0";
+  ctx.stroke();
+  ctx.font = `900 ${badge * 1.3}px Barlow,sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = ink;
+  ctx.fillText(letter, bx, badge + 10);
+  if (age < 1 && !setup && hit.text in shines) {
+    ctx.globalAlpha = Math.min(1, 2.4 * (1 - age));
+    const size = Math.max(14, Math.min(26, width * 0.125));
+    text(
+      ctx,
+      hit.text,
+      (left + right) / 2 + (lane ? -1 : 1) * badge, // beside the letter
+      height * 0.17 - 8 * age,
+      size,
+      shine,
+    );
+    ctx.globalAlpha = 1;
+  }
+}
+
+// `place` turns a spot in the video (0 to 1) into a spot in the panel.
+export function drawSides(ctx, view) {
+  const { width, height, divider, setup } = view;
+  const middle = divider * width;
+  movement(ctx, view);
+  side(ctx, 0, { left: 0, right: middle, height }, view);
+  side(ctx, 1, { left: middle, right: width, height }, view);
+  ctx.fillStyle = ink + "b0";
+  ctx.fillRect(middle - 3, 0, 6, height);
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(middle - 1.25, 0, 2.5, height);
+  if (!setup) return;
+  // A grip to drag the line between the feet.
+  ctx.save();
+  ctx.translate(middle, height / 2);
+  ctx.beginPath();
+  ctx.arc(0, 0, 17, 0, TAU);
+  ctx.fillStyle = "#fff";
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = ink + "d0";
+  ctx.stroke();
+  ctx.beginPath();
+  for (const d of [-1, 1]) {
+    ctx.moveTo(d * 4, -5);
+    ctx.lineTo(d * 9, 0);
+    ctx.lineTo(d * 4, 5);
+  }
+  ctx.lineCap = ctx.lineJoin = "round";
+  ctx.strokeStyle = ink;
+  ctx.stroke();
+  ctx.restore();
 }

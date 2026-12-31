@@ -453,6 +453,9 @@ label,
   height: 100%;
   object-fit: fill;
 }
+#view video.mirrored {
+  transform: scaleX(-1);
+}
 #feed > canvas {
   position: absolute;
   inset: 0;
@@ -463,9 +466,6 @@ label,
   width: min(100%, calc(45dvh * var(--ratio, 0.75)));
   container-type: inline-size;
   touch-action: none;
-}
-#preview canvas {
-  cursor: crosshair;
 }
 #guide p + p {
   margin-top: 10px;
@@ -514,7 +514,7 @@ label,
   justify-content: flex-end;
   inset: auto 6px 6px;
 }
-#hud #recenter,
+#hud #flip,
 #hud #torch span,
 #hud #torch.unsupported {
   display: none;
@@ -749,19 +749,8 @@ progress::-webkit-progress-value {
   #cameraTools {
     inset: auto 6px 6px;
   }
-  #cameraTools .unsupported svg {
+  #cameraTools .unsupported {
     display: none;
-  }
-}
-@container (max-width:175px) {
-  #cameraTools #recenter {
-    font-size: 0;
-    width: 44px;
-    flex-shrink: 0;
-    gap: 0;
-  }
-  #recenter svg {
-    font-size: 16px;
   }
 }
 

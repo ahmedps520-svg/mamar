@@ -1,4 +1,4 @@
-// Ask for the rear camera without requiring the browser to expose its orientation.
+// Ask for a camera without requiring the browser to expose its orientation.
 // Some iOS web views support capture but cannot satisfy exact facingMode.
 const denied = new Set([
   "NotAllowedError",
@@ -8,7 +8,7 @@ const denied = new Set([
 const rearLabel =
   /\b(back|rear|environment|arrière|trasera|rückkamera)\b|خلف|背面|后置/i;
 const frontLabel = /\b(front|facetime|selfie|avant|frontal)\b|أمام|前面|前置/i;
-const looksFront = (track) => {
+export const looksFront = (track) => {
   const facing = track.getSettings?.().facingMode;
   return facing ? facing === "user" : frontLabel.test(track.label);
 };
@@ -79,7 +79,7 @@ async function cameras(media) {
   }
 }
 
-export async function openRearCamera(media, active) {
+export async function openCamera(media, active, front = false) {
   if (!media?.getUserMedia)
     throw new DOMException("Camera API missing", "NoCaptureAPI");
   const request = (video) => media.getUserMedia({ video, audio: false });
@@ -88,7 +88,7 @@ export async function openRearCamera(media, active) {
     // The 4:3 modes see the widest strip of floor in front of the player. More
     // frames a second make each landing easier to time.
     stream = await request({
-      facingMode: { ideal: "environment" },
+      facingMode: { ideal: front ? "user" : "environment" },
       width: { ideal: 1024 },
       height: { ideal: 768 },
       frameRate: { ideal: 60 },
@@ -107,9 +107,10 @@ export async function openRearCamera(media, active) {
       throw error;
     const inputs = await cameras(media);
     if (!active()) return null;
-    const rear = inputs.find((d) => rearLabel.test(d.label));
+    const label = front ? frontLabel : rearLabel;
+    const wanted = inputs.find((d) => label.test(d.label));
     stream = await request(
-      rear ? { deviceId: { exact: rear.deviceId } } : true,
+      wanted ? { deviceId: { exact: wanted.deviceId } } : true,
     );
   }
   if (!active()) {
@@ -121,7 +122,7 @@ export async function openRearCamera(media, active) {
     stopStream(stream);
     throw new DOMException("No video track", "NotFoundError");
   }
-  if (!looksFront(track)) return stream;
+  if (front || !looksFront(track)) return stream;
 
   // Device labels may only be exposed after permission is granted. Release the
   // first stream before opening another one, as WebKit can mute concurrent feeds.

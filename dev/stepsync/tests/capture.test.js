@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   cameraIssue,
-  openRearCamera,
+  openCamera,
   supportsTorch,
   setTorch,
 } from "../src/capture.js";
@@ -21,7 +21,7 @@ function stream(facingMode, deviceId) {
 test("capture relaxes unsupported constraints and requests video only", async () => {
   let calls = 0;
   const actual = stream("environment", "back");
-  const selected = await openRearCamera(
+  const selected = await openCamera(
     {
       async getUserMedia({ audio, video }) {
         assert.equal(audio, false);
@@ -41,7 +41,7 @@ test("capture relaxes unsupported constraints and requests video only", async ()
 test("if the browser gives a selfie camera, release it before switching to the rear", async () => {
   const front = stream("user", "front"),
     back = stream("environment", "back");
-  const selected = await openRearCamera(
+  const selected = await openCamera(
     {
       async getUserMedia({ video }) {
         if (!video.deviceId) return front;
@@ -61,7 +61,7 @@ test("denial never retries automatically, blocked playback has its own recovery"
   let calls = 0;
   const denied = new DOMException("denied", "NotAllowedError");
   await assert.rejects(
-    openRearCamera(
+    openCamera(
       {
         async getUserMedia() {
           calls++;
@@ -79,7 +79,7 @@ test("denial never retries automatically, blocked playback has its own recovery"
 test("leaving during the permission prompt stops the stream on arrival", async () => {
   const back = stream("environment", "back");
   assert.equal(
-    await openRearCamera({ getUserMedia: async () => back }, () => false),
+    await openCamera({ getUserMedia: async () => back }, () => false),
     null,
   );
   assert.ok(back.getTracks()[0].stopped);
@@ -105,4 +105,16 @@ test("torch control is specific to the active camera and checks ignored constrai
   assert.equal(supportsTorch(track), false);
   await assert.rejects(setTorch(track, true), { name: "NotSupportedError" });
   assert.equal(supportsTorch({}), false);
+});
+
+test("the front camera is only used when asked for", async () => {
+  const front = stream("user", "front");
+  const media = {
+    async getUserMedia({ video }) {
+      assert.equal(video.facingMode.ideal, "user");
+      return front;
+    },
+  };
+  assert.equal(await openCamera(media, () => true, true), front);
+  assert.equal(front.getVideoTracks()[0].stopped, false);
 });

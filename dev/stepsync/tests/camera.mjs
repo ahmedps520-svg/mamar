@@ -74,11 +74,8 @@ const snap = async (page, label) => {
     });
 };
 const ready = (page) => page.waitForSelector("#cameraPlay:enabled");
-const count = (page, id, n) =>
-  page.waitForFunction(
-    ([id, n]) => document.getElementById(id).textContent === n,
-    [id, n],
-  );
+const says = (page, text) =>
+  page.locator("#status", { hasText: text }).waitFor();
 // The clip holds twelve steps in the first ten seconds of the song.
 async function song(page, label) {
   await page.waitForFunction(
@@ -109,23 +106,25 @@ async function complete() {
   await snap(page, "advanced");
   await page.click('[value="normal"]');
   await page.click("#begin");
-  // Nothing to see yet. Two footprints show where to stand.
-  await page.getByText("Point down at both feet").waitFor();
+  await says(page, "Too dark");
   assert.equal(await page.locator("#cameraPlay").isDisabled(), true);
-  await snap(page, "guide");
   const { video, audio } = await page.evaluate(() => window.constraints);
   assert.equal(video.facingMode.ideal, "environment");
   assert.equal(video.width.ideal / video.height.ideal, 4 / 3);
   assert.equal(audio, false);
-  // The rings find both feet without a touch or a practice tap.
+  // Start is available as soon as there is a picture. Nothing to line up.
   await page.evaluate(() => act("idle"));
   await ready(page);
-  await page.getByText("Ready to play").waitFor();
+  await says(page, "One foot on each side of the line");
   await snap(page, "align");
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator("#leftCount").innerText(), "0");
+  assert.equal(await page.locator("#rightCount").innerText(), "0");
   await page.evaluate(() => act("practice"));
-  await count(page, "leftCount", "1");
-  await count(page, "rightCount", "1");
+  await says(page, "Now move your right foot");
+  await says(page, "Ready to play");
+  assert.equal(await page.locator("#leftCount").innerText(), "1");
+  assert.equal(await page.locator("#rightCount").innerText(), "1");
   await snap(page, "practice");
   await page.click("#quickSense");
   assert.match(await page.locator("#quickSense").innerText(), /High/);
@@ -133,8 +132,6 @@ async function complete() {
   await page.click("#quickSense");
   await page.click("#torch");
   await page.waitForSelector('#torch[aria-pressed="true"]');
-  await ready(page);
-  await snap(page, "light");
   await page.click("#torch");
   await page.waitForSelector('#torch[aria-pressed="false"]');
   await page.evaluate(() => (window.blockLight = true));
@@ -143,19 +140,18 @@ async function complete() {
   await page.evaluate(() => (window.blockLight = false));
   await page.click("#torch");
   await page.waitForSelector('#torch[aria-pressed="true"]');
-  await page.click("#recenter");
-  assert.equal(await page.locator("#leftCount").innerText(), "0");
   await page.evaluate(() => act("idle"));
-  await ready(page);
   await page.waitForTimeout(500);
   await page.click("#cameraPlay");
   await page.waitForSelector('#hud #torch[aria-pressed="true"]');
   await page.click("#torch");
   await page.waitForSelector('#hud #torch[aria-pressed="false"]');
-  await page.waitForTimeout(1950);
+  await page.waitForTimeout(1780);
   await snap(page, "feet");
-  await song(page, "Wooden floor, rings placed automatically");
-  // Losing the feet pauses the round and switches the camera off.
+  await page.waitForTimeout(170);
+  await snap(page, "hit");
+  await song(page, "Wooden floor");
+  // Covering the lens pauses the round and switches the camera off.
   await page.evaluate(() => act("blank"));
   await page.waitForSelector("#paused:visible");
   assert.equal(
@@ -171,12 +167,8 @@ async function complete() {
   await ready(page);
   assert.equal(await page.locator("#torch").isDisabled(), true);
   await page.setViewportSize({ width: 320, height: 568 });
+  await page.waitForTimeout(100);
   await snap(page, "small-align");
-  await page.evaluate(() => act("blank"));
-  await page.waitForSelector("#cameraPlay:disabled");
-  await snap(page, "missing");
-  await page.evaluate(() => act("idle"));
-  await ready(page);
   await page.click("#cameraPlay");
   await page.waitForSelector("#hud:visible");
   assert.equal(await page.locator("#torch").isVisible(), false);
@@ -184,33 +176,43 @@ async function complete() {
   assert.deepEqual(page.errors, []);
 }
 
-// Direct camera setup, rings placed by hand, and a browser that stops
-// sending frame callbacks.
+// Direct camera setup, the front camera, a line dragged by hand, and a browser
+// that stops sending frame callbacks.
 async function manual() {
   const page = await open("rug", "camera.html", { width: 390, height: 740 });
   await page.click("#begin");
   await ready(page);
+  await page.click("#flip");
+  await page.waitForFunction(
+    () => window.constraints.video.facingMode.ideal === "user",
+  );
+  await ready(page);
+  await page
+    .locator("#framing", { hasText: "Step back until you see both feet" })
+    .waitFor();
+  assert.equal(await page.locator("video.mirrored").count(), 1);
+  assert.equal(await page.locator("#torch").isDisabled(), true);
+  await snap(page, "front");
+  await page.click("#flip");
+  await page.waitForFunction(
+    () => window.constraints.video.facingMode.ideal === "environment",
+  );
+  await ready(page);
+  assert.equal(await page.locator("video.mirrored").count(), 0);
   await page.evaluate(() => (window.stall = true));
   await page.waitForTimeout(350);
-  await snap(page, "rug-auto");
   const { x, y, width, height } = await page
     .locator("#preview canvas")
     .boundingBox();
-  const start = feed.toes("rug");
-  for (const toe of start) {
-    // Touch well beside the foot, then drag the ring onto the toes.
-    const to = [x + width * toe.x, y + height * toe.y];
-    await page.mouse.move(to[0], to[1] - 40);
-    await page.mouse.down();
-    await page.mouse.move(to[0], to[1] - 15);
-    await page.mouse.move(to[0], to[1]);
-    await page.mouse.up();
-    assert.equal(await page.locator("#cameraPlay").isEnabled(), true);
-  }
-  await snap(page, "rug-manual");
+  await page.mouse.move(x + width * 0.5, y + height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(x + width * 0.6, y + height * 0.5);
+  await page.mouse.move(x + width * 0.52, y + height * 0.5);
+  await page.mouse.up();
+  await snap(page, "line");
   await page.click("#cameraPlay");
   await page.waitForSelector("#hud:visible");
-  await song(page, "Patterned rug, rings placed by hand");
+  await song(page, "Patterned rug, line set by hand, no frame callbacks");
   await snap(page, "rug-score");
   await page.click("#pauseBtn");
   assert.deepEqual(page.errors, []);
@@ -219,7 +221,7 @@ try {
   await complete();
   await manual();
   console.log(
-    "Rear camera, automatic setup, flashlight controls and errors, steps in time with the song, tracking loss, resume and camera shutdown passed",
+    "Rear and front camera, setup, flashlight controls and errors, steps in time with the song, covered lens, resume and camera shutdown passed",
   );
 } finally {
   await browser.close();

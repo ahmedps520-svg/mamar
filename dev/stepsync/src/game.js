@@ -70,7 +70,6 @@ export function makeChart(level) {
 }
 
 export class Round {
-  // A stray movement in front of a camera costs points, but not the combo.
   constructor(
     level,
     report,
@@ -79,7 +78,9 @@ export class Round {
     camera = false,
   ) {
     this.duration = length;
-    this.notes = chart;
+    // The camera follows movement. It cannot see a foot being held up, so
+    // every block is a step there.
+    this.notes = camera ? chart.map((n) => ({ ...n, hold: 0 })) : chart;
     this.level = level;
     this.camera = camera;
     this.window = levels[level].window;
@@ -105,11 +106,10 @@ export class Round {
     }
     return best;
   }
-  press(lane, time, gesture = "any") {
+  // Touch and keyboard.
+  press(lane, time) {
     const n = this.nearest(time, lane);
-    // Camera lifts can initiate a hold. They are not attempts on regular notes.
-    if (gesture === "hold" && !n?.hold) return false;
-    if (!n || (n.hold && gesture === "tap")) {
+    if (!n) {
       this.stray(lane, time, !!this.nearest(time, 1 - lane));
       return false;
     }
@@ -121,6 +121,31 @@ export class Round {
     } else this.finish(n, true);
     return true;
   }
+  // Camera. A step counts by the moment the foot starts to move or the moment
+  // it lands, whichever is closer to the beat. Movement without a block costs
+  // nothing. Returns the block it belongs to.
+  step(lane, time, landing) {
+    const n = this.nearest(time, lane);
+    if (!n) return null;
+    const offset = time - n.at;
+    if (!(Math.abs(offset) >= Math.abs(n.offset))) {
+      n.offset = offset;
+      n.hint = landing;
+      n.perfect = Math.abs(offset) <= levels[this.level].perfect;
+    }
+    // An early step can still get better, a late one cannot.
+    if (n.perfect || offset > 0) this.finish(n, true);
+    return n;
+  }
+  // A foot that is on the move while its block arrives has made that step,
+  // however long the movement takes.
+  moving(lane, time) {
+    for (const n of this.notes) {
+      if (n.at > time) break;
+      if (n.done || n.lane !== lane || time > n.at + this.window) continue;
+      n.offset ??= this.window;
+    }
+  }
   // The block for the other foot stays in play, so stepping with the correct
   // foot right after still counts.
   stray(lane, time, wrong) {
@@ -129,7 +154,7 @@ export class Round {
       time >= this.notes[0].at - this.window &&
       time < this.notes.at(-1).at + this.window;
     if (strict) {
-      if (!this.camera) this.combo = 0;
+      this.combo = 0;
       this.extras++;
       this.score = Math.max(0, this.score - 40);
     }
@@ -146,6 +171,10 @@ export class Round {
           n.released ??= time;
           if (time - n.released >= frameGrace) this.finish(n, false);
         }
+      } else if (this.camera && n.offset !== undefined) {
+        // Wait for the landing, which may turn a good step into a perfect one.
+        if (time > n.at + levels[this.level].perfect + frameGrace)
+          this.finish(n, true);
       } else if (time > n.at + this.window + frameGrace) this.finish(n, false);
     }
   }
@@ -165,6 +194,7 @@ export class Round {
       (note.perfect ? 100 : 60) +
       (note.hold ? 50 : 0) +
       Math.min(10, this.combo - 1) * 5;
-    this.report(note.perfect ? "PERFECT" : "GOOD", note.lane, note.offset);
+    const late = this.camera && !note.hint ? 0 : note.offset;
+    this.report(note.perfect ? "PERFECT" : "GOOD", note.lane, late);
   }
 }
