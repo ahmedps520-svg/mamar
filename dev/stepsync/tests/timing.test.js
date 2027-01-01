@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Timing } from "../src/timing.js";
-import { makeChart } from "../src/game.js";
+import { findSong, songChart } from "../src/songs.js";
+
+const makeChart = (level) => songChart(findSong("copper-lamp"), level);
 
 for (const late of [-60, 0, 90, 140])
   test(`a constant ${late} ms difference is learned within a few steps`, () => {
@@ -9,7 +11,6 @@ for (const late of [-60, 0, 90, 140])
     const notes = makeChart("normal");
     let n = 0;
     for (const note of notes.slice(0, 24)) {
-      if (note.hold) continue;
       const wobble = [18, -25, 6, -12, 30, -17][n++ % 6];
       timing.learn(notes, note.lane, note.at + late + wobble);
     }

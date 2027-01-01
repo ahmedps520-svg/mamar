@@ -2,7 +2,8 @@
 // Start the built preview first. The first run renders the clips (about 20 s).
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
-import { serve, fakeCamera } from "./support/stream.mjs";
+import { serve, fakeCamera, blocks } from "./support/stream.mjs";
+import { findSong, songChart } from "../src/songs.js";
 
 const looks = {
   wood: {
@@ -55,6 +56,7 @@ async function open(clip, path, viewport) {
     };
     // Keep every judgement for the checks below.
     window.calls = [];
+    window.gains = [];
     addEventListener("DOMContentLoaded", () => {
       if (window !== top) return; // the page with the terms
       const text = document.getElementById("judgment");
@@ -62,6 +64,16 @@ async function open(clip, path, viewport) {
         if (/PERFECT|GOOD|MISS|EXTRA|WRONG/.test(text.textContent))
           calls.push(text.textContent);
       }).observe(text, { childList: true });
+      // Two blocks at once share one word, but each adds to the score.
+      const score = document.getElementById("score");
+      let before = 0;
+      new MutationObserver((list) => {
+        for (const { addedNodes } of list) {
+          const now = Number(addedNodes[0]?.data ?? before);
+          if (now > before) gains.push(now - before);
+          before = now;
+        }
+      }).observe(score, { childList: true });
     });
   });
   await page.addInitScript(fakeCamera, {
@@ -81,23 +93,40 @@ const snap = async (page, label) => {
 const ready = (page) => page.waitForSelector("#cameraPlay:enabled");
 const says = (page, text) =>
   page.locator("#status", { hasText: text }).waitFor();
-// The clip holds twelve steps in the first ten seconds of the song.
+// The player in the clip makes every step of the first ten seconds.
 async function song(page, label) {
+  if (process.env.SCREENSHOTS) {
+    const chart = songChart(findSong("step-sync"), "normal");
+    const until = (time) =>
+      page.waitForFunction((t) => performance.now() - cam.since > t, time);
+    const held = chart.find((n) => n.hold),
+      both = chart.find((n) => n.pair);
+    for (const [time, name] of [
+      [held.at + 700, "hold"],
+      [both.at - 260, "both"],
+    ].sort((a, b) => a[0] - b[0])) {
+      await until(time);
+      await snap(page, name + "-" + label.split(" ")[0]);
+    }
+  }
   await page.waitForFunction(
     () => performance.now() - cam.since > 10350,
     null,
     { timeout: 15000 },
   );
-  const { calls, score } = await page.evaluate(() => ({
+  const { calls, gains, score } = await page.evaluate(() => ({
     calls: window.calls,
+    gains: window.gains,
     score: Number(document.getElementById("score").textContent),
   }));
-  const hits = calls.filter((c) => /PERFECT|GOOD/.test(c)).length;
+  const hits = gains.filter((g) => g >= 60).length,
+    held = gains.filter((g) => g === 50).length;
   const stray = calls.filter((c) => /EXTRA|WRONG/.test(c)).length;
   console.log(
-    `${label}: ${hits} of 12 steps hit, ${stray} extra, score ${score}`,
+    `${label}: ${hits} of ${blocks} steps hit, ${held} held to the end, ${stray} extra, score ${score}`,
   );
-  assert.ok(hits >= 11, calls.join(" "));
+  assert.ok(hits >= blocks - 1, calls.join(" "));
+  assert.ok(held >= 1, calls.join(" "));
   assert.ok(stray <= 1, calls.join(" "));
 }
 
@@ -105,9 +134,10 @@ async function complete() {
   const page = await open("wood", "", { width: 390, height: 844 });
   await page.evaluate(() => act("blank"));
   await page.click("[data-open=setup]");
-  await page.getByText("72 notes · Mixed patterns").waitFor();
+  const notes = (level) => songChart(findSong("step-sync"), level).length;
+  await page.getByText(notes("normal") + " notes · Mixed patterns").waitFor();
   await page.click('[value="expert"]');
-  await page.getByText("107 notes · Fast runs").waitFor();
+  await page.getByText(notes("expert") + " notes · Fast runs").waitFor();
   await snap(page, "advanced");
   await page.click('[value="normal"]');
   await page.click("#begin");

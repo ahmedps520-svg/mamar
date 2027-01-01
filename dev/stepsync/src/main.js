@@ -69,7 +69,7 @@ function beat(time) {
   if (upload) return 1;
   const song = picked(),
     length = 60000 / song.bpm;
-  const since = song.original ? time : time - leadIn - timeOf(song, 0, 0);
+  const since = time - leadIn - timeOf(song, 0, 0);
   return since < 0 ? 1 : (since % length) / length;
 }
 async function loadTune() {
@@ -252,9 +252,9 @@ function save() {
       options[el.parentElement.dataset.choice] === el.value,
     );
   const difficulty = {
-    easy: "Steady beat",
+    easy: "Simple steps",
     normal: "Mixed patterns",
-    hard: "Quick doubles",
+    hard: "Quick swaps",
     expert: "Fast runs",
   }[options.level];
   $("chartInfo").textContent =
@@ -591,18 +591,8 @@ function trackingFrame(result, now) {
       ? Math.max(0.4, Math.min(1, foot.level / 9))
       : Math.min(0.12, foot.level / 20);
     down[i] = foot.moving;
-    if (state !== "playing") continue;
-    if (foot.started)
-      steps[i] = round.step(i, heard(foot.began) - timing.offset, false);
-    if (foot.at !== null) {
-      const beat = heard(foot.at),
-        offset = timing.offset;
-      // Learn from landings, unless this player steps off on the beat.
-      if (!steps[i]?.perfect) timing.learn(round.notes, i, beat);
-      round.step(i, beat - offset, true);
-      steps[i] = null;
-    } else if (foot.moving) round.moving(i, heard(foot.seen) - timing.offset);
   }
+  if (state === "playing") round.track(feet, heard, timing);
 }
 $("cameraPlay").onclick = () => {
   if (state !== "calibrate" || $("cameraPlay").disabled) return;
@@ -840,9 +830,9 @@ function announce(text, sub = "", color = "var(--yellow)") {
   if ($("streak").textContent !== sub) $("streak").textContent = sub;
 }
 function judge(text, i, offset = 0) {
-  const error = ["EXTRA", "WRONG FOOT", "MISS"].includes(text);
+  const error = ["EXTRA", "WRONG FOOT", "MISS", "LET GO"].includes(text);
   $("score").textContent = digits(round.score);
-  if (text !== "MISS") camera.mark(i, text);
+  if (!["MISS", "LET GO"].includes(text)) camera.mark(i, text);
   if (!error) {
     flashes[i] = performance.now();
     stamp(i, flashes[i], text === "PERFECT");
@@ -864,10 +854,33 @@ function judge(text, i, offset = 0) {
 function cues() {
   return [0, 1].map((lane) => {
     const n = round.notes.find((n) => !n.done && n.lane === lane);
-    if (!n) return 0;
-    if (n.active) return 1 + Math.max(0, (elapsed - n.at) / n.hold);
-    return Math.max(0, Math.min(0.999, 1 - (n.at - elapsed) / 900));
+    const limit = (x) => Math.max(0, Math.min(1, x));
+    return {
+      near: n && !n.active ? limit(1 - (n.at - elapsed) / 900) : 0,
+      held: n?.active ? limit((elapsed - n.at) / n.hold) : null,
+      pair: !!n?.pair,
+    };
   });
+}
+// What to do next, in a word or two.
+function direct() {
+  const holding = round.notes.find((n) => n.active && !n.done);
+  const next =
+    isCamera() &&
+    round.notes.find(
+      (n) => !n.done && !n.active && Math.abs(n.at - elapsed) < 850,
+    );
+  const combo = round.combo > 1 ? round.combo + "x COMBO" : "";
+  if (next?.pair) return announce("BOTH", combo, "#d9b8ff");
+  if (next)
+    return announce(
+      (next.hold ? "HOLD " : "") + (next.lane ? "RIGHT" : "LEFT"),
+      combo,
+      next.lane ? "#73f8ff" : "#ff77b0",
+    );
+  if (holding)
+    return announce("HOLD", combo, holding.lane ? "#73f8ff" : "#ff77b0");
+  announce("", combo);
 }
 let lastDraw = -Infinity;
 function frame(now) {
@@ -902,21 +915,15 @@ function frame(now) {
       else if (elapsed >= announceUntil) {
         if (elapsed < 1500) announce(String(3 - Math.floor(elapsed / 500)));
         else if (!isCamera() && elapsed < 1970) announce("GO!");
-        else if (round.notes.some((n) => n.active && !n.done)) announce("HOLD");
-        else {
-          const next = round.notes.find((n) => !n.done);
-          const cue = isCamera() && next && next.at - elapsed < 850;
-          const direction = cue ? (next.lane ? "RIGHT" : "LEFT") : "";
-          announce(
-            direction,
-            round.combo > 1 ? round.combo + "x COMBO" : "",
-            next?.lane ? "#73f8ff" : "#ff77b0",
-          );
-        }
+        else direct();
       }
     }
   }
-  camera.cues = state === "playing" ? cues() : [0, 0];
+  if (isCamera() && round) {
+    camera.cues = cues();
+    camera.motion.both =
+      state === "playing" && round.both(elapsed - timing.offset);
+  }
   camera.paint(performance.now());
   if (!panel.open && (round || now - lastDraw >= 32)) {
     render(

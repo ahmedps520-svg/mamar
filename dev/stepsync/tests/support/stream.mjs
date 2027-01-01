@@ -12,8 +12,9 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { Scene, random } from "./feet.js";
-import { makeChart } from "../../src/game.js";
+import { Scene } from "./feet.js";
+import { dancer } from "./dancer.js";
+import { findSong, songChart } from "../../src/songs.js";
 
 const W = 288,
   H = 384,
@@ -22,33 +23,23 @@ const W = 288,
   END = 10500;
 const self = fileURLToPath(import.meta.url);
 const total = Math.round(((END - START) * FPS) / 1000);
-// Steps at most 40 ms off the beat, like a decent player. Every step looks
-// different: small and high lifts, sideways steps and big toe taps.
-export function player(seed) {
-  const rand = random(seed);
-  const styles = [
-    { kind: "stomp", height: 7, rise: 200, fall: 120 },
-    { kind: "stomp", height: 13, rise: 240, fall: 150 },
-    { kind: "stomp", height: 4, rise: 200, fall: 130, slide: 8 },
-    { kind: "tap", height: 9, rise: 190, fall: 90 },
-    { kind: "stomp", height: 8, rise: 200, fall: 120 },
-    { kind: "stomp", height: 4, rise: 200, fall: 130, slide: -8 },
-  ];
-  const made = [0, 0];
-  const step = (lane, at) => ({
+const song = songChart(findSong("step-sync"), "normal").filter(
+  (n) => n.at < END - 400,
+);
+export const blocks = song.length;
+// One step per foot on the setup screen, then the blocks of the song.
+const player = (seed) => [
+  ...[0, 1].map((lane) => ({
+    kind: "stomp",
     lane,
-    at,
-    hold: 10 * rand(),
-    ...styles[made[lane]++ % styles.length],
-  });
-  return [
-    step(0, -1900),
-    step(1, -1000),
-    ...makeChart("normal")
-      .filter((n) => n.at < END - 400)
-      .map((n) => step(n.lane, n.at + 80 * (rand() - 0.5))),
-  ];
-}
+    at: -1900 + 900 * lane,
+    height: 7 + 6 * lane,
+    rise: 200,
+    fall: 120,
+    hold: 0,
+  })),
+  ...dancer(song, seed),
+];
 const options = (look) => ({
   width: W,
   height: H,
@@ -76,6 +67,7 @@ async function render(look) {
   const code = ["./feet.js", "./stream.mjs"].map((f) =>
     readFileSync(new URL(f, import.meta.url)),
   );
+  code.push(JSON.stringify(player(look.seed)));
   const hash = createHash("sha256").update(JSON.stringify(look));
   code.forEach((c) => hash.update(c));
   const file = join(folder, "stream-" + hash.digest("hex").slice(0, 16));

@@ -305,6 +305,49 @@ function tile(i, z, pad = false, lit = false, held = false) {
   }
   c.restore();
 }
+// The long part of a block: a lane of light with arrows that run toward the
+// player, and a bright edge where the foot is free again.
+function trail(n, a, b, now) {
+  const s = n.lane ? 1 : -1,
+    [bright, light, dark, , pale] = colors[n.lane];
+  const band = (color, half, from, to) =>
+    poly(
+      color,
+      s * radius(from) * (0.5 - half),
+      yAt(from),
+      s * radius(from) * (0.5 + half),
+      yAt(from),
+      s * radius(to) * (0.5 + half),
+      yAt(to),
+      s * radius(to) * (0.5 - half),
+      yAt(to),
+    );
+  band(n.active ? pale : light, 0.24, a, b);
+  band(n.active ? bright : dark, 0.2, a, b);
+  const shift = still.matches ? 0 : frac(now / 700);
+  for (let i = 0; i < 9; i++) {
+    const z = (i + shift) / 8,
+      end = z + 0.035 + 0.03 * z;
+    if (z < a || end > b) continue;
+    c.globalAlpha = n.active ? 0.95 : 0.6;
+    band(n.active ? pale : light, 0.1, z, end);
+    c.globalAlpha = 1;
+  }
+  if (a > 0) band("#fff", 0.25, a, Math.min(b, a + 0.012 + 0.03 * a));
+  if (n.active) glow(s * near * 0.5, target, near * 0.62, 70, bright + "cc");
+}
+function beam(z) {
+  const k = radius(z) / near,
+    w = radius(z) * 0.95,
+    y = yAt(z) + 2 * k;
+  glow(0, y, w * 1.25, 74 * k, "#b56bffcc");
+  for (const [color, h, half] of [
+    ["#3d1496", 17, 1],
+    ["#b98cff", 13, 0.99],
+    ["#f8f1ff", 5, 0.97],
+  ])
+    box(color, -w * half, y - h * k, 2 * w * half, 2 * h * k);
+}
 // Every hit leaves a glowing footprint that spreads out around the shoe.
 let prints = [];
 const PRINT = 620; // ms
@@ -428,7 +471,10 @@ export function render(now, game, time, lifts, flashes, camera, beat = 1) {
     if (z > 1.36) continue;
     line("#bb85fb4d", 1 + z, -radius(z), yAt(z), radius(z), yAt(z));
   }
-  for (let i = 0; i < 2; i++) tile(i, 1, true, lifts[i] > 0.1);
+  const held = [0, 1].map((lane) =>
+    game?.notes.some((n) => n.active && !n.done && n.lane === lane),
+  );
+  for (let i = 0; i < 2; i++) tile(i, 1, true, held[i] || lifts[i] > 0.1);
   if (game) {
     const zAt = (t) => {
       const p = 1 - (t - time) / game.travel;
@@ -438,25 +484,9 @@ export function render(now, game, time, lifts, flashes, camera, beat = 1) {
       const n = game.notes[j],
         z = zAt(n.at);
       if (!z || n.done) continue;
-      if (n.hold) {
-        const s = n.lane ? 1 : -1,
-          a = zAt(n.at + n.hold),
-          b = Math.min(z, 1);
-        const [color, light] = colors[n.lane];
-        for (const f of [0.22, 0.18]) {
-          poly(
-            f === 0.22 ? light : color,
-            s * radius(a) * (0.5 - f),
-            yAt(a),
-            s * radius(a) * (0.5 + f),
-            yAt(a),
-            s * radius(b) * (0.5 + f),
-            yAt(b),
-            s * radius(b) * (0.5 - f),
-            yAt(b),
-          );
-        }
-      }
+      if (n.hold) trail(n, zAt(n.at + n.hold), Math.min(z, 1), now);
+      // Two blocks at once hang on one beam of light, drawn below both.
+      if (n.pair && !n.active && game.notes[j - 1]?.at === n.at) beam(z);
       if (!n.active) tile(n.lane, z, false, false, n.hold);
     }
   } else {

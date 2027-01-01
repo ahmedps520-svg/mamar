@@ -1,5 +1,6 @@
 // Onsets are measured in 5 ms windows. Separate bass, mid and treble
 // envelopes let a drum stand out over a sustained voice or chord.
+import { choreograph } from "./choreo.js";
 const hop = 5;
 export const leadIn = 2000;
 function envelope(samples, rate) {
@@ -157,46 +158,77 @@ export function analyze(samples, rate) {
     }
   }
   const primary = beats.length >= 3 ? beats : onsets.map((p) => p.i);
+  // How loud the music is from each beat to the next.
+  const loud = primary.map((i, n) => {
+    const end = Math.min(primary[n + 1] ?? i + 100, i + 200, volume.length);
+    let sum = 0;
+    for (let j = i; j < end; j++) sum += volume[j];
+    return sum / Math.max(1, end - i);
+  });
   return {
     bpm: beats.length >= 3 ? Math.round(60000 / (period * hop)) : null,
+    loud,
     beats: primary.map((i) => i * hop),
     accents: onsets.map((p) => ({ at: p.i * hop, strength: p.strength })),
   };
 }
 
-export function videoChart(analysis, level) {
-  const gap = { easy: 580, normal: 315, hard: 240, expert: 195 }[level];
-  const times = [];
-  for (const at of analysis.beats) {
-    if (!times.length || at - times.at(-1) >= gap) times.push(at);
-  }
-  // Place extra notes on actual accents, never too close to a primary beat.
-  if (level === "hard" || level === "expert") {
-    const main = times.slice();
-    let k = 0;
-    for (const p of analysis.accents) {
-      while (k < main.length && main[k] < p.at) k++;
-      if (
-        p.at - (main[k - 1] ?? -Infinity) < gap ||
-        (main[k] ?? Infinity) - p.at < gap
-      )
-        continue;
-      if (p.strength >= (level === "hard" ? 1.3 : 0.55)) times.push(p.at);
+// Videos have no written music, so bars and moods are estimated: bars from
+// where the strong beats are, moods from how loud each part is.
+export function videoChart({ beats, accents, loud }, level) {
+  const known = accents.map((a) => a.strength).sort((a, b) => a - b);
+  const top = known[Math.floor(known.length * 0.9)] || 1;
+  const grade = (v) => Math.max(1, Math.min(9, Math.round((9 * v) / top)));
+  // Accents that are not a beat themselves lie in between.
+  const moments = beats.map((at) => ({ at, strength: 3, beat: 1 }));
+  let k = 0;
+  for (const { at, strength } of accents) {
+    while (k < beats.length - 1 && beats[k + 1] <= at) k++;
+    const beat = [k, k + 1].find((i) => Math.abs(beats[i] - at) < 60);
+    if (beat !== undefined) {
+      const own = moments[beat];
+      own.strength = Math.max(own.strength, grade(strength));
+      continue;
     }
-    times.sort((a, b) => a - b);
+    const part = (at - beats[k]) / (beats[k + 1] - beats[k]);
+    const half = Math.abs(part - 0.5) < 0.12;
+    moments.push({ at, strength: grade(strength), beat: half ? 0 : -1 });
   }
-  const notes = [];
-  let lane = 0;
-  for (const at of times) {
-    const time = leadIn + at;
-    const previous = notes.at(-1);
-    if (previous && time - previous.at < gap) continue;
-    if (
-      previous &&
-      !(level !== "easy" && notes.length % 7 === 4 && time - previous.at >= 500)
-    )
-      lane = 1 - lane;
-    notes.push({ at: time, lane, hold: 0, active: false, done: false });
-  }
-  return notes;
+  const bar = [0, 1, 2, 3].map((phase) =>
+    beats.reduce(
+      (sum, _, i) => sum + (i % 4 === phase ? moments[i].strength : 0),
+      0,
+    ),
+  );
+  const first = bar.indexOf(Math.max(...bar));
+  for (let i = first; i < beats.length; i += 2) moments[i].beat = 2;
+  moments.sort((a, b) => a.at - b.at);
+
+  const sorted = loud && [...loud].sort((a, b) => a - b);
+  const usual = sorted?.[sorted.length >> 1];
+  const phrases = [];
+  const starts = [0];
+  for (let i = first || 8; i < beats.length; i += 8) if (i > 2) starts.push(i);
+  starts.forEach((i, n) => {
+    const next = starts[n + 1] ?? beats.length;
+    const from = n ? beats[i] : -Infinity,
+      to = beats[next] ?? Infinity;
+    const part = loud?.slice(i, next) ?? [];
+    const power = part.reduce((a, b) => a + b, 0) / part.length / usual;
+    phrases.push({
+      from: leadIn + beats[i],
+      to: leadIn + (beats[next] ?? beats.at(-1) + 600),
+      mood: !n
+        ? "intro"
+        : power < 0.6
+          ? "calm"
+          : power > 1.12
+            ? "peak"
+            : "verse",
+      moments: moments
+        .filter((m) => m.at >= from && m.at < to)
+        .map((m) => ({ ...m, at: leadIn + m.at })),
+    });
+  });
+  return choreograph(phrases, level, "video" + beats.length);
 }

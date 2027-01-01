@@ -5,6 +5,8 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { analyze, videoChart } from "../src/beats.js";
+import { findSong, songChart } from "../src/songs.js";
 const directory = mkdtempSync(join(tmpdir(), "stepsync-test-"));
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH,
@@ -34,6 +36,18 @@ try {
     clip,
   ]);
   execFileSync("ffmpeg", [...video, "-c:v", "mpeg4", silent]);
+  // The blocks the game should come up with for this clip.
+  const sound = execFileSync(
+    "ffmpeg",
+    `-loglevel error -i ${clip} -ac 1 -ar 32000 -f f32le -`.split(" "),
+  );
+  const analysis = analyze(
+    new Float32Array(new Uint8Array(sound).buffer),
+    32000,
+  );
+  const chart = videoChart(analysis, "normal");
+  const [one, two] = chart;
+  const sides = [80, 305];
   const page = await browser.newPage({
     viewport: { width: 390, height: 740 },
     isMobile: true,
@@ -106,9 +120,12 @@ try {
     await page.innerText("#trackMessage"),
   );
   assert.match(await page.innerText("#trackTime"), /120 BPM/);
-  assert.match(await page.innerText("#chartInfo"), /^16 notes/);
+  const info = () => page.innerText("#chartInfo");
+  assert.equal(await info(), chart.length + " notes · From video");
   await page.click('[value="easy"]');
-  assert.match(await page.innerText("#chartInfo"), /^8 notes/);
+  const easy = videoChart(analysis, "easy");
+  assert.ok(easy.length < chart.length);
+  assert.equal(await info(), easy.length + " notes · From video");
   await page.click('[value="normal"]');
   await page.click('[value="touch"]');
   await page.click("#begin");
@@ -120,8 +137,8 @@ try {
     assert.ok(Math.abs(value - goal) < 0.01, value + " is not " + goal);
   near(first.wait, 2);
   assert.equal(first.offset, 0);
-  await jump(first.at + 2.25);
-  await page.touchscreen.tap(80, 570);
+  await jump(first.at + one.at / 1000);
+  await page.touchscreen.tap(sides[one.lane], 570);
   assert.equal(await page.innerText("#score"), "000100");
   // A paused song goes on from the very spot the player last heard.
   const stopped = await page.evaluate(() => {
@@ -133,8 +150,8 @@ try {
   await page.waitForFunction(() => window.plays.length === 2);
   const second = await playback();
   near(second.offset, stopped - first.at - 2);
-  await jump(second.at + 0.75 - second.offset);
-  await page.touchscreen.tap(305, 570);
+  await jump(second.at + two.at / 1000 - 2 - second.offset);
+  await page.touchscreen.tap(sides[two.lane], 570);
   assert.equal(await page.innerText("#score"), "000205");
   await jump(second.at + 9);
   await page.waitForSelector("#results:visible");
@@ -153,7 +170,7 @@ try {
       c.width = 384;
       c.height = 512;
       const ctx = c.getContext("2d");
-      window.paint = (lift = 0) => {
+      window.paint = (lift = 0, lane) => {
         ctx.fillStyle = "#c9a46c";
         ctx.fillRect(0, 0, c.width, c.height);
         ctx.fillStyle = "#503424";
@@ -162,7 +179,8 @@ try {
         for (const x of [96, 294]) {
           ctx.fillStyle = "#242127";
           ctx.beginPath();
-          ctx.roundRect(x - 32, 220 - (x === 96 ? lift : 0), 64, 245, 32);
+          const up = (x === 96) === (lane === 0) ? lift : 0;
+          ctx.roundRect(x - 32, 220 - up, 64, 245, 32);
           ctx.fill();
         }
       };
@@ -178,14 +196,17 @@ try {
   await page.waitForSelector("#hud:visible");
   const third = await playback();
   near(third.wait, 2);
-  // Lift the left foot and land it right on the first beat.
-  await page.evaluate((beat) => {
-    const step = setInterval(() => {
-      const t = (window.clock() - beat) / 0.3 + 1;
-      window.paint(t > 0 && t < 1 ? 46 * Math.sin(t * Math.PI) : 0);
-      if (t > 1) clearInterval(step);
-    }, 15);
-  }, third.at + 2.28);
+  // Lift the correct foot and land it right on the first beat.
+  await page.evaluate(
+    ([beat, lane]) => {
+      const step = setInterval(() => {
+        const t = (window.clock() - beat) / 0.3 + 1;
+        window.paint(t > 0 && t < 1 ? 46 * Math.sin(t * Math.PI) : 0, lane);
+        if (t > 1) clearInterval(step);
+      }, 15);
+    },
+    [third.at + one.at / 1000 + 0.03, one.lane],
+  );
   await page.waitForFunction(
     () => document.getElementById("score").textContent === "000100",
   );
@@ -193,7 +214,8 @@ try {
   await page.click("#paused [data-close]");
   await page.click("[data-open=setup]");
   await page.click("#restore");
-  assert.match(await page.innerText("#chartInfo"), /^72 notes/);
+  const usual = songChart(findSong("step-sync"), "normal").length;
+  assert.match(await info(), new RegExp(`^${usual} notes`));
   assert.equal(await page.innerText("#trackName"), "Step Sync");
   assert.deepEqual(errors, []);
   console.log(

@@ -1,6 +1,7 @@
 // Start the built preview before running this smoke test.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { findSong, songChart } from "../src/songs.js";
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH,
 });
@@ -49,15 +50,19 @@ try {
   await page.getByText("NotAllowedError").waitFor();
   await click("#fallback");
   await page.waitForSelector("#hud:visible");
-  await jump(2);
-  await page.touchscreen.tap(80, 630);
+  const chart = songChart(findSong("step-sync"), "normal");
+  const [first, second] = chart;
+  const sides = [80, 310],
+    keys = ["ArrowLeft", "ArrowRight"];
+  await jump(first.at / 1000);
+  await page.touchscreen.tap(sides[first.lane], 630);
   assert.equal(await page.locator("#score").innerText(), "000100");
   await click("#pauseBtn");
   await jump(14);
   await click("#resume");
   await page.waitForTimeout(2050);
-  await jump(15);
-  await page.keyboard.press("ArrowRight");
+  await jump(14 + (second.at - first.at) / 1000);
+  await page.keyboard.press(keys[second.lane]);
   assert.equal(await page.locator("#score").innerText(), "000205");
   await jump(65);
   await page.locator("#results").waitFor();

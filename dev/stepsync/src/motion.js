@@ -270,6 +270,7 @@ export class Motion {
     this.sync = sync;
     this.divider = 0.5;
     this.auto = true; // let the divider follow the feet
+    this.both = false; // the song asks for a step with both feet right now
     this.setSensitivity(sensitivity);
     this.reset();
   }
@@ -366,7 +367,7 @@ export class Motion {
     }
     // What happens on both sides at once is mostly the phone or the body.
     const shared = Math.min(sides[0].all, sides[1].all);
-    for (const s of sides) s.level = s.all - 0.75 * shared;
+    for (const s of sides) s.level = s.all - (this.both ? 0.25 : 0.75) * shared;
     return { sides, single, total, center };
   }
   weigh(map, scale, passed) {

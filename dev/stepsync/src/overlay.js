@@ -5,7 +5,7 @@ const lanes = [
   { color: "#22e4ff", pale: "#d3fbff", rgb: "34,228,255", letter: "R" },
 ];
 const good = "#5dffd2";
-const shines = { PERFECT: "#ffe14a", GOOD: good };
+const shines = { PERFECT: "#ffe14a", GOOD: good, HELD: good };
 const FLASH = 520; // ms
 const TAU = Math.PI * 2;
 const ink = "#12052e";
@@ -131,20 +131,36 @@ function side(ctx, lane, box, view) {
     ctx.stroke(footprint());
     ctx.restore();
   }
-  const cue = cues[lane];
   const r = Math.min(width * 0.27, height * 0.24);
   if (!setup) {
     // Closes in on the inner circle and meets it exactly on the beat.
+    const { near, held, pair } = cues[lane];
     ctx.save();
     ctx.translate((left + right) / 2, height * 0.52);
-    const near = Math.max(0, cue);
-    ctx.globalAlpha = 0.35 + 0.65 * near;
+    ctx.globalAlpha = held === null ? 0.35 + 0.65 * near : 1;
     circle(ctx, r, ink + "a0", r * 0.17);
     circle(ctx, r, color, r * 0.08);
-    if (cue > 0) {
-      ctx.globalAlpha = Math.min(1, cue * 2.2);
-      circle(ctx, r * (1 + 1.1 * (1 - cue)), ink + "90", r * 0.2);
-      circle(ctx, r * (1 + 1.1 * (1 - cue)), pale, r * 0.11);
+    if (held !== null) {
+      // This foot stays down until the ring is empty.
+      ctx.rotate(-Math.PI / 2);
+      ctx.lineCap = "round";
+      for (const [shade, w] of [
+        [ink + "b0", 0.34],
+        [pale, 0.22],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, TAU * (1 - held));
+        ctx.lineWidth = r * w;
+        ctx.strokeStyle = shade;
+        ctx.stroke();
+      }
+      ctx.rotate(Math.PI / 2);
+      text(ctx, "HOLD", 0, 0, r * 0.62, pale);
+    } else if (near > 0) {
+      const ring = r * (1 + 1.1 * (1 - near));
+      ctx.globalAlpha = Math.min(1, near * 2.2);
+      circle(ctx, ring, ink + "90", r * 0.2);
+      circle(ctx, ring, pair ? "#d9b8ff" : pale, r * (pair ? 0.17 : 0.11));
     }
     if (age < 1) {
       const ease = 1 - (1 - age) ** 3;

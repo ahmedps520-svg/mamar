@@ -77,10 +77,16 @@ try {
   const play = await page.evaluate(() => plays.at(-1));
   assert.equal(play.offset, 0);
   assert.ok(Math.abs(play.length - song.length) < 0.1);
-  // Press every block of the first twelve seconds right on its beat. The game
+  // Press every block of the first ten seconds or so right on its beat. The game
   // has to agree with the audio about when that is.
   const zero = play.at - 2; // the song starts two seconds after the countdown
-  const part = chart.filter((n) => n.at < 12000);
+  const part = [];
+  for (const n of chart) {
+    // Stop where no block is being held.
+    const over = part.every((m) => m.at + (m.hold || 90) < n.at - 200);
+    if (n.at > 10000 && over) break;
+    part.push(n);
+  }
   await page.evaluate(
     ([notes, zero]) =>
       new Promise((done) => {
@@ -93,7 +99,8 @@ try {
           { at: n.at, type: "keydown", code: keys[n.lane] },
           { at: n.at + (n.hold || 90), type: "keyup", code: keys[n.lane] },
         ]);
-        queue.sort((a, b) => a.at - b.at);
+        // Let go first when the next block for a foot starts right away.
+        queue.sort((a, b) => a.at - b.at || (a.type < b.type ? 1 : -1));
         const tick = () => {
           const now = (window.clock() - zero) * 1000;
           while (queue.length && queue[0].at <= now) {
@@ -107,9 +114,14 @@ try {
     [part, zero],
   );
   const seen = await page.evaluate(() => window.seen);
-  const perfect = seen.filter((s) => s === "PERFECT").length;
+  // Blocks that come together, or while another one is held, can share a word.
+  const points = Number(await page.innerText("#score"));
+  const full = part.reduce(
+    (sum, n, i) => sum + 100 + 5 * Math.min(10, i) + (n.hold ? 50 : 0),
+    0,
+  );
   assert.ok(!seen.includes("MISS") && !seen.includes("EXTRA"), seen.join());
-  assert.ok(perfect >= part.length - 2, `${perfect} of ${part.length} perfect`);
+  assert.ok(points > full - 100, `${points} of ${full} points`);
   await snap(page, "desert-play");
   await page.evaluate((t) => skipTo(t), zero + 200);
   await page.waitForSelector("#results:visible");
@@ -180,7 +192,7 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log(
-    `Song list, preview, worlds, ${perfect} of ${part.length} beats perfect, results, next song and offline play passed`,
+    `Song list, preview, worlds, ${points} of ${full} points for ${part.length} blocks, results, next song and offline play passed`,
   );
 } finally {
   await browser.close();

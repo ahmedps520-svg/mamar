@@ -11,6 +11,7 @@ import {
   better,
 } from "../src/songs.js";
 import { levels } from "../src/game.js";
+import { playable, variety } from "./support/steps.js";
 
 const own = songs.filter((s) => !s.original);
 
@@ -35,13 +36,12 @@ test("ten packs with five new songs each, all with their audio", () => {
 });
 
 test("every song can be played with two feet on every level", () => {
-  const least = { easy: 640, normal: 400, hard: 235, expert: 160 };
-  const foot = { easy: 900, normal: 520, hard: 460, expert: 320 };
-  for (const song of own) {
+  for (const song of songs) {
     let previous = 0;
     for (const level in levels) {
       const chart = songChart(song, level);
       const where = song.id + " " + level;
+      playable(chart, level, song.id);
       assert.ok(
         chart.length > previous,
         where + " has more blocks than before",
@@ -49,30 +49,45 @@ test("every song can be played with two feet on every level", () => {
       previous = chart.length;
       const rate = chart.length / song.length;
       const [min, max] = {
-        easy: [0.5, 1.1],
-        normal: [0.9, 1.9],
-        hard: [1.2, 2.6],
-        expert: [1.4, 3.4],
+        easy: [0.7, 1.2],
+        normal: [1.1, 2.1],
+        hard: [1.4, 2.6],
+        expert: [1.8, 3.4],
       }[level];
       assert.ok(
         rate > min && rate < max,
         `${where}: ${rate.toFixed(2)} a second`,
       );
-      const last = [-Infinity, -Infinity];
-      chart.forEach((n, i) => {
-        const prev = chart[i - 1];
-        if (prev) {
-          assert.ok(n.at - prev.at - prev.hold >= least[level] - 1, where);
-          assert.ok(n.at - last[n.lane] >= foot[level] - 1, where + " " + n.at);
-        }
-        last[n.lane] = n.at;
-      });
-      assert.ok(chart[0].at > 3000 && chart[0].at < 9500, where);
+      assert.ok(chart[0].at >= 2000 && chart[0].at < 9500, where);
+      assert.ok(!chart[0].hold && !chart[0].pair, where + " starts simply");
+      // The last beat lands on both feet.
+      assert.ok(chart.at(-1).pair && chart.at(-1).hold, where);
       assert.ok(chart.at(-1).at + chart.at(-1).hold < songLength(song));
       const left = chart.filter((n) => !n.lane).length / chart.length;
       assert.ok(left > 0.4 && left < 0.6, where + " uses both feet");
     }
   }
+});
+
+test("no song just goes left, right, left, right", () => {
+  const all = [];
+  for (const song of songs)
+    for (const level in levels) {
+      const chart = songChart(song, level);
+      const v = variety(chart);
+      const where = song.id + " " + level;
+      assert.ok(v.longest <= 9, `${where}: ${v.longest} turns in a row`);
+      assert.ok(v.turns / v.moments < 0.66, where + " " + v.turns);
+      assert.ok(v.both >= 4, where + " uses both feet at once");
+      assert.ok(v.holds >= 3, where + " has long blocks");
+      assert.ok(v.again >= 5, where + " repeats a foot");
+      if (level !== "easy")
+        assert.ok(v.during >= 4, where + " steps while the other foot holds");
+      assert.deepEqual(songChart(song, level), chart, "the same every time");
+      all.push(v.turns / v.moments);
+    }
+  all.sort((a, b) => a - b);
+  assert.ok(all[all.length >> 1] < 0.52);
 });
 
 test("blocks sit on the beat grid of the song", () => {

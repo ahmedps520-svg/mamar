@@ -1,9 +1,27 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Round, duration, makeChart } from "../src/game.js";
+import { Round } from "../src/game.js";
+import { Timing } from "../src/timing.js";
+
+// "L2000" is a step, "R3000+800" a hold, "J4000" both feet at once.
+const chart = (text) =>
+  text.split(" ").flatMap((t) => {
+    const [, foot, at, hold] = /^([LRJ])(\d+)(?:\+(\d+))?$/.exec(t);
+    return (foot === "J" ? [0, 1] : ["LR".indexOf(foot)]).map((lane) => ({
+      at: Number(at),
+      lane,
+      hold: Number(hold || 0),
+      pair: foot === "J",
+      active: false,
+      done: false,
+    }));
+  });
+const steps = "L2000 R3000 L4000 R4500 L5000";
+const play = (level, text, report = () => {}, camera = false) =>
+  new Round(level, report, chart(text), 20000, camera);
 test("a wrong foot costs points but leaves the block for the correct foot", () => {
   const calls = [];
-  const round = new Round("normal", (text, lane) => calls.push([text, lane]));
+  const round = play("normal", steps, (text, lane) => calls.push([text, lane]));
   round.press(1, 2000);
   assert.deepEqual(calls, [["WRONG FOOT", 1]]);
   assert.equal(round.missed, 0);
@@ -13,22 +31,15 @@ test("a wrong foot costs points but leaves the block for the correct foot", () =
   assert.equal(round.score, 100);
 });
 test("a step goes to its own lane when both lanes have a block nearby", () => {
-  const chart = [0, 1].map((lane, i) => ({
-    at: 2000 + 250 * i,
-    lane,
-    hold: 0,
-    active: false,
-    done: false,
-  }));
-  const round = new Round("easy", () => {}, chart);
+  const round = play("easy", "L2000 R2250");
   // Closer to the right block, but this was the left foot running late.
   round.press(0, 2140);
   round.press(1, 2250);
   assert.equal(round.good + round.perfect, 2);
-  assert.equal(chart[0].offset, 140);
+  assert.equal(round.notes[0].offset, 140);
 });
 test("stray taps cost points and reset combos on Normal and above", () => {
-  const round = new Round("normal", () => {});
+  const round = play("normal", steps);
   round.press(0, 2000);
   round.press(1, 2500);
   assert.equal(round.extras, 1);
@@ -39,14 +50,8 @@ test("stray taps cost points and reset combos on Normal and above", () => {
   round.update(4230, [false, false]);
   assert.equal(round.missed, 1);
 });
-const camera = (level = "normal", calls = []) =>
-  new Round(
-    level,
-    (text, lane, offset) => calls.push([text, lane, offset]),
-    undefined,
-    undefined,
-    true,
-  );
+const camera = (level = "normal", calls = [], text = steps) =>
+  play(level, text, (...call) => calls.push(call), true);
 test("a camera step counts by its start or its landing, whichever is closer", () => {
   const round = camera();
   // Lands on the beat.
@@ -92,22 +97,90 @@ test("extra movement in camera mode costs nothing, and a missing step is a miss"
   assert.equal(round.missed, 1);
   assert.equal(round.combo, 0);
 });
-test("the camera cannot see held feet, so hold blocks become steps there", () => {
-  const round = camera("easy");
-  assert.ok(round.notes.every((n) => !n.hold));
-  assert.ok(makeChart("easy").some((n) => n.hold));
+// One camera picture. Each foot: { level, started, at (when it landed) }.
+const picture = (round, time, left = {}, right = {}) => {
+  const feet = [left, right].map((f) => ({
+    level: 0,
+    started: false,
+    moving: false,
+    began: time,
+    seen: time,
+    at: null,
+    ...f,
+  }));
+  round.track(feet, (t) => t, new Timing(0));
+  round.update(time, [], 160);
+};
+test("on camera the other foot keeps stepping during a hold", () => {
+  const calls = [],
+    round = camera("normal", calls, "R2000+1500 L2500 L3000 L4000");
+  picture(round, 1850, {}, { level: 9, started: true, moving: true });
+  picture(round, 2010, {}, { at: 2010 });
+  assert.deepEqual(calls.pop(), ["PERFECT", 1, 10]);
+  assert.ok(round.notes[0].active);
+  // Steps of the left foot also shake the right side of the picture.
+  picture(round, 2500, { level: 9, at: 2500 }, { level: 5, started: true });
+  picture(round, 3000, { level: 9, at: 3000 }, { level: 5, at: 3000 });
+  picture(round, 3510);
+  assert.deepEqual(
+    calls.map((c) => c[0]),
+    ["PERFECT", "PERFECT", "HELD"],
+  );
+  assert.equal(round.score, 100 + 105 + 110 + 50);
+  assert.equal(round.missed, 0);
+});
+test("lifting a held foot early on camera only costs the bonus", () => {
+  const calls = [],
+    round = camera("normal", calls, "R2000+2000 L5000");
+  picture(round, 2000, {}, { at: 2000 });
+  picture(round, 2300, {}, { level: 9, moving: true }); // still settling
+  assert.ok(round.notes[0].active);
+  picture(round, 3000, {}, { level: 9, moving: true });
+  assert.equal(calls.at(-1)[0], "LET GO");
+  picture(round, 4100);
+  assert.equal(round.score, 100);
+  assert.equal(round.combo, 1);
+  assert.equal(round.missed, 0);
+});
+test("joined blocks need both feet", () => {
+  const round = play("normal", "L2000 J3000 J4000");
+  round.press(0, 2000);
+  round.press(0, 3000);
+  round.press(1, 3040);
+  assert.equal(round.perfect, 3);
+  round.press(1, 4000);
+  round.update(4300, []);
+  assert.equal(round.perfect, 4);
+  assert.equal(round.missed, 1);
+  assert.equal(round.both(2000), false);
+  assert.equal(round.both(2700), true);
+  assert.equal(round.both(3100), true);
+  assert.equal(round.both(4400), false);
+});
+test("touch: one side is held while the other one is tapped", () => {
+  const calls = [],
+    round = play("normal", "L2000+1500 R2500 R3000 J4000", (text, lane) =>
+      calls.push(text + lane),
+    );
+  round.press(0, 2000);
+  round.update(2400, [true, false]);
+  round.press(1, 2500);
+  round.update(2700, [true, false]);
+  round.press(1, 3000);
+  round.update(3500, [true, false]);
+  assert.deepEqual(calls, ["HOLD0", "PERFECT1", "PERFECT1", "PERFECT0"]);
+  assert.equal(round.score, 100 + 105 + 110 + 50);
 });
 test("camera processing time does not consume a valid hit window", () => {
-  const r = new Round("expert", () => {});
+  const r = play("expert", steps);
   r.update(2160, [false, false], 80);
   r.press(0, 2090);
   assert.equal(r.good, 1);
   assert.equal(r.missed, 0);
 });
 test("a hold released early misses, and cannot be counted twice", () => {
-  const round = new Round("easy", () => {});
-  const note = round.notes.find((n) => n.hold);
-  round.notes = [note];
+  const round = play("easy", "L2000+1000");
+  const [note] = round.notes;
   round.press(note.lane, note.at);
   round.update(note.at + 300, [false, false]);
   round.press(note.lane, note.at + 350);
@@ -116,9 +189,8 @@ test("a hold released early misses, and cannot be counted twice", () => {
   assert.equal(round.score, 0);
 });
 test("one lost camera frame does not break a hold, but putting the foot down does", () => {
-  const round = new Round("easy", () => {});
-  const note = round.notes.find((n) => n.hold);
-  round.notes = [note];
+  const round = play("easy", "L2000+1000");
+  const [note] = round.notes;
   round.press(note.lane, note.at);
   round.update(note.at + 300, [false, false], 100);
   round.update(note.at + 340, [true, true], 100);
@@ -127,24 +199,3 @@ test("one lost camera frame does not break a hold, but putting the foot down doe
   round.update(note.at + 490, [false, false], 100);
   assert.equal(round.missed, 1);
 });
-for (const level of ["easy", "normal", "hard", "expert"]) {
-  test(level + " chart is fully playable one leg at a time", () => {
-    const round = new Round(level, () => {});
-    let next = 0;
-    const nextByFoot = [0, 0];
-    const held = [false, false];
-    for (const n of round.notes) {
-      assert.ok(n.at >= next);
-      assert.ok(n.at >= nextByFoot[n.lane]);
-      assert.ok(n.at + n.hold < duration);
-      round.press(n.lane, n.at);
-      next = n.at + n.hold + 250;
-      nextByFoot[n.lane] = n.at + n.hold + 500;
-      held[n.lane] = true;
-      round.update(n.at + n.hold, held);
-      held[n.lane] = false;
-    }
-    assert.equal(round.perfect, round.notes.length);
-    assert.equal(round.missed, 0);
-  });
-}

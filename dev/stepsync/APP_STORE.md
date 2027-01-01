@@ -19,7 +19,7 @@ Prices, texts and legal pages here are proposals. **Have a lawyer read `public/t
 
    The app reads names and prices from there, so a new price needs no new version. The free limits are at the top of `src/plan.js`.
 
-5. **Key for uploads.** App Store Connect → Users and Access → Integrations → App Store Connect API → + with the role Admin. Save these as secrets of this GitHub repository (Settings → Secrets and variables → Actions):
+5. **Key for uploads.** App Store Connect → Users and Access → Integrations → App Store Connect API → + with the role Admin. Save these as secrets of the repository `stepsync-app` ([Settings → Secrets and variables → Actions](https://github.com/ahmedps520-svg/stepsync-app/settings/secrets/actions)), one by one with **New repository secret**. Nobody can read them there afterwards, not even in a public repository. Never put them into a file or a chat:
 
    | Secret          | Value                                              |
    | --------------- | -------------------------------------------------- |
@@ -30,7 +30,7 @@ Prices, texts and legal pages here are proposals. **Have a lawyer read `public/t
 
 ## Every version
 
-GitHub → Actions → **Step Sync to TestFlight** → Run workflow. It appears in TestFlight a few minutes later. The button only shows up once the workflow is on the `main` branch.
+In `stepsync-app` on GitHub → [Actions](https://github.com/ahmedps520-svg/stepsync-app/actions) → **Step Sync to TestFlight** → Run workflow. It appears in TestFlight a few minutes after the run is done.
 
 With a Mac: `npm ci && npm run ios && npx cap open ios`. `StepSync.storekit` lets you test purchases in the simulator without paying. The simulator has no camera.
 

@@ -10,7 +10,7 @@ export class Timing {
   // `time` is the moment of a step before any correction.
   learn(notes, lane, time) {
     const gaps = notes
-      .filter((n) => n.lane === lane && !n.hold)
+      .filter((n) => n.lane === lane)
       .map((n) => time - n.at - this.offset)
       .sort((a, b) => Math.abs(a) - Math.abs(b));
     // Skip steps that could belong to either of two blocks.

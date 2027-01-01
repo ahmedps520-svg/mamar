@@ -1,15 +1,49 @@
 // The song library and the block patterns that belong to it.
 import library from "./songs.json" with { type: "json" };
 import { leadIn } from "./beats.js";
-import { duration, makeChart } from "./game.js";
+import { choreograph } from "./choreo.js";
 
 const original = {
   id: "step-sync",
   name: "Step Sync",
   pack: "neon",
   bpm: 120,
-  length: duration / 1000,
+  swing: 0,
+  length: 52,
   original: true,
+  start: -leadIn, // its own intro takes the place of the silence before others
+  chorus: 8,
+  calm: [16, 18],
+  // Measured from the recording.
+  chart: [
+    "9110911091109120",
+    "9020802080207020",
+    "9010902081109020",
+    "9110702080107010",
+    "8010921090109110",
+    "8110802081208020",
+    "9020802090208130",
+    "9010810091208010",
+    "9011812090109120",
+    "8110811081209020",
+    "9020912080209020",
+    "9110902091108110",
+    "9110912091109110",
+    "8120812081208020",
+    "9020902090108120",
+    "9110711080108010",
+    "9010911090109120",
+    "8020811080209010",
+    "9020902090408020",
+    "9010811081108110",
+    "8110921090109220",
+    "8120802080208020",
+    "9120802090308120",
+    "9010801080108010",
+    "8101801090108110",
+    "9100702081108031",
+  ],
+  holds: [],
 };
 export const packs = library.packs;
 // Nobody wrote down where the first song came from, so the app that is sold does
@@ -25,85 +59,43 @@ export function timeOf(song, bar, step) {
   return song.start + (bar * 16 + step) * sixteenth + late;
 }
 
-// steps: how many blocks per second to aim for
-// gap: the shortest time between two blocks, in ms
-// same: the shortest time between two blocks for one foot
-// grid: 4 uses quarter notes only, 2 eighth notes, 1 everything
-const style = {
-  easy: { steps: 0.95, gap: 640, same: 900, grid: 4 },
-  normal: { steps: 1.6, gap: 400, same: 520, grid: 2 },
-  hard: { steps: 2.2, gap: 235, same: 460, grid: 2 },
-  expert: { steps: 2.9, gap: 160, same: 330, grid: 1 },
-};
-
-// Every song knows how strongly each sixteenth note is played. A bar gets its
-// strongest moments as blocks, so the feet follow the drums and the melody.
+// Every song knows how strongly each sixteenth note is played, and the
+// choreographer puts its steps on the strongest moments.
 export function songChart(song, level) {
-  if (song.original) return makeChart(level);
-  const { steps, gap, same, grid } = style[level];
-  const notes = [];
+  const bar = 240000 / song.bpm; // ms
   const last = song.chart.length - 1;
-  const bar = 240 / song.bpm; // seconds
-  let budget = 0;
-  let quietUntil = -Infinity; // the end of a long block
-  // The first bar is there to find the beat.
+  const phrases = [];
+  // Phrases start where the music does: every second bar, or every fourth one
+  // in fast songs. The first bar is there to find the beat.
+  const size = bar < 1750 ? 4 : 2;
+  const moodOf = (b) => {
+    if (b === last) return "end";
+    if (b < 4) return "intro";
+    if (b >= song.calm[0] && b < song.calm[1]) return "calm";
+    if (b >= song.chorus) return "peak";
+    return b >= song.chorus - 2 ? "build" : "verse";
+  };
   for (let b = 1; b <= last; b++) {
-    const calm = b >= song.calm[0] && b < song.calm[1];
-    const mood = calm ? 0.65 : b < 3 ? 0.7 : b >= song.chorus ? 1.08 : 0.94;
-    budget = Math.min(1, budget) + steps * bar * mood;
-    const picks = [];
-    const options = [...song.chart[b]]
-      .map((v, step) => ({
-        step,
+    const mood = moodOf(b);
+    if (b === 1 || b % size === 0 || mood === "end")
+      phrases.push({ from: leadIn + timeOf(song, b, 0), mood, moments: [] });
+    const { moments } = phrases.at(-1);
+    [...song.chart[b]].forEach((v, step) =>
+      moments.push({
         at: leadIn + timeOf(song, b, step),
-        // Prefer the beat when two moments are about as strong.
-        weight: Number(v) + (step % 8 === 0 ? 2.2 : step % 4 === 0 ? 1.4 : 0),
-        loud: Number(v) > 0,
-      }))
-      .filter((o) => o.loud && o.step % grid === 0)
-      .sort((p, q) => q.weight - p.weight || p.step - q.step);
-    const before = notes.at(-1)?.at ?? -Infinity;
-    for (const o of options) {
-      if (picks.length + 1 > budget) break;
-      if (o.at - before < gap || o.at < quietUntil) continue;
-      if (picks.every((p) => Math.abs(p.at - o.at) >= gap)) picks.push(o);
-    }
-    budget -= picks.length;
-    picks.sort((p, q) => p.at - q.at);
-    for (const { at, step } of picks) {
-      if (at < quietUntil) {
-        budget++;
-        continue;
-      }
-      const previous = notes.at(-1);
-      // Feet take turns. Now and then one foot steps twice.
-      const twice =
-        level !== "easy" &&
-        previous &&
-        notes.length % 7 === 4 &&
-        at - previous.at >= same;
-      const lane = previous ? (twice ? previous.lane : 1 - previous.lane) : 0;
-      const long = song.holds.find(([hb, hs]) => hb === b && hs === step);
-      const wait = notes.length - notes.findLastIndex((n) => n.hold);
-      const hold =
-        long && wait > 6 && b < last
-          ? Math.min(1200, (long[2] * 15000) / song.bpm)
-          : 0;
-      if (hold >= 600) quietUntil = at + hold + gap;
-      notes.push({
-        at,
-        lane,
-        hold: hold >= 600 ? hold : 0,
-        active: false,
-        done: false,
-      });
-    }
+        strength: Number(v),
+        beat: step % 8 === 0 ? 2 : step % 4 === 0 ? 1 : step % 2 === 0 ? 0 : -1,
+        // A long note in the melody is a good place for a long block.
+        held: song.holds.some(([hb, hs]) => hb === b && hs === step),
+      }),
+    );
+    phrases.at(-1).to = leadIn + timeOf(song, b + 1, 0);
   }
-  return notes;
+  return choreograph(phrases, level, song.id);
 }
 export const songLength = (song) =>
   song.original
-    ? duration
+    ? song.length * 1000
     : leadIn + timeOf(song, song.chart.length - 1, 0) + 2200;
 
 // Letters for the results, from the share of perfect and good steps.

@@ -10,6 +10,8 @@ import { Sync } from "./sync.js";
 import knowledge from "./sync.json";
 import { drawSides } from "./overlay.js";
 
+// near: how close the next block is. held: how much of a long one is over.
+const idle = [0, 1].map(() => ({ near: 0, held: null, pair: false }));
 const SAMPLE = 2 * WIDTH;
 const clamp = (x, min, max) => Math.max(min, Math.min(x, max));
 
@@ -66,7 +68,7 @@ export class Camera {
     this.glow = [0, 0];
     this.toes = [0.25, 0.75].map((x) => ({ x, y: 0.5 }));
     this.hits = [null, null];
-    this.cues = [0, 0];
+    this.cues = idle;
   }
   // The far end of what moves on one side. That is where the toes are, while
   // most of the movement comes from the leg.
