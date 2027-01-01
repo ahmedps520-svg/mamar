@@ -317,7 +317,9 @@ export class Street {
       colors = world.arches;
     for (let i = Math.floor((scroll + END) / gap); ; i--) {
       const z = i * gap - scroll;
-      if (z < 0.3) break;
+      // Close to the player it dissolves, so that it never covers the street.
+      const gone = Math.min(1, Math.max(0, (2.5 - z) / 0.9));
+      if (gone === 1) break;
       const color = rgb(colors[((i % 3) + 3) % 3]),
         dark = color.map((c) => c * 0.45);
       const top = 2.25,
@@ -338,7 +340,7 @@ export class Street {
           color.map((c) => c * k),
           1,
           0.25,
-          0,
+          -gone,
           0.6,
         );
       for (const [zz, c, light] of [
@@ -353,7 +355,7 @@ export class Street {
             col,
             1,
             li,
-            0,
+            -gone,
             0.6,
           );
         bar(-l - t, -l + t / 2, 0, top);

@@ -113,6 +113,7 @@ void main() {
     float r = length(uv); if (r > 1.) discard; float a = atan(uv.y, uv.x) + fx.z * .35;
     float ray = step(.5, fract(a * 9. / 6.2832)); alpha *= ray * (1. - r) * 1.1; alpha = floor(alpha * 10. + bayer(gl_FragCoord.xy)) / 10.; if (alpha <= 0.) discard; add = 1.;
   }
+  if (fx.z < 0. && bayer(gl_FragCoord.xy) < -fx.z) discard; // dissolves
   if (kind != 5. && kind != 9. && kind != 8.) c = mix(c, vec3(1.), clamp(fx.z, 0., 1.));
   float far = fx.w * smoothstep(3.2, 14., at.z) * .82; c = mix(c, fog, far); light *= 1. - far * .6;
   if (mirror < 0.) { c = mix(c * .9, road1, smoothstep(0., 2.3, -at.y) * .85); light *= .5; }

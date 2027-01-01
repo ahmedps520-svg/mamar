@@ -46,6 +46,7 @@ body {
     400 20px/1.25 "Jersey",
     system-ui,
     sans-serif;
+  font-variant-ligatures: none;
   color: #fff;
   -webkit-user-select: none;
   user-select: none;
