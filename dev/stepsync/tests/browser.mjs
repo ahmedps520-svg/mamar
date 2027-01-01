@@ -71,7 +71,8 @@ try {
   await click("#fallback");
   await playing();
   const song = findSong("place-on-fire");
-  const [first, second] = songChart(song, "normal");
+  const chart = songChart(song, "normal"),
+    [first, second] = chart;
   const sides = [80, 310],
     keys = ["ArrowLeft", "ArrowRight"];
   await jump(first.at / 1000);
@@ -88,10 +89,34 @@ try {
   await jump(14 + (second.at - first.at) / 1000);
   await page.keyboard.press(keys[second.lane]);
   assert.equal(await score(), "205");
+  // Plays the rest of the song on the keyboard. The clock goes ahead from one
+  // moment to the next, with a picture in between.
+  const moments = chart
+    .slice(2)
+    .flatMap((n) => [
+      { at: n.at, lane: n.lane, type: "keydown" },
+      { at: n.at + Math.max(60, n.hold), lane: n.lane, type: "keyup" },
+    ])
+    .sort((a, b) => a.at - b.at);
+  await page.evaluate(
+    async ([moments, keys, first]) => {
+      for (const { at, lane, type } of moments) {
+        window.testBeat = 14 + (at - first) / 1000;
+        dispatchEvent(new KeyboardEvent(type, { code: keys[lane] }));
+        await new Promise(requestAnimationFrame);
+      }
+    },
+    [moments, keys, first.at],
+  );
+  const total = await score();
+  assert.equal(
+    await page.locator("#energy").getAttribute("aria-valuenow"),
+    "100",
+  );
   await jump(14 + song.length + 5);
   await page.locator("#results").waitFor();
-  assert.equal(await page.locator("#total").innerText(), "205");
-  assert.equal(await page.locator("#verdict").innerText(), "Warming up");
+  assert.equal(await page.locator("#total").innerText(), total);
+  assert.equal(await page.locator("#verdict").innerText(), "Not one missed");
   await click("#again");
   await playing();
   assert.equal(await score(), "0");
@@ -102,15 +127,19 @@ try {
   await context.setOffline(true);
   await page.reload();
   await click("#home [data-go=songs]");
-  assert.match(
-    await page.locator('[data-id="place-on-fire"]').innerText(),
-    /205/,
+  assert.ok(
+    (await page.locator('[data-id="place-on-fire"]').innerText()).includes(
+      total,
+    ),
   );
   await click("#songs .back");
   await click("#home [data-go=shoes]");
-  await page.getByText("You wear these. 2 steps so far.").waitFor();
+  await page
+    .getByText(`You wear these. ${chart.length} steps so far.`)
+    .waitFor();
   await click('#rack [aria-label="Magma"]');
-  await page.getByText("4,498 more steps and they are yours.").waitFor();
+  const more = (4500 - chart.length).toLocaleString("en-US");
+  await page.getByText(`${more} more steps and they are yours.`).waitFor();
   assert.ok(await page.locator("#wear").isDisabled());
   await click("#shoes .back");
   await click("#begin"); // no second question, and still with fingers
@@ -131,6 +160,7 @@ try {
       "settings",
       "guide",
       "results",
+      "lost",
     ]) {
       const wide = await page.evaluate((id) => {
         for (const p of document.querySelectorAll(".page"))

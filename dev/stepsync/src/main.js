@@ -28,6 +28,7 @@ const options = {
   shoe: "first",
   steps: 0,
   results: {}, // the best score for every song and level
+  continued: "", // the day of the last free continue
   terms: "", // the version of the terms the player agreed to
   sensitivity: "normal",
   frontCamera: false,
@@ -86,8 +87,9 @@ function go(page) {
   state = page;
   for (const el of all(".page")) el.hidden = el.id !== page;
   scene.shot =
-    { paused: "play", mine: own.length ? "plain" : "results" }[page] ??
-    (page in scene.shown ? page : "plain");
+    { paused: "play", lost: "play", mine: own.length ? "plain" : "results" }[
+      page
+    ] ?? (page in scene.shown ? page : "plain");
   $(page).querySelector(".scroll")?.scrollTo(0, 0);
   show();
 }
@@ -576,6 +578,7 @@ function start() {
   say(0, "");
   say(1, "");
   $("count").textContent = "";
+  delete $("play").dataset.over;
   if (!again) {
     const song = picked();
     round = new Round(
@@ -597,10 +600,43 @@ function start() {
     resumeAt = performance.now() + 1800;
     running = false;
   }
+  fuel();
   go("play");
 }
+// The energy is gone. The picture closes, and once a day you may go on.
+const LAST = 5; // seconds to decide
+let lostAt = 0,
+  beaten = -1;
+const today = () => new Date().toLocaleDateString("en-CA");
+function lose() {
+  lostAt = performance.now();
+  elapsed = audio.position();
+  running = false;
+  audio.wind();
+  navigator.vibrate?.([90, 60, 220]);
+  resetInput();
+  fuel();
+  $("play").dataset.over = "";
+  $("count").textContent = $("tip").textContent = "";
+}
+function offer() {
+  const share = Math.round((100 * elapsed) / round.duration);
+  $("reached").textContent =
+    `You made it through ${share}% of ${round.song.name}.`;
+  go("lost");
+}
+$("goOn").onclick = () => {
+  if (state !== "lost") return;
+  options.continued = today();
+  save();
+  audio.unlock(options);
+  round.revive();
+  tally();
+  start();
+};
+$("notNow").onclick = () => state === "lost" && finish();
 function pause(reason = "") {
-  if (state !== "play") return;
+  if (state !== "play" || round.failed) return;
   if (running) elapsed = audio.position();
   running = false;
   audio.stop();
@@ -621,42 +657,50 @@ $("pause").onclick = () => pause();
 $("resume").onclick = resume;
 $("quit").onclick = home;
 function finish() {
-  const { score, missed, perfect, good, longest, id, song } = round;
+  const { score, missed, perfect, good, longest, id, song, failed } = round;
   const steps = perfect + good,
-    share = steps / round.notes.length;
+    share = steps / round.notes.length,
+    reached = Math.round((100 * elapsed) / round.duration);
   if (isCamera()) options.delay = Math.round(timing.offset);
   const before = options.results[id] ?? 0;
   const had = options.steps;
   leave();
-  options.results[id] = Math.max(score, before);
+  if (!failed) options.results[id] = Math.max(score, before);
   options.steps += steps;
   save();
   $("played").textContent = song.name;
-  $("verdict").textContent = !missed
-    ? "Not one missed"
-    : share > 0.95
-      ? "So close"
-      : share > 0.8
-        ? "Well stepped"
-        : share > 0.5
-          ? "Good start"
-          : "Warming up";
-  $("total").textContent = points.format(score);
-  $("record").textContent = !before
-    ? `Your longest streak was ${longest} ${longest === 1 ? "step" : "steps"}`
-    : score > before
-      ? `Your best so far, by ${points.format(score - before)}`
-      : `Your best is ${points.format(before)}`;
-  const clean = perfect / Math.max(1, steps);
-  triumph = share > 0.8;
-  $("rank").textContent =
-    share > 0.97 && clean > 0.55
-      ? "S"
-      : share > 0.92
-        ? "A"
+  $("verdict").textContent = failed
+    ? "Failed"
+    : !missed
+      ? "Not one missed"
+      : share > 0.95
+        ? "So close"
         : share > 0.8
+          ? "Well stepped"
+          : share > 0.5
+            ? "Good start"
+            : "Warming up";
+  $("total").textContent = points.format(score);
+  $("record").textContent = failed
+    ? `You made it through ${reached}% of the song`
+    : !before
+      ? `Your longest streak was ${longest} ${longest === 1 ? "step" : "steps"}`
+      : score > before
+        ? `Your best so far, by ${points.format(score - before)}`
+        : `Your best is ${points.format(before)}`;
+  const clean = perfect / Math.max(1, steps);
+  triumph = !failed && share > 0.8;
+  scene.sore = failed;
+  $("again").className = failed ? "main" : "line";
+  $("next").className = failed ? "line" : "main";
+  $("rank").textContent =
+    !failed && share > 0.97 && clean > 0.55
+      ? "S"
+      : !failed && share > 0.92
+        ? "A"
+        : !failed && share > 0.8
           ? "B"
-          : share > 0.6
+          : !failed && share > 0.6
             ? "C"
             : "D";
   $("bars").replaceChildren(
@@ -907,6 +951,7 @@ addEventListener("keydown", (e) => {
   if (e.repeat) return;
   if (e.code === "Escape") {
     if (state === "play") pause();
+    else if (state === "lost") finish();
     else if (state === "paused") resume();
     else if (state !== "home") back();
   }
@@ -962,8 +1007,28 @@ function tally() {
   void el.offsetWidth;
   el.classList.add("pop");
 }
+// The bar with the heart.
+let fuelled;
+function fuel() {
+  const el = $("energy"),
+    { energy } = round,
+    full = Math.round(100 * energy);
+  if (full === fuelled) return;
+  if (full < fuelled) {
+    el.classList.remove("hurt");
+    void el.offsetWidth;
+    el.classList.add("hurt");
+  }
+  fuelled = full;
+  el.ariaValueNow = full;
+  el.dataset.state = energy < 0.3 ? "low" : energy < 0.55 ? "half" : "full";
+  el.querySelector("b").style.width = full + "%";
+}
+$("energy").onanimationend = (e) =>
+  e.animationName === "hurt" && e.currentTarget.classList.remove("hurt");
 function judge(result, lane, offset = 0) {
   tally();
+  if (result === "FAILED") return lose();
   const now = performance.now();
   if (["PERFECT", "GOOD", "HOLD"].includes(result)) {
     scene.stamp(lane, now, result === "GOOD" ? 0.6 : 0.95);
@@ -1015,7 +1080,20 @@ function lowest() {
 let lastDraw = -Infinity;
 function frame(now) {
   requestAnimationFrame(frame);
-  if (state === "play") {
+  if (state === "play" && round.failed) {
+    if (now - lostAt > 1900) options.continued === today() ? finish() : offer();
+  } else if (state === "lost") {
+    const left = String(LAST - Math.floor((now - lostAt - 1900) / 1000)),
+      el = $("left");
+    if (left <= 0) finish();
+    else if (el.textContent !== left) {
+      el.textContent = left;
+      el.classList.remove("pop");
+      void el.offsetWidth;
+      el.classList.add("pop");
+      audio.blip(0.7);
+    }
+  } else if (state === "play") {
     let count = "";
     if (!running) {
       count = String(Math.max(1, Math.ceil((resumeAt - now) / 600)));
@@ -1036,10 +1114,11 @@ function frame(now) {
           isCamera() ? 160 + Math.max(0, timing.offset) : 0,
         );
         if (elapsed < 1500) count = String(3 - Math.floor(elapsed / 500));
-        if (elapsed >= round.duration) finish();
+        if (!round.failed && elapsed >= round.duration) finish();
       }
     }
-    if (state === "play") {
+    if (state === "play" && !round.failed) {
+      fuel();
       if ($("count").textContent !== count) $("count").textContent = count;
       const tip = hint();
       if ($("tip").textContent !== tip) $("tip").textContent = tip;
@@ -1059,9 +1138,13 @@ function frame(now) {
   const busy = ["play", "check", "home", "results", "shoes"].includes(state);
   if (!busy && scene.shown[scene.shot] >= 1 && now - lastDraw < 45) return;
   lastDraw = now;
-  const song = picked();
+  const song = picked(),
+    beat = music(song, now);
+  if (running && scene.danger > 0.45 && beat.index !== beaten)
+    audio.thump(scene.danger);
+  beaten = beat.index;
   scene.draw(now, {
-    ...music(song, now),
+    ...beat,
     world: worldOf(song),
     low: lowest(),
     shoe: state === "shoes" ? tried : options.shoe,
@@ -1080,7 +1163,8 @@ let beats = {};
 function music(song, now) {
   if (beats.id !== song.id) beats = { id: song.id, ...rhythm(song) };
   const sample = heard === song ? audio.previewAt() : null;
-  const at = round ? elapsed : sample === null ? null : leadIn + sample;
+  const at =
+    round && !round.failed ? elapsed : sample === null ? null : leadIn + sample;
   if (at === null) {
     const t = now / (60000 / (song.bpm || 120));
     return {

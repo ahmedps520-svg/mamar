@@ -127,14 +127,23 @@ const blur = `#version 300 es
 precision highp float; uniform sampler2D from; uniform vec2 step_; in vec2 uv; out vec4 color;
 void main() { vec4 c = texture(from, uv) * .2; c += (texture(from, uv + step_) + texture(from, uv - step_)) * .17; c += (texture(from, uv + step_ * 2.1) + texture(from, uv - step_ * 2.1)) * .12; c += (texture(from, uv + step_ * 3.4) + texture(from, uv - step_ * 3.4)) * .075; c += (texture(from, uv + step_ * 4.8) + texture(from, uv - step_ * 4.8)) * .035; color = c; }`;
 const final = `#version 300 es
-precision highp float; uniform sampler2D from, near_, wide; uniform vec2 low; uniform vec3 veilInk; uniform float scale, veil, dim; out vec4 color;
+precision highp float; uniform sampler2D from, near_, wide; uniform vec2 low; uniform vec3 veilInk, hole; uniform float scale, veil, dim, rage; out vec4 color;
 float bayer(ivec2 q) { q &= 3; int k = q.x ^ q.y; return (float(((k & 1) << 3) | ((q.y & 1) << 2) | (k & 2) | ((q.y & 2) >> 1)) + .5) / 16.; }
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy / scale); vec2 uv = (vec2(p) + .5) / low; float b = bayer(p);
   vec3 c = texelFetch(from, p, 0).rgb + texture(near_, uv).rgb * .55 + texture(wide, uv).rgb * .6;
   c = c / (1. + max(0., max(c.r, max(c.g, c.b)) - 1.) * .75);
   vec2 v = uv - .5; c *= 1. - .5 * dot(v, v); c *= 1. - dim;
+  if (rage > 0.) { // nearly out of energy: everything turns red, from the edges inward
+    float edge = smoothstep(.18, .62, length(v * vec2(1.05, .85))), y = dot(c, vec3(.3, .59, .11));
+    c = mix(c, vec3(y * 1.15 + .05, y * .16, y * .2), rage * (.34 + .5 * edge));
+    c += vec3(.6, .015, .04) * rage * edge * edge;
+  }
   c = floor(c * 26. + b) / 26.;                      // few colors, like an old console
+  if (hole.z >= 0.) { // the picture closes around the giant
+    float d = length(vec2(float(p.x), low.y - 1. - float(p.y)) - hole.xy) - hole.z;
+    if (d > 3.) c = veilInk * .6; else if (d > 0.) c = vec3(1., .16, .24);
+  }
   if (b < veil) c = veilInk;
   color = vec4(c, 1);
 }`;
@@ -342,6 +351,8 @@ export class Paint {
       fade,
       veil = 0,
       dim = 0,
+      rage = 0,
+      hole = null,
       left,
       right,
     },
@@ -459,6 +470,8 @@ export class Paint {
     gl.uniform1f(f.at.scale, this.scale);
     gl.uniform1f(f.at.veil, veil);
     gl.uniform1f(f.at.dim, dim);
+    gl.uniform1f(f.at.rage, rage);
+    gl.uniform3f(f.at.hole, ...(hole ?? [0, 0, -1]));
     gl.uniform3fv(f.at.veilInk, rgb(world.sky[0]));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }

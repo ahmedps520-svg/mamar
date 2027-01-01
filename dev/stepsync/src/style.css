@@ -116,11 +116,11 @@ button:disabled {
   width: 24px;
   height: 24px;
   background: currentColor;
-  -webkit-mask: url("./art/icons.png") 0 0 / 1600% 100% no-repeat;
-  mask: url("./art/icons.png") 0 0 / 1600% 100% no-repeat;
+  -webkit-mask: url("./art/icons.png") 0 0 / 1700% 100% no-repeat;
+  mask: url("./art/icons.png") 0 0 / 1700% 100% no-repeat;
   --n: 0;
-  -webkit-mask-position: calc(var(--n) * 100% / 15) 0;
-  mask-position: calc(var(--n) * 100% / 15) 0;
+  -webkit-mask-position: calc(var(--n) * 100% / 16) 0;
+  mask-position: calc(var(--n) * 100% / 16) 0;
 }
 .i.mine {
   --n: 1;
@@ -157,6 +157,9 @@ button:disabled {
 }
 .i.star {
   --n: 15;
+}
+.i.heart {
+  --n: 16;
 }
 .cover {
   flex: none;
@@ -764,6 +767,92 @@ iframe {
   right: calc(var(--side) + 4px);
   top: calc(var(--top) + 6px);
 }
+/* How many more mistakes you can afford */
+#energy {
+  --tone: #54d97a;
+  position: absolute;
+  left: calc(var(--side) + 2px);
+  right: calc(var(--side) + 4px);
+  top: calc(var(--top) + 74px);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: var(--tone);
+  pointer-events: none;
+}
+#energy[data-state="half"] {
+  --tone: #ffd23f;
+}
+#energy[data-state="low"] {
+  --tone: #ff3345;
+}
+#energy .i {
+  filter: drop-shadow(2px 0 var(--edge)) drop-shadow(-2px 0 var(--edge))
+    drop-shadow(0 2px var(--edge)) drop-shadow(0 -2px var(--edge));
+}
+#energy[data-state="low"] .i {
+  animation: beat 0.5s steps(3) infinite alternate;
+}
+#energy span {
+  flex: 1;
+  height: 14px;
+  background: #170a30;
+  box-shadow: var(--frame);
+}
+#energy b {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: currentColor;
+  box-shadow:
+    inset 0 4px 0 rgb(255 255 255 / 0.45),
+    inset 0 -4px 0 rgb(40 0 40 / 0.28);
+  transition: width 0.16s steps(4);
+}
+#energy.hurt {
+  color: #fff;
+  animation: hurt 0.24s steps(4);
+}
+@keyframes beat {
+  to {
+    transform: scale(1.3);
+  }
+}
+@keyframes hurt {
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
+#play[data-over] > :not(#over, #energy),
+#play:not([data-over]) #over {
+  display: none;
+}
+#over {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 48%;
+  text-align: center;
+  font: 44px/1 var(--big);
+  color: #ff3345;
+  text-shadow:
+    5px 0 0 var(--edge),
+    -5px 0 0 var(--edge),
+    0 -5px 0 var(--edge),
+    0 5px 0 #7a0c1c,
+    0 11px 0 var(--edge);
+  pointer-events: none;
+  animation: slam 0.3s steps(5);
+}
+@keyframes slam {
+  from {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
 #streak {
   position: absolute;
   left: 0;
@@ -865,6 +954,39 @@ iframe {
     margin-top: 16px;
     transform: scale(0.6);
   }
+}
+
+/* Lost: five seconds to decide */
+#lost .base {
+  text-align: center;
+}
+#lost h2 {
+  font-size: 30px;
+}
+#left {
+  display: block;
+  margin: 16px 0 12px;
+  font: 72px/1 var(--big);
+  text-indent: 0.06em;
+  color: var(--gold);
+  text-shadow:
+    5px 0 0 var(--edge),
+    -5px 0 0 var(--edge),
+    0 -5px 0 var(--edge),
+    0 5px 0 #b85a10,
+    0 11px 0 var(--edge);
+}
+#left.pop {
+  animation: bump 0.16s steps(4);
+}
+#lost .line {
+  margin-top: 16px;
+}
+#lost .main {
+  margin-top: 20px;
+}
+#lost .small {
+  margin: 14px 0 0;
 }
 
 /* Paused and results */

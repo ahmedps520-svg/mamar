@@ -11,12 +11,14 @@ const { giants, shoes } = JSON.parse(
 );
 const jobs = [];
 giants.forEach((g, who) => {
-  for (const hype of [0, 1])
+  for (const mood of [0, 1, 2])
+    // dances, celebrates, is furious
     for (let k = 0; k < 8; k++)
       jobs.push({
-        name: `g${who}-${hype}${k}`,
+        name: `g${who}-${mood}${k}`,
         who,
-        hype,
+        hype: +(mood === 1),
+        rage: +(mood === 2),
         phase: k / 8,
         inks: g.inks,
         w: 160,
@@ -94,6 +96,7 @@ await page.evaluate((glsl) => {
     gl.uniform1i(u("pass"), pass);
     gl.uniform1f(u("phase"), j.phase);
     gl.uniform1f(u("hype"), j.hype);
+    gl.uniform1f(u("rage"), j.rage ?? 0);
     gl.uniform3fv(
       u("inks"),
       j.inks.flatMap((h) =>

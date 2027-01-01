@@ -67,6 +67,7 @@ const clips = looks.map((look, i) => {
   };
 });
 await prepare(clips, console.log);
+const lows = [];
 const total = {},
   kept = [0, 0];
 for (const clip of clips) {
@@ -81,12 +82,15 @@ for (const clip of clips) {
   );
   const motion = new Motion("normal", new Sync(model)),
     timing = new Timing(0);
+  let low = 1; // how close this player came to losing
   for (const { time, gray } of load(clip)) {
     motion.both =
       !process.argv.includes("--plain") && round.both(time - timing.offset);
     const { feet } = motion.update(picture(gray), time);
     round.track(feet, (t) => t, timing);
     round.update(time, [], 160 + Math.max(0, timing.offset));
+    low = Math.min(low, round.energy);
+    if (round.failed) round.revive();
   }
   round.update(LENGTH + 5000, [], 0);
   const line = {};
@@ -127,9 +131,14 @@ for (const clip of clips) {
     Object.entries(line)
       .map(([k, [a, b]]) => `${k} ${a}/${b}`)
       .join(", "),
+    `energy never below ${Math.round(100 * low)} %`,
   );
+  lows.push(low);
 }
 console.log();
+console.log(
+  `lost ${lows.filter((l) => l <= 0).length} of ${lows.length} songs, lowest energy ${lows.map((l) => Math.round(100 * l)).join(" ")} %`,
+);
 for (const [k, [hit, all, perfect]] of Object.entries(total))
   console.log(
     k.padEnd(16),

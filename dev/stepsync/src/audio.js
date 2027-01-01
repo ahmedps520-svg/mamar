@@ -140,6 +140,30 @@ export function play(offset, song) {
   source.connect(musicGain);
   source.start(ctx.currentTime + Math.max(0, -seconds), Math.max(0, seconds));
 }
+// The sad end of a lost song: the record slows down.
+export function wind(seconds = 1.1) {
+  if (!source) return;
+  const now = ctx.currentTime,
+    { playbackRate } = source;
+  playbackRate.setValueAtTime(1, now);
+  playbackRate.linearRampToValueAtTime(0.25, now + seconds);
+  source.stop(now + seconds);
+  source = null;
+}
+// A dull heartbeat, for when the energy runs out.
+export function thump(strength = 1) {
+  if (!ctx) return;
+  const now = ctx.currentTime,
+    tone = ctx.createOscillator(),
+    gain = ctx.createGain();
+  tone.frequency.setValueAtTime(92, now);
+  tone.frequency.exponentialRampToValueAtTime(40, now + 0.14);
+  gain.gain.setValueAtTime(1.6 * strength, now);
+  gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+  tone.connect(gain).connect(fxGain);
+  tone.start(now);
+  tone.stop(now + 0.22);
+}
 export function blip(rate = 1) {
   if (!fx) return;
   const s = ctx.createBufferSource();

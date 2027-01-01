@@ -199,3 +199,57 @@ test("one lost camera frame does not break a hold, but putting the foot down doe
   round.update(note.at + 490, [false, false], 100);
   assert.equal(round.missed, 1);
 });
+
+const many = (n) =>
+  Array.from({ length: n }, (_, i) => "LR"[i % 2] + (2000 + 500 * i)).join(" ");
+const allowed = (level, isCamera = false) => {
+  const calls = [];
+  const round = play(level, many(40), (text) => calls.push(text), isCamera);
+  for (let t = 0; t < 22000 && !round.failed; t += 20) round.update(t, [], 0);
+  assert.equal(round.energy, 0);
+  assert.equal(calls.filter((c) => c === "FAILED").length, 1);
+  return round.missed;
+};
+test("misses drain the energy, faster on harder levels", () => {
+  const levels = ["easy", "normal", "hard", "expert"];
+  assert.deepEqual(
+    levels.map((level) => allowed(level)),
+    [15, 10, 8, 6],
+  );
+  // The camera does not see every step, so it forgives more.
+  for (const level of levels) assert.ok(allowed(level, true) > allowed(level));
+});
+test("good steps fill the energy again, strays drain a little", () => {
+  const round = play("normal", many(8));
+  round.update(2200, []);
+  assert.equal(round.energy, 0.9);
+  round.press(1, 2500);
+  const after = round.energy;
+  assert.ok(after > 0.9 && after < 1);
+  round.press(1, 2700);
+  assert.ok(round.energy < after && round.energy > after - 0.1);
+  for (let i = 2; i < 8; i++) round.press(i % 2, 2000 + 500 * i);
+  assert.ok(round.energy <= 1);
+});
+test("a lost round stands still until it is revived", () => {
+  const round = play("expert", many(20));
+  for (let t = 0; !round.failed; t += 20) round.update(t, []);
+  const { missed } = round,
+    next = round.notes.find((n) => !n.done);
+  assert.equal(round.press(next.lane, next.at), false);
+  round.update(9000, []);
+  assert.equal(round.missed, missed);
+  round.revive();
+  assert.equal(round.energy, 1);
+  assert.equal(round.continued, 1);
+  assert.equal(round.press(next.lane, next.at), true);
+  assert.equal(round.perfect, 1);
+});
+test("lifting a held foot costs half a mistake on the camera", () => {
+  const calls = [];
+  const round = camera("normal", calls, "L2000+2000 R6000");
+  round.step(0, 2000, true);
+  round.lifted(0, 3000, 9);
+  assert.ok(calls.some(([text]) => text === "LET GO"));
+  assert.ok(Math.abs(round.energy - 0.965) < 1e-9);
+});

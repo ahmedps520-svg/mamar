@@ -403,8 +403,8 @@ export class Street {
       1,
     );
   }
-  // pose: 0-15 a picture of the giant, near: 0-1 how far it has come in.
-  giant({ pose, near, from, jump, zoom, flash, at = 0.5, foot }) {
+  // pose: 0-23 a picture of the giant, near: 0-1 how far it has come in.
+  giant({ pose, near, from, jump, zoom, flash, at = 0.5, foot, tint }) {
     const { width, horizon, unit, high } = this.view;
     const z = 4.7,
       y = foot ?? horizon + (high * unit) / z;
@@ -430,7 +430,7 @@ export class Street {
       w,
       h,
       z,
-      WHITE,
+      tint ?? WHITE,
       1,
       0,
       flash,

@@ -58,7 +58,7 @@ def dress(pictures, colors):
 if __name__ == "__main__":
     src, dst = sys.argv[1:3]; os.makedirs(dst, exist_ok=True)
     for who in range(8):
-        names = [f"{src}/g{who}-{a}{k}.png" for a in (0, 1) for k in range(8)]
+        names = [f"{src}/g{who}-{a}{k}.png" for a in (0, 1, 2) for k in range(8)]
         names = [n for n in names if os.path.exists(n)]
         if not names: continue
         pics = [lines(*shrink(n)) for n in names]

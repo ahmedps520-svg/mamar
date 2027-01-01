@@ -58,6 +58,10 @@ export class Scene {
     this.calm = matchMedia("(prefers-reduced-motion: reduce)");
     this.ride = 0; // how far the street has gone by
     this.hype = this.burst = this.near = 0;
+    this.danger = 0; // 1 is the moment before the energy is gone
+    this.angry = false;
+    this.sore = false; // after a lost song, on the results
+    this.shut = 0; // 1 leaves only the giant's face, 2 is closed
     this.veil = 1;
     this.images = {};
     this.load("wear");
@@ -73,7 +77,8 @@ export class Scene {
   clear() {
     this.hits = [];
     this.last = [null, null];
-    this.near = this.hype = this.burst = 0;
+    this.near = this.hype = this.burst = this.danger = 0;
+    this.angry = false;
   }
   // A foot came down. `at` is where, for the camera check.
   stamp(lane, now, strength = 1, at = null) {
@@ -128,6 +133,16 @@ export class Scene {
     this.hype += ((peak ? 1 : 0) - this.hype) * (1 - Math.exp(-dt / 260));
     this.burst *= Math.exp(-dt / 320);
     const play = ease("play");
+    // The less energy is left, the angrier the giant.
+    const risk =
+      this.shot === "play" && round ? smooth(0.5, 0.06, round.energy) : 0;
+    this.danger += (risk - this.danger) * (1 - Math.exp(-dt / 220));
+    this.angry = this.danger > (this.angry ? 0.25 : 0.42);
+    const closing = this.shot === "play" && round?.failed ? 1 : 0;
+    const passed = dt / (closing ? 1000 : 420);
+    this.shut = closing
+      ? Math.min(1, this.shut + passed)
+      : Math.max(0, this.shut - passed);
     const pace = (FAR - 1) / (round?.travel ?? 1800);
     if (calm) mix.speed *= 0.3;
     this.ride +=
@@ -168,21 +183,34 @@ export class Scene {
       const t = 1 - (1 - this.near) ** 3;
       const dance = this.dance(state, index, phase, calm);
       // It fits between the far end of the road and the words at the top.
-      const over = { home: 118, play: 92 }[this.shot] ?? 40;
-      const room = view.horizon + (view.high * view.unit) / 4.7 - over * k;
-      const zoom = clamp(Math.min(room / 176, low.width / 160), 0.5, 1.5);
+      const over = { home: 118, play: 124 }[this.shot] ?? 40;
+      const ground = view.horizon + (view.high * view.unit) / 4.7,
+        room = ground - over * k;
+      let zoom = clamp(Math.min(room / 176, low.width / 160), 0.5, 1.5);
+      if (Math.abs(zoom - 1) < 0.09) zoom = 1;
+      const closer = 0.24 * this.danger * zoom;
+      const rage = calm ? 0 : this.danger;
       street.giant({
         ...dance,
-        zoom: Math.abs(zoom - 1) < 0.14 ? 1 : zoom,
+        pose: this.angry ? 16 + (dance.pose % 8) : dance.pose,
+        at: 0.5 + 0.008 * rage * rage * Math.sin(now / 17),
+        zoom: zoom + closer, // it comes closer
+        foot: ground + 176 * closer,
         near: t,
         from: world.index % 2 ? -1 : 1,
         flash: Math.max(0.7 * this.burst, (1 - t) * 0.3),
+        tint: [1, 1 - 0.3 * this.danger, 1 - 0.3 * this.danger],
       });
     }
     street.group("ground");
     street.ground();
     street.group("light");
-    street.power({ hype: this.hype, hot: world.hot, now, burst: this.burst });
+    street.power({
+      hype: this.angry ? Math.max(this.hype, this.danger) : this.hype,
+      hot: this.angry ? "#ff1f2e" : world.hot,
+      now,
+      burst: this.burst,
+    });
     street.air(scene);
 
     // The game itself.
@@ -276,9 +304,21 @@ export class Scene {
       fade,
       veil: this.veil,
       dim: mix.dim * (this.shot === "check" ? 0 : 1),
+      rage: this.danger * (0.72 + 0.28 * pulse),
+      hole: this.hole(low),
       left: inks[0],
       right: inks[1],
     });
+  }
+  // What is left to see while the picture closes: a circle around the face.
+  hole({ width, height }) {
+    if (this.shut <= 0) return null;
+    const { body } = this.street;
+    const x = body ? body.x : width / 2,
+      y = body ? body.top + body.h * 0.27 : height * 0.3;
+    const small = body ? body.h * 0.3 : width * 0.2,
+      all = Math.hypot(width, height);
+    return [x, y, all + (small - all) * (1 - (1 - this.shut) ** 2.4)];
   }
   // The giant shows the next step. Without a song it just dances.
   dance({ round, elapsed }, index, phase, calm) {
@@ -287,10 +327,14 @@ export class Scene {
       pose:
         Math.floor(phase * 4) +
         (index % 2) * 4 +
-        (this.hype > 0.5 || this.shot === "results" ? 8 : 0),
+        (this.shot === "results" && this.sore
+          ? 16
+          : this.hype > 0.5 || this.shot === "results"
+            ? 8
+            : 0),
       jump: 0,
     };
-    if (!round || this.shot !== "play") return free;
+    if (!round || round.failed || this.shot !== "play") return free;
     const next = round.notes.find((n) => n.at > elapsed - 70);
     const gap = next ? next.at - elapsed : 1e9;
     if (gap > 420) return free;

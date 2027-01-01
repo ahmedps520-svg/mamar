@@ -186,6 +186,13 @@
         <p>
           <b>Two joined tiles</b> mean both feet at once. A small hop is fine.
         </p>
+        <h3>Don’t run out of energy</h3>
+        <p>
+          Every mistake drains the bar with the heart, every good step fills it
+          a little. When it gets low, the street turns red and the giant gets
+          angry. When it is empty, the song is over. The harder the level, the
+          fewer mistakes you can make.
+        </p>
         <h3>How hard is a song?</h3>
         <p>
           Every song has one to four flames. One flame is easygoing, four flames
@@ -209,8 +216,8 @@
         <h3>With your fingers</h3>
         <p>
           Tap the left and right half of the screen. On a keyboard, use the left
-          and right arrow keys. Tapping without a tile breaks your streak,
-          except on easy.
+          and right arrow keys. Tapping without a tile breaks your streak and
+          costs energy, except on easy.
         </p>
       </div>
     </section>
@@ -300,8 +307,18 @@
       <button class="tool" id="pause" aria-label="Pause">
         <i class="i pause"></i>
       </button>
+      <p
+        id="energy"
+        role="meter"
+        aria-label="Energy"
+        aria-valuemin="0"
+        aria-valuemax="100"
+      >
+        <i class="i heart"></i><span><b></b></span>
+      </p>
       <p id="streak"><b></b><span>in a row</span></p>
       <b id="count"></b>
+      <b id="over">Failed</b>
       <p id="tip"></p>
       <b class="word"></b><b class="word"></b>
     </section>
@@ -314,6 +331,17 @@
           <button class="line" id="quit">End song</button>
           <button class="main" id="resume">Resume</button>
         </div>
+      </div>
+    </section>
+
+    <section class="page" id="lost" hidden>
+      <div class="base">
+        <h2>Continue?</h2>
+        <b id="left" role="timer">5</b>
+        <p id="reached"></p>
+        <button class="main" id="goOn">Free continue</button>
+        <button class="line" id="notNow">Not now</button>
+        <p class="small">You get one free continue a day.</p>
       </div>
     </section>
 

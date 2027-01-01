@@ -6,6 +6,7 @@ uniform vec2 size;
 // 0-7 a giant, 8 a sneaker seen from behind and above, 9 one from the side
 uniform float phase;  // 0-1, one dance step to the left and one to the right
 uniform float hype;   // 0 dances, 1 has the arms in the air
+uniform float rage;   // 1 is furious
 uniform int pass;     // 0 colors, 1 material and depth
 out vec4 color;
 
@@ -31,10 +32,13 @@ float lean, lift[2];
 void pose() {
   float s = sin(2. * PI * phase), bounce = abs(cos(2. * PI * phase));
   lift[0] = max(0., s); lift[1] = max(0., -s);
+  if (rage > .5) { lift[0] *= 1.25; lift[1] *= 1.25; }
   lean = .1 * s;
   hip = vec3(.13 * s, 1.5 - .07 * bounce, 0.);
   chest = hip + vec3(-.05 * s, .95, .02);
   head = chest + vec3(.07 * s, .98 - .05 * bounce, .05);
+  // Furious giants duck their heads and lean towards the player.
+  if (rage > .5) { chest += vec3(0., -.1, .22); head += vec3(0., -.28, .5); }
   for (int i = 0; i < 2; i++) {
     float d = i == 0 ? -1. : 1., up = lift[i];
     hp[i] = hip + vec3(.3 * d, -.1, 0.);
@@ -46,6 +50,12 @@ void pose() {
     vec3 high = sh[i] + vec3(d * .42, .34 + .12 * swing, .1), highHand = high + vec3(-d * .06, .62 + .2 * swing, .12);
     el[i] = mix(low, high, hype);
     ha[i] = mix(lowHand, highHand, hype);
+    if (rage > .5) {  // fists up, shaking
+      float shake = .07 * sin(8. * PI * phase + d);
+      sh[i] += vec3(d * .04, .08, 0.);
+      el[i] = sh[i] + vec3(d * .5, -.26 + .12 * swing, .2);
+      ha[i] = el[i] + vec3(d * .02 + shake, .46 + .16 * swing, .34);
+    }
   }
 }
 
@@ -100,6 +110,21 @@ vec2 feet(vec3 p, vec2 r) {
   }
   return r;
 }
+// Slanted eyes that glow, heavy brows and clenched teeth. `e` is where the right
+// eye is, `s` its size, `m` the middle of the mouth.
+vec2 mad(vec2 r, vec3 h, vec3 e, float s, vec3 m, float wide) {
+  for (int i = 0; i < 2; i++) {
+    float d = i == 0 ? -1. : 1.;
+    vec3 q = h - e * vec3(d, 1., 1.); q.x *= d;
+    float eye = max(ball(q, vec3(1.25, .95, .5) * s), q.y - .1 * s - .5 * q.x);
+    r = near(r, eye, 20.);
+    r = near(r, rod(q, vec3(-1.35, -.35, .3) * s, vec3(1.5, 1.15, .1) * s, .34 * s), 21.);
+  }
+  vec3 q = h - m;
+  float d = box(q, vec3(wide, .085, .05), .03);
+  float tooth = abs(fract(q.x * 8.5) - .5);
+  return near(r, d, tooth < .36 && abs(abs(q.y) - .038) < .027 && q.z > .0 ? 22. : 21.);
+}
 vec2 phones(vec3 q, vec2 r, float wide, float m) {
   r = near(r, max(ring(q * vec3(1., 1., 1.) - vec3(0., .02, -.02), wide + .03, .05), -q.y - .02), m);
   for (int i = 0; i < 2; i++) {
@@ -135,8 +160,9 @@ vec2 map(vec3 p) {
     r = near(r, tube((p - mix(chest, head, .6)).xzy, .13, .14), 12.);
     r = near(r, box(h, vec3(.45, .34, .34), .09), 10.);
     r = near(r, box(h - vec3(0., .03, .3), vec3(.37, .18, .08), .06), 12.);
-    for (int i = 0; i < 2; i++) { float d = i == 0 ? -1. : 1.; r = near(r, box(h - vec3(d * .17, .04, .385), vec3(.075, .1, .02), .02), 13.); r = near(r, tube((h - vec3(d * .47, 0., 0.)).yzx, .13, .07), 11.); }
-    r = near(r, box(h - vec3(0., -.25, .33), vec3(.16, .035, .03), .01), 13.);
+    for (int i = 0; i < 2; i++) { float d = i == 0 ? -1. : 1.; if (rage < .5) r = near(r, box(h - vec3(d * .17, .04, .385), vec3(.075, .1, .02), .02), 13.); r = near(r, tube((h - vec3(d * .47, 0., 0.)).yzx, .13, .07), 11.); }
+    if (rage < .5) r = near(r, box(h - vec3(0., -.25, .33), vec3(.16, .035, .03), .01), 13.);
+    else r = mad(r, h, vec3(.19, .05, .4), .125, vec3(0., -.22, .35), .24);
     r = near(r, rod(h, vec3(.2, .3, 0.), vec3(.28, .62, 0.), .03), 12.); r = near(r, ball(h - vec3(.28, .66, 0.), vec3(.09)), 13.);
   }
 #elif WHO == 1
@@ -155,12 +181,13 @@ vec2 map(vec3 p) {
       float low = smin(cone(p, sh[k] - vec3(0., .3, 0.), e2, .18, .13), cone(p, e2, h2, .13, .07), .12);
       low = smin(low, ring(p - h2 - vec3(-d * .08, .1, 0.), .11, .06), .06);
       r = near(r, low, 11.);
-      r = near(r, box(h - vec3(d * .25, -.02, .5), vec3(.22, .15, .05), .05), 12.);
-      r = near(r, box(h - vec3(d * .3, .03, .55), vec3(.05, .05, .015), .01), 16.);
+      if (rage < .5) { r = near(r, box(h - vec3(d * .25, -.02, .5), vec3(.22, .15, .05), .05), 12.);
+      r = near(r, box(h - vec3(d * .3, .03, .55), vec3(.05, .05, .015), .01), 16.); }
       r = near(r, ball(h - vec3(d * .42, -.24, .41), vec3(.1, .06, .05)), 15.);
     }
-    r = near(r, rod(h, vec3(-.1, .03, .54), vec3(.1, .03, .54), .03), 12.);
-    r = near(r, ball(h - vec3(0., -.27, .48), vec3(.1, .05 + .05 * hype, .06)), 12.);
+    if (rage < .5) { r = near(r, rod(h, vec3(-.1, .03, .54), vec3(.1, .03, .54), .03), 12.);
+    r = near(r, ball(h - vec3(0., -.27, .48), vec3(.1, .05 + .05 * hype, .06)), 12.); }
+    else r = mad(r, h, vec3(.25, .02, .49), .16, vec3(0., -.29, .46), .26);
     for (int k = 0; k < 5; k++) { float a = float(k) * 1.2566; r = near(r, ball(h - vec3(.46 + .1 * cos(a), .5 + .1 * sin(a), .28), vec3(.075)), 17.); }
     r = near(r, ball(h - vec3(.46, .5, .34), vec3(.06)), 13.);
   }
@@ -177,11 +204,12 @@ vec2 map(vec3 p) {
     r = near(r, ball(t - vec3(0., -.22, .3), vec3(.4, .42, .2)), 14.);
     for (int i = 0; i < 2; i++) { float d = i == 0 ? -1. : 1.;
       r = near(r, ball(p - ha[i] - vec3(0., .1, .06), vec3(.17)), 11.);
-      r = near(r, ball(h - vec3(d * .13, .04, .43), vec3(.065, .085, .04)), 12.); r = near(r, ball(h - vec3(d * .115, .07, .47), vec3(.024)), 16.);
+      if (rage < .5) { r = near(r, ball(h - vec3(d * .13, .04, .43), vec3(.065, .085, .04)), 12.); r = near(r, ball(h - vec3(d * .115, .07, .47), vec3(.024)), 16.); }
       r = near(r, cone(h, vec3(d * .3, .34, 0.), vec3(d * .5, .62, .02), .1, .03), 15.);
     }
-    r = near(r, box(h - vec3(0., -.17, .44), vec3(.14, .035 + .04 * hype, .03), .02), 12.);
-    r = near(r, box(h - vec3(-.07, -.15, .47), vec3(.03, .03, .01), .0), 16.); r = near(r, box(h - vec3(.07, -.15, .47), vec3(.03, .03, .01), .0), 16.);
+    if (rage < .5) { r = near(r, box(h - vec3(0., -.17, .44), vec3(.14, .035 + .04 * hype, .03), .02), 12.);
+    r = near(r, box(h - vec3(-.07, -.15, .47), vec3(.03, .03, .01), .0), 16.); r = near(r, box(h - vec3(.07, -.15, .47), vec3(.03, .03, .01), .0), 16.); }
+    else r = mad(r, h, vec3(.16, .06, .45), .125, vec3(0., -.2, .45), .2);
     r = phones(h, r, .5, 17.);
   }
 #elif WHO == 3
@@ -198,8 +226,9 @@ vec2 map(vec3 p) {
     if (r.x == b && h.y > .18 && abs(fract(h.x * 4.6 + .5) - .5) < .2 && abs(h.x) < .3) r.y = 14.;
     r = near(r, smin(ball(h - vec3(-.1, -.17, .38), vec3(.16, .12, .13)), ball(h - vec3(.1, -.17, .38), vec3(.16, .12, .13)), .04), 16.);
     r = near(r, ball(h - vec3(0., -.08, .5), vec3(.05, .035, .04)), 15.);
+    if (rage > .5) r = mad(r, h, vec3(.23, .08, .41), .125, vec3(0., -.24, .49), .17);
     for (int i = 0; i < 2; i++) { float d = i == 0 ? -1. : 1.;
-      r = near(r, ball(h - vec3(d * .23, .05, .4), vec3(.1, .125, .07)), 12.); r = near(r, ball(h - vec3(d * .2, .1, .47), vec3(.036)), 16.);
+      if (rage < .5) { r = near(r, ball(h - vec3(d * .23, .05, .4), vec3(.1, .125, .07)), 12.); r = near(r, ball(h - vec3(d * .2, .1, .47), vec3(.036)), 16.); }
       r = near(r, rod(h, vec3(d * .3, -.12, .4), vec3(d * .62, -.06, .34), .014), 16.); r = near(r, rod(h, vec3(d * .3, -.18, .4), vec3(d * .6, -.2, .34), .014), 16.);
       float sleeve = smin(cone(p, sh[i], el[i], .22, .2), cone(p, el[i], mix(el[i], ha[i], .7), .2, .18), .06);
       r = near(r, sleeve, 17.); r = near(r, ball(p - ha[i], vec3(.18)), 10.);
@@ -225,9 +254,10 @@ vec2 map(vec3 p) {
     r = near(r, smin(ball(h - vec3(0., .58, 0.), vec3(.4, .32, .38)), ball(h - vec3(0., .78, 0.), vec3(.3, .14, .2)), .05), 14.);
     r = near(r, tube((h - vec3(0., .46, 0.)).xzy, .41, .055), 15.);
     for (int i = 0; i < 2; i++) { float d = i == 0 ? -1. : 1.;
-      r = near(r, ball(h - vec3(d * .18, .07, .47), vec3(.075, .1, .05)), 12.); r = near(r, ball(h - vec3(d * .16, .11, .52), vec3(.028)), 16.);
-      r = near(r, cone(h, vec3(0., -.14, .54), vec3(d * .3, -.1, .46), .085, .03), 12.);
+      if (rage < .5) { r = near(r, ball(h - vec3(d * .18, .07, .47), vec3(.075, .1, .05)), 12.); r = near(r, ball(h - vec3(d * .16, .11, .52), vec3(.028)), 16.);
+      r = near(r, cone(h, vec3(0., -.14, .54), vec3(d * .3, -.1, .46), .085, .03), 12.); }
     }
+    if (rage > .5) r = mad(r, h, vec3(.19, .1, .48), .13, vec3(0., -.18, .5), .22);
     r = near(r, ring((h - vec3(0., -.36, 0.)).xzy, .5, .09), 15.);
     r = near(r, max(box(h - vec3(0., -.52, .5), vec3(.22, .18, .03), .02), dot(vec2(abs(h.x), -(h.y + .4)), normalize(vec2(1., .9))) - .2), 15.);
     r = near(r, ball(h - vec3(-.3, .78, .3), vec3(.09)), 17.);
@@ -248,7 +278,8 @@ vec2 map(vec3 p) {
     r = near(r, ring((p - mix(chest, head, .46)).xzy, .33, .08), 11.);
     r = near(r, ball(h, vec3(.56, .54, .52)), 10.);
     r = near(r, ball(h - vec3(0., .0, .17), vec3(.44, .36, .42)), 12.);
-    r = near(r, box(h - vec3(.17, .14, .53), vec3(.07, .045, .03), .02), 16.);
+    if (rage < .5) r = near(r, box(h - vec3(.17, .14, .53), vec3(.07, .045, .03), .02), 16.);
+    else r = mad(r, h, vec3(.18, .06, .56), .13, vec3(0., -.16, .55), .18);
     r = near(r, rod(h, vec3(.45, .3, 0.), vec3(.55, .66, 0.), .03), 11.); r = near(r, ball(h - vec3(.55, .7, 0.), vec3(.08)), 13.);
   }
 #elif WHO == 6
@@ -261,13 +292,14 @@ vec2 map(vec3 p) {
       b = min(b, ball(p - sh[i] - vec3(d * .08, .05, 0.), vec3(.34))); b = min(b, cone(p, sh[i], el[i], .2, .2)); b = min(b, cone(p, el[i], ha[i], .24, .3)); b = min(b, ball(p - ha[i], vec3(.31)));
       b = min(b, cone(p, hp[i], kn[i], .27, .24)); b = min(b, cone(p, kn[i], an[i], .27, .29));
       r = near(r, cone(h, vec3(d * .3, .2, 0.), vec3(d * .55, .58, .05), .12, .03), 15.);
-      r = near(r, box(h - vec3(d * .17, .03, .36), vec3(.1, .05, .03), .01), 13.);
+      if (rage < .5) r = near(r, box(h - vec3(d * .17, .03, .36), vec3(.1, .05, .03), .01), 13.);
     }
     b += .06 * noise(w * 3.5) - .03;
     r = near(r, b * .7, 10.);
     vec3 c = w * 3.1; vec3 fc = abs(fract(c) - .5); float crack = min(min(abs(fc.x - fc.y), abs(fc.y - fc.z)), abs(fc.x - fc.z));
     if (r.y == 10. && crack < .03 && noise(p * 2.3) > .5) r.y = 13.;
-    r = near(r, box(h - vec3(0., -.2, .36), vec3(.2, .04 + .05 * hype, .04), .01), 13.);
+    if (rage < .5) r = near(r, box(h - vec3(0., -.2, .36), vec3(.2, .04 + .05 * hype, .04), .01), 13.);
+    else r = mad(r, h, vec3(.19, .06, .38), .13, vec3(0., -.2, .38), .24);
     r = near(r, ball(t - vec3(0., .05, .4), vec3(.17)), 13.);
   }
 #elif WHO == 7
@@ -284,6 +316,7 @@ vec2 map(vec3 p) {
     r = near(r, tube((p - hip - vec3(0., .12, 0.)).xzy, .36, .055), 14.); r = near(r, box(p - hip - vec3(0., .12, .34), vec3(.1, .08, .04), .02), 15.);
     r = near(r, rod(p, chest, head, .12), 16.);
     r = near(r, ball(h - vec3(0., .08, 0.), vec3(.58)), 12.);
+    if (rage > .5) r = mad(r, h, vec3(.22, .13, .55), .14, vec3(0., -.16, .54), .22);
     r = near(r, ball(t - vec3(0., .02, .37), vec3(.07)), 15.);
   }
 #endif
@@ -327,7 +360,7 @@ void main() {
     if (max(w.x, w.y) > .42) base *= .45;
   }
   if (WHO == 5 && m == 12.) base = mix(base, vec3(1., .95, .7), smoothstep(.1, .75, v.y + .5 * v.x + .2) * .8) * (v.y < -.15 ? .62 : 1.);
-  bool lit = m == 13.;
+  bool lit = m == 13. || m == 20.;
   float tone = l > .8 ? 1.16 : l > .58 ? 1. : l > .38 ? .74 : .5;
   vec3 dark = mix(base * tone, base * tone * vec3(.72, .62, 1.18) + vec3(.03, .0, .07), tone < 1. ? (tone < .6 ? .8 : .5) : 0.);
   vec3 c = lit ? base * (v.z > .55 ? 1.12 : .95) : dark;

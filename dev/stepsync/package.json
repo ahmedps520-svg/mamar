@@ -11,7 +11,8 @@
     "test:import": "node tests/import.mjs",
     "bench": "node tests/bench.mjs",
     "bench:dance": "node tests/dance.mjs",
-    "test:songs": "node tests/songs.mjs"
+    "test:songs": "node tests/songs.mjs",
+    "test:lose": "node tests/lose.mjs"
   },
   "type": "module",
   "dependencies": {

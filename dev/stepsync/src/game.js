@@ -1,8 +1,11 @@
+// `loss` is how much energy a mistake costs, `gain` what a perfect step gives
+// back. Nobody survives 14, 10, 8 or 6 misses in a row, and a player who misses
+// more than about every fourth, sixth, ninth or fourteenth step loses in the end.
 export const levels = {
-  easy: { window: 225, perfect: 105, travel: 2150 },
-  normal: { window: 165, perfect: 80, travel: 1790 },
-  hard: { window: 129, perfect: 62, travel: 1540 },
-  expert: { window: 107, perfect: 48, travel: 1380 },
+  easy: { window: 225, perfect: 105, travel: 2150, loss: 0.07, gain: 0.035 },
+  normal: { window: 165, perfect: 80, travel: 1790, loss: 0.1, gain: 0.025 },
+  hard: { window: 129, perfect: 62, travel: 1540, loss: 0.13, gain: 0.018 },
+  expert: { window: 107, perfect: 48, travel: 1380, loss: 0.17, gain: 0.014 },
 };
 export class Round {
   constructor(level, report, chart, length, camera = false) {
@@ -14,6 +17,9 @@ export class Round {
     this.travel = levels[level].travel;
     this.report = report;
     this.steps = [null, null]; // the block each moving foot set off for
+    this.energy = 1;
+    this.failed = false;
+    this.continued = 0;
     this.score =
       this.combo =
       this.longest =
@@ -22,6 +28,24 @@ export class Round {
       this.missed =
       this.extras =
         0;
+  }
+  // A mistake. The camera misses some steps that the player did, so there it
+  // costs less.
+  drain(share = 1) {
+    if (this.failed) return;
+    const { loss } = levels[this.level];
+    this.energy -= share * loss * (this.camera ? 0.7 : 1);
+    if (this.energy > 1e-9) return;
+    this.energy = 0;
+    this.failed = true;
+    this.report("FAILED", 0);
+  }
+  // Another chance, right where the song stopped.
+  revive() {
+    this.failed = false;
+    this.energy = 1;
+    this.combo = 0;
+    this.continued++;
   }
   nearest(time, lane) {
     let best = null;
@@ -36,6 +60,7 @@ export class Round {
   }
   // Touch and keyboard.
   press(lane, time) {
+    if (this.failed) return false;
     const n = this.nearest(time, lane);
     if (!n) {
       this.stray(lane, time, !!this.nearest(time, 1 - lane));
@@ -52,6 +77,7 @@ export class Round {
   // Camera. Takes what both feet do in one picture. `heard` turns the moment
   // of a picture into the spot in the song that the player heard then.
   track(feet, heard, timing) {
+    if (this.failed) return;
     feet.forEach((foot, lane) => {
       if (foot.level > 2 * feet[1 - lane].level)
         this.lifted(lane, heard(foot.seen) - timing.offset, foot.level);
@@ -116,6 +142,7 @@ export class Round {
     if (this.notes.some(near)) return;
     n.done = true;
     this.report("LET GO", lane);
+    this.drain(0.5);
   }
   // The camera sees a foot land, but not how firmly it stands afterwards. So a
   // long block counts right away, and staying put until its end is a bonus.
@@ -138,10 +165,11 @@ export class Round {
       this.score = Math.max(0, this.score - 40);
     }
     if (strict || wrong) this.report(wrong ? "WRONG FOOT" : "EXTRA", lane);
+    if (strict) this.drain(0.3);
   }
   update(time, down, frameGrace = 0) {
     for (const n of this.notes) {
-      if (n.at > time + this.window) break;
+      if (this.failed || n.at > time + this.window) break;
       if (n.done) continue;
       if (n.active && this.camera) {
         if (time < n.at + n.hold) continue;
@@ -168,8 +196,11 @@ export class Round {
       this.combo = 0;
       this.missed++;
       this.report("MISS", note.lane);
+      this.drain();
       return;
     }
+    const { gain } = levels[this.level];
+    this.energy = Math.min(1, this.energy + gain * (note.perfect ? 1 : 0.5));
     this.combo++;
     this.longest = Math.max(this.longest, this.combo);
     if (note.perfect) this.perfect++;
