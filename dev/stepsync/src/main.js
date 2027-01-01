@@ -1,18 +1,18 @@
 import "./style.css";
 import { Scene } from "./scene.js";
-import { pictureUrl } from "./print.js";
 import { worlds, findWorld } from "./worlds.js";
 import { shoes, findShoe } from "./shoes.js";
 import { Round } from "./game.js";
 import { leadIn, videoChart } from "./beats.js";
+import { rating } from "./rating.js";
 import { importSong } from "./import-song.js";
 import { cameraIssue } from "./capture.js";
 import { Camera } from "./camera.js";
 import { Timing } from "./timing.js";
-import { songs, findSong, songChart, songLength } from "./songs.js";
+import { songs, findSong, songChart, songLength, rhythm } from "./songs.js";
 import { songUrl } from "./media.js";
 import { ownSongs, addSong, removeSong, soundOf } from "./library.js";
-import { cover, worldOf } from "./cover.js";
+import { cover, portrait, heat, worldOf } from "./cover.js";
 import * as audio from "./audio.js";
 
 const $ = (id) => document.getElementById(id);
@@ -59,6 +59,9 @@ const by = (song) =>
   [isOwn(song) ? "Your music" : song.artist, song.bpm && song.bpm + " BPM"]
     .filter(Boolean)
     .join(", ");
+// Songs the player brought along are rated by the same rules as the others.
+const rated = (song) =>
+  (song.rating ??= rating((level) => videoChart(song.analysis, level)));
 const resultKey = (song) => song.id + ":" + options.level;
 const isCamera = () => options.mode === "camera";
 
@@ -79,10 +82,11 @@ let state = "home",
 function go(page) {
   if ((state === "songs" || state === "mine") && page !== state)
     audio.stopPreview();
+  if (page !== "home") clearTimeout(hear);
   state = page;
   for (const el of all(".page")) el.hidden = el.id !== page;
   scene.shot =
-    { paused: "play", mine: own.length ? "plain" : "mine" }[page] ??
+    { paused: "play", mine: own.length ? "plain" : "results" }[page] ??
     (page in scene.shown ? page : "plain");
   $(page).querySelector(".scroll")?.scrollTo(0, 0);
   show();
@@ -123,27 +127,31 @@ for (const b of all("[data-legal]"))
     open("legal");
   };
 
-// Writes the current choices on the page and dresses it in the song's floor.
+// Writes the current choices on the page.
 function show() {
   const song = picked();
-  $("song").textContent = song.name;
-  $("by").textContent = by(song);
-  $("mode").textContent = isCamera() ? "the camera" : "your fingers";
-  $("level").textContent = options.level;
-  const world = findWorld(worldOf(song));
-  const style = document.documentElement.style;
-  for (const k of ["paper", "left", "right"])
-    style.setProperty("--" + k, world[k]);
-  document.querySelector("meta[name=theme-color]").content = world.paper;
+  const text = document.createElement("span"),
+    name = document.createElement("strong"),
+    info = document.createElement("small");
+  name.textContent = song.name;
+  info.textContent = by(song);
+  text.append(name, info, heat(rated(song)));
+  $("song").replaceChildren(cover(song), text);
+  const how = document.createElement("i");
+  how.className = "i " + (isCamera() ? "camera" : "touch");
+  $("mode").replaceChildren(how, isCamera() ? "Camera" : "Fingers");
+  $("level").textContent =
+    options.level[0].toUpperCase() + options.level.slice(1);
+  $("level").dataset.level = options.level;
   for (const k of ["music", "effects"]) {
     $(k).querySelector("b").textContent = options[k] ? "On" : "Off";
     $(k).setAttribute("aria-pressed", options[k]);
   }
-  const name = { low: "Low", normal: "Normal", high: "High" }[
+  const sense = { low: "Low", normal: "Normal", high: "High" }[
     options.sensitivity
   ];
-  $("sensitivity").querySelector("b").textContent = name;
-  $("quickSense").textContent = `${name} sensitivity`;
+  $("sensitivity").querySelector("b").textContent = sense;
+  $("quickSense").textContent = `${sense} sensitivity`;
   $("sense").textContent = {
     low: "Only big steps count. Helps if your hands shake.",
     normal: "Lift a foot, stomp, slide it or tap your toes.",
@@ -173,6 +181,29 @@ $("sensitivity").onclick = $("quickSense").onclick = () => {
   save();
 };
 $("song").onclick = () => open(isOwn(picked()) ? "mine" : "songs");
+// Through the songs without leaving the street.
+let hear;
+function turn(by) {
+  const list = isOwn(picked()) ? own : songs;
+  const at = list.indexOf(picked());
+  options.song = list[(at + by + list.length) % list.length].id;
+  save();
+  audio.unlock(options);
+  audio.stopPreview();
+  clearTimeout(hear);
+  // Who flips through quickly does not load every song on the way.
+  hear = setTimeout(() => state === "home" && pick(picked()), 420);
+}
+$("before").onclick = () => turn(-1);
+$("after").onclick = () => turn(1);
+let swipe = null;
+$("home").onpointerdown = (e) => (swipe = { x: e.clientX, y: e.clientY });
+$("home").onpointerup = (e) => {
+  const x = e.clientX - (swipe?.x ?? e.clientX),
+    y = e.clientY - (swipe?.y ?? e.clientY);
+  swipe = null;
+  if (Math.abs(x) > 48 && Math.abs(x) > 2 * Math.abs(y)) turn(x < 0 ? 1 : -1);
+};
 if (matchMedia("(display-mode: standalone)").matches || navigator.standalone)
   $("install").hidden = true;
 
@@ -192,17 +223,37 @@ function songButton(song) {
   text.append(name, info);
   const score = options.results[resultKey(song)];
   best.textContent = score ? points.format(score) : "";
+  text.append(heat(rated(song)));
   b.append(cover(song), text, best);
   b.onclick = () => pick(song);
   return b;
 }
+let flames = 0; // only songs of this rating, or all
 function listSongs() {
+  $("filter").replaceChildren(
+    ...[0, 1, 2, 3, 4].map((n) => {
+      const b = document.createElement("button");
+      b.className = "chip";
+      b.setAttribute("aria-pressed", n === flames);
+      b.append(n ? heat(n) : "All");
+      b.onclick = () => {
+        flames = n;
+        listSongs();
+        $("list").scrollTo(0, 0);
+      };
+      return b;
+    }),
+  );
   $("list").replaceChildren(
     ...worlds.flatMap((w) => {
+      const list = songs.filter(
+        (s) => s.world === w.id && (!flames || s.rating === flames),
+      );
+      if (!list.length) return [];
       const h = document.createElement("h3");
       h.className = "floor";
-      h.textContent = w.name;
-      return [h, ...songs.filter((s) => s.world === w.id).map(songButton)];
+      h.append(portrait(w.id), w.name);
+      return [h, ...list.map(songButton)];
     }),
   );
 }
@@ -222,7 +273,9 @@ function listCredits() {
     }),
   );
 }
-const button = () => (state === "mine" ? $("playOwn") : $("playSong"));
+const button = () =>
+  ({ mine: $("playOwn"), songs: $("playSong") })[state] ?? $("begin");
+let heard; // the song of the preview
 // Selects a song and plays a few seconds of it.
 async function pick(song) {
   options.song = song.id;
@@ -234,13 +287,17 @@ async function pick(song) {
   const b = button(),
     page = state;
   b.textContent = "Loading";
+  b.classList.remove("long");
   try {
     const tune = await sound(song);
     if (state !== page || picked().id !== song.id) return;
+    heard = song;
     audio.preview(tune, song.hook ?? song.length * 0.3);
     b.textContent = "Play";
   } catch {
-    if (picked().id === song.id) b.textContent = "Could not load. Try again";
+    if (state !== page || picked().id !== song.id) return;
+    b.textContent = "Could not load. Try again";
+    b.classList.add("long");
   }
 }
 function sound(song) {
@@ -258,6 +315,8 @@ $("playSong").onclick = $("playOwn").onclick = () => begin();
 
 let importing = null;
 function listOwn(message = "") {
+  $("mine").classList.toggle("sheet", own.length > 0);
+  if (state === "mine") scene.shot = own.length ? "plain" : "results";
   $("own").replaceChildren(
     ...own.map((song) => {
       const row = document.createElement("div"),
@@ -283,8 +342,6 @@ function listOwn(message = "") {
     }),
   );
   $("importing").textContent = message;
-  $("mine").classList.toggle("sheet", own.length > 0);
-  if (state === "mine") scene.shot = own.length ? "plain" : "mine";
   $("playOwn").hidden = !isOwn(picked());
   $("playOwn").textContent = "Play";
 }
@@ -359,9 +416,11 @@ function rack(id) {
     $("rack").append(
       ...shoes.map((s) => {
         const b = document.createElement("button"),
-          i = document.createElement("i");
+          i = document.createElement("i"),
+          n = shoes.indexOf(s);
         b.setAttribute("aria-label", s.name);
-        i.style.setProperty("--sole", `url("${pictureUrl("sole-" + s.id)}")`);
+        i.style.setProperty("--c", n % 6);
+        i.style.setProperty("--r", 1 + Math.floor(n / 6));
         b.append(i);
         b.onclick = () => rack(s.id);
         return b;
@@ -462,6 +521,7 @@ async function begin() {
     });
   } finally {
     label.textContent = "Play";
+    label.classList.remove("long");
   }
 }
 $("begin").onclick = begin;
@@ -472,6 +532,43 @@ $("agree").onclick = () => {
   state = from ?? "home";
   begin();
 };
+// What is playing, with its loudness as a row of bars.
+let wave = [],
+  waved = -1;
+function card(song) {
+  $("disc").replaceChildren(cover(song));
+  $("nowSong").textContent = song.name;
+  $("nowBy").textContent = isOwn(song) ? "Your music" : song.artist;
+  const beats = isOwn(song)
+    ? (song.analysis.loud ?? [1])
+    : song.beats.map((_, i) =>
+        [...song.chart.slice(4 * i, 4 * i + 4)].reduce((a, b) => a + +b, 3),
+      );
+  const size = beats.length / 44;
+  wave = Array.from({ length: 44 }, (_, i) => {
+    const part = beats.slice(
+      Math.floor(i * size),
+      Math.max(Math.floor(i * size) + 1, Math.floor((i + 1) * size)),
+    );
+    return part.reduce((a, b) => a + b, 0) / part.length || 0;
+  });
+  const top = Math.max(...wave);
+  wave = wave.map((v) => Math.max(1, Math.round(8 * (v / top) ** 1.6)));
+  waved = -1;
+}
+function drawWave(share) {
+  const at = Math.floor(44 * share);
+  if (at === waved) return;
+  waved = at;
+  const c = $("wave"),
+    pen = c.getContext("2d");
+  c.width = 131;
+  c.height = 8;
+  wave.forEach((h, i) => {
+    pen.fillStyle = i <= at ? "#ffd23f" : "#6b55a8";
+    pen.fillRect(3 * i, 8 - h, 2, h);
+  });
+}
 function start() {
   const again = !!round;
   trail = [];
@@ -491,6 +588,7 @@ function start() {
     round.song = song;
     round.id = resultKey(song);
     scene.clear();
+    card(song);
     tally();
     audio.play(0, tune);
     running = true;
@@ -549,23 +647,31 @@ function finish() {
     : score > before
       ? `Your best so far, by ${points.format(score - before)}`
       : `Your best is ${points.format(before)}`;
-  const most = Math.max(perfect, good, missed, 1);
+  const clean = perfect / Math.max(1, steps);
+  triumph = share > 0.8;
+  $("rank").textContent =
+    share > 0.97 && clean > 0.55
+      ? "S"
+      : share > 0.92
+        ? "A"
+        : share > 0.8
+          ? "B"
+          : share > 0.6
+            ? "C"
+            : "D";
   $("bars").replaceChildren(
     ...[
-      ["Perfect", perfect, "var(--ink)"],
-      ["Good", good, "var(--right)"],
-      ["Missed", missed, "var(--left)"],
-    ].map(([name, n, color]) => {
-      const row = document.createElement("div"),
+      ["Perfect", perfect],
+      ["Good", good],
+      ["Missed", missed],
+    ].map(([name, n]) => {
+      const box = document.createElement("div"),
         label = document.createElement("span"),
-        bar = document.createElement("i"),
         count = document.createElement("b");
       label.textContent = name;
       count.textContent = n;
-      bar.style.width = `${(56 * n) / most}%`;
-      bar.style.background = color;
-      row.append(label, bar, count);
-      return row;
+      box.append(count, label);
+      return box;
     }),
   );
   const earned = shoes.findLast(
@@ -709,7 +815,7 @@ function advice({ dark, shaky }) {
   if (left && right)
     return [
       "Ready",
-      "Did the correct side turn to color? If not, drag the line between your feet.",
+      "Did the correct side light up? If not, drag the line between your feet.",
     ];
   if (left || right)
     return [
@@ -834,9 +940,10 @@ addEventListener("pagehide", () => camera.stop());
 
 const words = all(".word");
 const quiet = [0, 0]; // when each word goes away
-function say(lane, text) {
+function say(lane, text, kind = "") {
   const el = words[lane];
   el.textContent = text;
+  el.dataset.kind = kind;
   quiet[lane] = performance.now() + 620;
   if (!text) return;
   el.classList.remove("pop");
@@ -845,7 +952,15 @@ function say(lane, text) {
 }
 function tally() {
   $("score").textContent = points.format(round.score);
-  $("streak").textContent = round.combo > 1 ? `${round.combo} in a row` : "";
+  const { combo } = round,
+    el = $("streak");
+  el.hidden = combo < 2;
+  if (el.firstChild.textContent === String(combo)) return;
+  el.firstChild.textContent = combo;
+  el.dataset.hot = combo >= 50 ? 2 : combo >= 20 ? 1 : 0;
+  el.classList.remove("pop");
+  void el.offsetWidth;
+  el.classList.add("pop");
 }
 function judge(result, lane, offset = 0) {
   tally();
@@ -866,18 +981,20 @@ function judge(result, lane, offset = 0) {
       "WRONG FOOT": "Other foot",
       "LET GO": "Let go",
     }[result],
+    { PERFECT: "best", HELD: "best", GOOD: "", HOLD: "" }[result] ?? "bad",
   );
 }
 let placed;
 function placeWords() {
   const { place } = scene;
   if (!place) return;
-  const key = [...place.lanes, place.frame.top].join();
+  const key = [...place.lanes, place.frame.top, place.half].join();
   if (key === placed) return;
   placed = key;
   words.forEach((el, lane) => {
     el.style.left = place.lanes[lane] - place.half + "px";
-    el.style.top = place.frame.top - 36 + "px";
+    el.style.width = 2 * place.half + "px";
+    el.style.top = place.frame.top - 26 + "px";
   });
 }
 function hint() {
@@ -892,7 +1009,7 @@ function hint() {
 }
 // Where the words at the bottom of a page begin.
 function lowest() {
-  const el = { home: $("song"), check: $("prompt") }[state];
+  const el = { check: $("prompt") }[state];
   return el ? el.getBoundingClientRect().top - 4 : undefined;
 }
 let lastDraw = -Infinity;
@@ -926,8 +1043,7 @@ function frame(now) {
       if ($("count").textContent !== count) $("count").textContent = count;
       const tip = hint();
       if ($("tip").textContent !== tip) $("tip").textContent = tip;
-      $("progress").firstChild.style.transform =
-        `scaleX(${Math.min(1, elapsed / round.duration)})`;
+      drawWave(Math.min(1, elapsed / round.duration));
       words.forEach((el, lane) => {
         if (el.textContent && performance.now() > quiet[lane])
           el.textContent = "";
@@ -939,20 +1055,17 @@ function frame(now) {
     if (round && isCamera())
       camera.motion.both = running && round.both(elapsed - timing.offset);
   }
-  // Pages without movement do not need every refresh.
-  const still = !["play", "check"].includes(state);
-  const settled = scene.shown[scene.shot] >= 1;
-  if (still && settled && now - lastDraw < (state === "home" ? 30 : 120))
-    return;
+  // Behind a list, the street does not need every refresh.
+  const busy = ["play", "check", "home", "results", "shoes"].includes(state);
+  if (!busy && scene.shown[scene.shot] >= 1 && now - lastDraw < 45) return;
   lastDraw = now;
-  scene.shoe = options.shoe;
   const song = picked();
   scene.draw(now, {
+    ...music(song, now),
     world: worldOf(song),
-    bpm: song.bpm,
     low: lowest(),
     shoe: state === "shoes" ? tried : options.shoe,
-    locked: findShoe(tried).steps > options.steps,
+    locked: state === "shoes" && findShoe(tried).steps > options.steps,
     round,
     elapsed,
     lifts,
@@ -960,6 +1073,37 @@ function frame(now) {
     moving: running,
     film: isCamera() ? camera.film() : null,
   });
+}
+let triumph = false; // the giant celebrates a good round
+// Where the music is: which beat, how far into it, and the mood of this part.
+let beats = {};
+function music(song, now) {
+  if (beats.id !== song.id) beats = { id: song.id, ...rhythm(song) };
+  const sample = heard === song ? audio.previewAt() : null;
+  const at = round ? elapsed : sample === null ? null : leadIn + sample;
+  if (at === null) {
+    const t = now / (60000 / (song.bpm || 120));
+    return {
+      index: Math.floor(t),
+      phase: t % 1,
+      mood: state === "results" && triumph ? "peak" : "verse",
+    };
+  }
+  const list = beats.beats;
+  let low = 0,
+    high = list.length - 1;
+  while (low < high) {
+    const mid = (low + high + 1) >> 1;
+    if (list[mid] <= at) low = mid;
+    else high = mid - 1;
+  }
+  const length = (list[low + 1] ?? list[low] + 500) - list[low];
+  return {
+    index: low,
+    phase: Math.max(0, Math.min(1, (at - list[low]) / length)) % 1,
+    mood: beats.moods.findLast((m) => m.from <= at)?.mood ?? "intro",
+    lively: !round,
+  };
 }
 
 ownSongs()

@@ -1,7 +1,6 @@
-// Every song gets its own cover: a sole, printed large on a colored square.
-import { pictureUrl } from "./print.js";
-import { shoes } from "./shoes.js";
-import { findWorld, worlds, INK } from "./worlds.js";
+// The cover of a song, its rating in flames, and the pictures they come from.
+import { songs } from "./songs.js";
+import { worlds } from "./worlds.js";
 
 export function number(text) {
   let a = 2166136261;
@@ -9,35 +8,32 @@ export function number(text) {
   a ^= a >>> 15;
   return Math.imul(a, 0x2c1b3c6d) >>> 0;
 }
-// The floor for a song the player brought along.
+// The place for a song the player brought along.
 export const worldOf = (song) =>
   song.world || worlds[number(song.id) % worlds.length].id;
-export function cover(song) {
-  const n = number(song.id),
-    world = findWorld(worldOf(song));
-  const el = document.createElement("span"),
-    print = document.createElement("i");
-  const [ground, color] = [
-    [world.left, world.paper],
-    [world.right, world.paper],
-    [world.left, INK],
-    [INK, world.paper],
-    [world.right, INK],
-    [INK, world.left],
-  ][n % 6];
-  const sole = shoes[(n >>> 4) % shoes.length].id;
-  const turn = ((n >>> 9) % 12) * 30 + 12,
-    size = 0.62 + ((n >>> 14) % 5) * 0.27;
-  const x = ((n >>> 18) % 5) * 5 - 10,
-    y = ((n >>> 22) % 5) * 7 - 14;
+// Eight covers in a row: 48 songs, then the portraits of the giants.
+function square(n) {
+  const el = document.createElement("span");
   el.className = "cover";
-  el.style.setProperty("--ground", ground);
-  el.style.setProperty("--print", color);
-  el.style.setProperty("--sole", `url("${pictureUrl("sole-" + sole)}")`);
-  el.style.setProperty(
-    "--lay",
-    `translate(${x}px,${y}px) rotate(${turn}deg) scale(${size.toFixed(2)})`,
-  );
-  el.append(print);
+  el.style.backgroundPosition = `${((n % 8) / 7) * 100}% ${(Math.floor(n / 8) / 6) * 100}%`;
+  return el;
+}
+export const portrait = (id) =>
+  square(48 + worlds.findIndex((w) => w.id === id));
+export function cover(song) {
+  const n = songs.indexOf(song);
+  return n < 0 ? portrait(worldOf(song)) : square(n);
+}
+export function heat(rating) {
+  const el = document.createElement("span");
+  el.className = "heat";
+  el.dataset.n = rating;
+  el.setAttribute("role", "img");
+  el.setAttribute("aria-label", `Difficulty ${rating} of 4`);
+  for (let i = 0; i < 4; i++) {
+    const flame = document.createElement("i");
+    flame.className = "i flame" + (i < rating ? " on" : "");
+    el.append(flame);
+  }
   return el;
 }

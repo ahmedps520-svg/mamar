@@ -175,7 +175,8 @@ export function analyze(samples, rate) {
 
 // Videos have no written music, so bars and moods are estimated: bars from
 // where the strong beats are, moods from how loud each part is.
-export function videoChart({ beats, accents, loud }, level) {
+// Cuts the player's own music into phrases. Louder ones make bigger patterns.
+export function videoPhrases({ beats, accents, loud }) {
   const known = accents.map((a) => a.strength).sort((a, b) => a - b);
   const top = known[Math.floor(known.length * 0.9)] || 1;
   const grade = (v) => Math.max(1, Math.min(9, Math.round((9 * v) / top)));
@@ -230,5 +231,7 @@ export function videoChart({ beats, accents, loud }, level) {
         .map((m) => ({ ...m, at: leadIn + m.at })),
     });
   });
-  return choreograph(phrases, level, "video" + beats.length);
+  return phrases;
 }
+export const videoChart = (analysis, level) =>
+  choreograph(videoPhrases(analysis), level, "video" + analysis.beats.length);

@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden;background:#000}canvas{position:fixed;left:0;top:0}</style><body><canvas id="c"></canvas>
+<script type="module">
+// Looks at the street without the game: ?world=city&shot=play&at=42000
+import { Scene } from "/src/scene.js";
+import { songs, songChart, rhythm } from "/src/songs.js";
+import { Round } from "/src/game.js";
+const q = new URLSearchParams(location.search), world = q.get("world") ?? "city", shot = q.get("shot") ?? "play", at = Number(q.get("at") ?? 42000);
+const song = songs.find((s) => s.world === world), { beats, moods } = rhythm(song), chart = songChart(song, q.get("level") ?? "normal");
+const scene = new Scene(document.getElementById("c")); scene.shot = shot; for (const s in scene.shown) scene.shown[s] = +(s === shot);
+const round = new Round("normal", () => {}, chart, 1e6), from = at - 2500; let t0;
+window.step = (elapsed, now) => {
+  const i = Math.max(0, beats.findLastIndex((b) => b <= elapsed)), phase = (elapsed - beats[i]) / (beats[i + 1] - beats[i]);
+  for (const n of chart) { if (!n.done && !n.active && n.at <= elapsed) { scene.stamp(n.lane, now, .95); if (n.hold) n.active = true; else n.done = n.hit = true; } if (n.active && n.at + n.hold < elapsed) { n.active = false; n.done = n.hit = true; } }
+  scene.draw(now, { world, phase, index: i, mood: moods.findLast((m) => m.from <= elapsed)?.mood ?? "intro", round, elapsed, lifts: [0, 0], moving: true, shoe: q.get("shoe") ?? "first", low: innerHeight * .7 });
+};
+for (const n of chart) if (n.at < from) n.done = n.hit = true;
+window.run = async () => { scene.load(world); while (!scene.paint.sheets[world] || !scene.paint.sheets.wear) await new Promise((r) => setTimeout(r, 20)); for (let e = from, n = 1000; e <= at; e += 33, n += 33) window.step(e, n); window.done = true; };
+if (q.has("live")) { const go = (now) => { t0 ??= now; step(from + now - t0, now); requestAnimationFrame(go); }; requestAnimationFrame(go); } else run();
+</script>

@@ -1,183 +1,344 @@
-// Everything that moves: the floor, the tiles, the feet and their prints.
-// The words on top of it are ordinary HTML.
-import { Print, KIND } from "./print.js";
-import { worlds, findWorld, rgb, INK } from "./worlds.js";
+// The street and everything that happens on it. The words on top of it are
+// ordinary HTML.
+import { Paint } from "./paint.js";
+import { Street, KIND, FAR, TILE, LONG, smooth, rgb } from "./street.js";
+import { findWorld, LEFT, RIGHT } from "./worlds.js";
+import { shoes } from "./shoes.js";
 
+const pictures = import.meta.glob("./art/*.png", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
+const maps = import.meta.glob("./art/*.json", {
+  eager: true,
+  import: "default",
+});
 const clamp = (x, min = 0, max = 1) => Math.max(min, Math.min(max, x));
-const smooth = (a, b, x) => {
-  const t = clamp((x - a) / (b - a));
-  return t * t * (3 - 2 * t);
+const inks = [rgb(LEFT), rgb(RIGHT)];
+// Where the horizon is on every page, and how fast the street goes by.
+const SHOTS = {
+  home: { horizon: 0.44, speed: 0.9, giant: 1, dim: 0 },
+  play: { horizon: 0.335, speed: 0, giant: 1, dim: 0 },
+  check: { horizon: 0.335, speed: 0.25, giant: 0, dim: 0.35 },
+  shoes: { horizon: 0.36, speed: 0.5, giant: 0, dim: 0.12 },
+  results: { horizon: 0.36, speed: 0.6, giant: 1, dim: 0 },
+  plain: { horizon: 0.3, speed: 0.4, giant: 0, dim: 0.5 },
 };
-const ink = rgb(INK);
-const SHOTS = ["home", "play", "check", "shoes", "mine", "results", "plain"];
 
 // Where things are during a song, in points.
-export function layout(width, height, inset = { top: 0, bottom: 0 }) {
-  const column = Math.min(width, 460),
-    left = (width - column) / 2;
-  const w = (column - 46) / 2;
-  const k = clamp(height / 844, 0.6, 1.2);
-  const tall = clamp(height * 0.225, 128, 210);
-  const top = height - Math.max(inset.bottom * 0.6, 0) - 88 * k - tall;
-  const thick = 58 * clamp(k, 0.8, 1.1);
+export function layout(width, height) {
+  const column = Math.min(width, 460, height * 0.6);
+  const unit = column * 0.405;
+  const horizon = height * 0.335,
+    dock = height * 0.655;
+  const high = (dock - horizon) / unit;
+  const y = (z) => horizon + (high * unit) / z;
   return {
     column,
-    lanes: [left + 18 + w / 2, left + 28 + w * 1.5], // the middle of each
-    half: w / 2,
-    thick, // how long a tile is
-    dock: top + thick / 2, // the middle of a tile on its beat
-    frame: { top, tall },
-    start: inset.top + 56, // tiles fade in below this line
+    unit,
+    horizon,
+    high,
+    dock, // the middle of a tile on its beat
+    lanes: [width / 2 - unit / 2, width / 2 + unit / 2],
+    half: TILE * unit,
+    frame: { top: y(1 + LONG / 2), bottom: y(1 - LONG / 2) },
   };
 }
 
 export class Scene {
   constructor(canvas) {
-    this.print = new Print(canvas);
+    this.paint = new Paint(canvas);
+    this.street = new Street();
     this.canvas = canvas;
     this.shot = "home";
-    this.shown = Object.fromEntries(SHOTS.map((s) => [s, +(s === "home")]));
-    this.look = null;
+    this.shown = Object.fromEntries(
+      Object.keys(SHOTS).map((s) => [s, +(s === "home")]),
+    );
     this.calm = matchMedia("(prefers-reduced-motion: reduce)");
-    this.inset = { top: 0, bottom: 0 };
+    this.ride = 0; // how far the street has gone by
+    this.hype = this.burst = this.near = 0;
+    this.veil = 1;
+    this.images = {};
+    this.load("wear");
     this.clear();
   }
+  load(name) {
+    if (this.images[name]) return;
+    const image = (this.images[name] = new Image());
+    image.onload = () => this.paint.sheet(name, image);
+    image.onerror = () => delete this.images[name];
+    image.src = pictures[`./art/${name}.png`];
+  }
   clear() {
-    this.prints = []; // on the floor during a song
-    this.hits = [null, null];
-    this.scroll = 0;
+    this.hits = [];
+    this.last = [null, null];
+    this.near = this.hype = this.burst = 0;
   }
   // A foot came down. `at` is where, for the camera check.
   stamp(lane, now, strength = 1, at = null) {
-    if (strength > 0) this.hits[lane] = { now, strength };
-    this.prints.push({ lane, now, scroll: this.scroll, strength, at });
-    if (this.prints.length > 24) this.prints.shift();
+    const hit = { lane, now, strength, at, seed: Math.round(now) % 9973 };
+    if (strength > 0) this.last[lane] = hit;
+    this.hits.push(hit);
+    if (this.hits.length > 12) this.hits.shift();
   }
-  // The colors glide from one floor to the next.
-  dye(world, dt) {
-    const goal = findWorld(world);
-    const next = {
-      paper: rgb(goal.paper),
-      left: rgb(goal.left),
-      right: rgb(goal.right),
-    };
-    if (!this.look) this.look = { ...next, world, tone: 1 };
-    const t = 1 - Math.exp(-dt / 160);
-    for (const k of ["paper", "left", "right"])
-      this.look[k] = this.look[k].map((v, i) => v + (next[k][i] - v) * t);
-    if (this.look.world !== world) {
-      this.look.tone -= dt / 160;
-      if (this.look.tone <= 0) Object.assign(this.look, { world, tone: 0 });
-    } else this.look.tone = Math.min(1, this.look.tone + dt / 260);
+  // Fades to the dark and back when the song moves to another place.
+  travel(id, dt) {
+    this.load(id);
+    this.id ??= id;
+    const ready = this.paint.sheets[id] && this.paint.sheets.wear;
+    if (this.id !== id || !ready) {
+      this.veil = Math.min(1.01, this.veil + dt / 170);
+      if (this.veil > 1 && ready) this.id = id;
+    } else this.veil = Math.max(0, this.veil - dt / 320);
+    return findWorld(this.id);
   }
   draw(now, state) {
-    const width = this.canvas.clientWidth,
-      height = this.canvas.clientHeight;
+    const width = this.canvas.parentElement.clientWidth,
+      height = innerHeight;
     if (!width || !height) return;
     const dt = clamp(now - (this.before ?? now), 0, 60);
     this.before = now;
-    const { print } = this;
-    print.begin(width, height, Math.min(3, Math.max(1, devicePixelRatio || 1)));
-    this.dye(state.world, dt);
-    for (const s of SHOTS) {
+    const { paint, street } = this;
+    const low = paint.size(width, height),
+      k = low.zoom; // pixels of the game in one point
+    const world = this.travel(state.world, dt);
+    const place = (this.place = layout(width, height));
+    let sum = 0;
+    const mix = { horizon: 0, speed: 0, giant: 0, dim: 0 };
+    for (const s in SHOTS) {
       const goal = +(s === this.shot);
-      this.shown[s] = clamp(this.shown[s] + (goal ? dt : -dt) / 260);
+      this.shown[s] = clamp(this.shown[s] + (goal ? dt : -dt) / 300);
+      const w = smooth(0, 1, this.shown[s]);
+      sum += w;
+      for (const key in mix) mix[key] += w * SHOTS[s][key];
     }
+    for (const key in mix) mix[key] /= sum || 1;
     const ease = (s) => smooth(0, 1, this.shown[s]);
-    const place = layout(width, height, this.inset);
-    this.place = place;
-    const inks = [this.look.left, this.look.right];
+
+    // The music moves everything.
+    const { phase = 0, index = 0, mood = "verse", round, elapsed = 0 } = state;
+    const calm = this.calm.matches;
+    const pulse = calm ? 0.3 : Math.exp(-3.2 * phase);
+    const peak =
+      mood === "peak" &&
+      (state.moving || state.lively || this.shot === "results");
+    if (peak && this.hype < 0.1 && !this.peaking) this.burst = 1;
+    this.peaking = peak;
+    this.hype += ((peak ? 1 : 0) - this.hype) * (1 - Math.exp(-dt / 260));
+    this.burst *= Math.exp(-dt / 320);
+    const play = ease("play");
+    const pace = (FAR - 1) / (round?.travel ?? 1800);
+    if (calm) mix.speed *= 0.3;
+    this.ride +=
+      dt * ((state.moving && play > 0.5 ? pace : 0) + (mix.speed * 1.5) / 1000);
+    const bump =
+      (0.008 + 0.014 * this.hype) * pulse * (calm ? 0 : 1) + 0.05 * this.burst;
+    const view = {
+      width: low.width,
+      height: low.height,
+      horizon: Math.round(height * mix.horizon * k),
+      unit: place.unit * k * (1 + bump),
+      high: place.high,
+    };
+
+    street.start();
+    street.look(view, maps[`./art/${world.id}.json`]);
+    const scene = {
+      world,
+      now,
+      scroll: this.ride,
+      pulse,
+      calm,
+      hype: this.hype,
+    };
+    street.group("sky");
+    street.sky(scene);
+    street.group("solid");
+    street.town(scene);
+    street.arches(scene);
+    const goal =
+      mix.giant > 0.5 &&
+      (this.shot !== "play" || !round || mood !== "intro" || elapsed > 6500);
+    this.near = clamp(
+      this.near + ((goal ? 1 : -1) * dt) / (this.shot === "play" ? 1100 : 500),
+    );
+    street.body = null;
+    if (this.near > 0) {
+      const t = 1 - (1 - this.near) ** 3;
+      const dance = this.dance(state, index, phase, calm);
+      // It fits between the far end of the road and the words at the top.
+      const over = { home: 118, play: 92 }[this.shot] ?? 40;
+      const room = view.horizon + (view.high * view.unit) / 4.7 - over * k;
+      const zoom = clamp(Math.min(room / 176, low.width / 160), 0.5, 1.5);
+      street.giant({
+        ...dance,
+        zoom: Math.abs(zoom - 1) < 0.14 ? 1 : zoom,
+        near: t,
+        from: world.index % 2 ? -1 : 1,
+        flash: Math.max(0.7 * this.burst, (1 - t) * 0.3),
+      });
+    }
+    street.group("ground");
+    street.ground();
+    street.group("light");
+    street.power({ hype: this.hype, hot: world.hot, now, burst: this.burst });
+    street.air(scene);
+
+    // The game itself.
     let film = null,
       middle = width / 2;
-    if (state.film && ease("play") + ease("check") > 0) {
+    street.group("game");
+    if (state.film && play + ease("check") > 0) {
       film = this.frame(state.film, width, height, place, ease, state.low);
       middle = film.place[0] + state.film.divider * film.place[2];
       this.line = middle;
+      if (this.shot === "check") {
+        const [x, y, w] = film.place,
+          b = film.fade[3] - y;
+        for (const [o, c] of [
+          [7, [0.06, 0.03, 0.14]],
+          [4, [1, 1, 1]],
+        ])
+          street.shade(
+            (x - o) * k,
+            (y - o) * k,
+            (w + 2 * o) * k,
+            (b + 2 * o) * k,
+            c,
+            ease("check"),
+          );
+      }
+      street.film(film, k);
     }
     this.film = film;
-    if (ease("home") > 0) this.home(now, dt, state, ease("home"), inks);
-    if (ease("check") > 0)
-      this.check(now, ease("check"), inks, middle, state.low);
-    if (ease("play") > 0) this.play(now, dt, state, ease("play"), inks, place);
-    if (ease("shoes") > 0) this.shoes(now, state, ease("shoes"), inks);
-    if (ease("mine") > 0) this.mine(state, ease("mine"), inks);
-    if (ease("results") > 0) this.results(state, ease("results"), inks);
-    const floor = worlds.findIndex((w) => w.id === this.look.world);
-    print.end({
-      paper: this.look.paper,
-      ink,
-      left: this.look.left,
-      right: this.look.right,
-      pattern: floor,
-      tone:
-        0.11 *
-        this.look.tone *
-        Math.max(ease("play") * (film ? 0.35 : 1), ease("home") * 0.7),
-      scroll: this.scroll,
-      middle,
-      film,
-    });
-  }
-  sole(name) {
-    return this.print.picture("sole-" + name);
-  }
-  // A walk down the page, one step every other beat.
-  home(now, dt, state, alpha, inks) {
-    const { width, height } = this.print;
-    const { shoe, bpm } = state;
-    const unit = clamp(Math.min(width / 390, (height - 250) / 594), 0.5, 1.5);
-    const stride = 178 * unit,
-      beat = 60000 / (bpm || 120);
-    const pace = this.calm.matches ? 0 : stride / (4 * beat);
-    this.scroll += pace * dt;
-    const low = state.low ?? height - 270;
-    const layer = this.sole(shoe);
-    const first = 250 * unit;
-    const newest = Math.floor(this.scroll / stride);
-    for (let n = newest; n > newest - 5; n--) {
-      const lane = ((n % 2) + 2) % 2;
-      const gone = this.scroll - n * stride;
-      const landed = pace ? smooth(0, 130 * pace, gone) : 1;
-      const size = 56 * unit * (1 + 0.1 * (1 - landed));
-      this.print.add(
-        KIND.sole,
-        width / 2 + (lane ? 75 : -75) * unit,
-        first + gone,
-        size,
-        size * 2.6,
-        inks[lane],
-        alpha * landed * (0.97 - 0.07 * (gone / stride)),
-        { turn: (lane ? 8 : -9) * 0.01745, extra: lane, layer, low },
+    if (film && ease("check") > 0) this.check(now, ease("check"), middle, k);
+    if (play > 0) this.play(now, state, play, place, k);
+    street.group("front");
+    if (play > 0 && !state.camera) {
+      const shoe = Math.max(
+        0,
+        shoes.findIndex((s) => s.id === state.shoe),
+      );
+      const s = (place.half * 1.18 * k) / 64,
+        step = (place.frame.bottom - place.frame.top) * 0.62 * k;
+      place.lanes.forEach((x, lane) => {
+        const hit = this.last[lane];
+        const fresh = hit ? smooth(230, 60, now - hit.now) : 0;
+        const up = Math.max(clamp(state.lifts?.[lane] ?? 0), fresh);
+        const y =
+          (place.frame.bottom + 4) * k -
+          step * up +
+          (1 - play) * 160 * k +
+          Math.sin(now / 420 + lane * 2) * 1.2;
+        street.sneaker(
+          shoe,
+          x * k,
+          y,
+          s * (1 + 0.05 * up),
+          !lane,
+          [1, 1, 1],
+          0.25 * fresh,
+        );
+      });
+    }
+    if (ease("shoes") > 0) {
+      const shoe = Math.max(
+        0,
+        shoes.findIndex((s) => s.id === state.shoe),
+      );
+      const a = ease("shoes"),
+        s = Math.min((width * 0.84) / 128, (height * 0.3) / 96);
+      const y = height * 0.13 + Math.sin(now / 620) * 5;
+      const shade = state.locked ? [0.16, 0.12, 0.3] : [1, 1, 1];
+      street.shown(
+        shoe,
+        (width / 2 + (1 - a) * width) * k,
+        y * k,
+        s * k,
+        shade,
       );
     }
+    const fade = film
+      ? this.shot === "check"
+        ? [film.place[1] * k - 2, film.place[1] * k - 1]
+        : [film.fade[0] * k, film.fade[1] * k]
+      : null;
+    paint.draw(street, {
+      view,
+      world,
+      sheet: world.id,
+      film,
+      scroll: this.ride,
+      pulse,
+      glow: film?.glow,
+      middle: middle * k,
+      fade,
+      veil: this.veil,
+      dim: mix.dim * (this.shot === "check" ? 0 : 1),
+      left: inks[0],
+      right: inks[1],
+    });
   }
-  // Puts the camera picture on the screen.
+  // The giant shows the next step. Without a song it just dances.
+  dance({ round, elapsed }, index, phase, calm) {
+    if (calm) return { pose: 0, jump: 0 };
+    const free = {
+      pose:
+        Math.floor(phase * 4) +
+        (index % 2) * 4 +
+        (this.hype > 0.5 || this.shot === "results" ? 8 : 0),
+      jump: 0,
+    };
+    if (!round || this.shot !== "play") return free;
+    const next = round.notes.find((n) => n.at > elapsed - 70);
+    const gap = next ? next.at - elapsed : 1e9;
+    if (gap > 420) return free;
+    if (next.pair) {
+      const t = clamp(1 - gap / 340);
+      return { pose: 8 + (gap < 30 ? 0 : 4), jump: 46 * Math.sin(Math.PI * t) };
+    }
+    const step =
+      gap > 300 ? 0 : gap > 210 ? 1 : gap > 90 ? 2 : gap > 20 ? 3 : 0;
+    return {
+      pose: (next.lane && step ? step + 4 : step) + (this.hype > 0.5 ? 8 : 0),
+      jump: 0,
+    };
+  }
+  // Where the camera picture is on the screen.
   frame(film, width, height, place, ease, low = height - 210) {
-    const play = ease("play");
-    // While playing, the line between the feet sits in the middle and the toes
-    // where the tiles arrive.
+    const play = this.shot === "check" ? 0 : ease("play");
+    if (film.fresh) {
+      const { data } = film.mean;
+      let sum = 0;
+      for (let i = 0; i < data.length; i += 7) sum += data[i];
+      const mean = (sum * 7) / data.length / 255;
+      this.light = clamp(0.46 / Math.max(0.05, mean), 0.75, 2.1);
+    }
     const cover = Math.max(width * 1.2, Math.min(height * 0.62, 560));
-    const wide = cover,
-      tall = cover / film.ratio;
-    // For the check it sits between the buttons and the words below.
-    const still = [
-      (width - wide) / 2,
-      Math.min(40, (low + 30 - tall) / 2 + 20),
-    ];
-    const slack = (wide - width) / 2;
-    const x = clamp(width / 2 - film.divider * wide, -slack * 2, 0);
-    const toes = place.dock + 26 - film.focus * tall;
-    const y = clamp(toes, height - tall - 20, height - tall + 130);
-    const at = (i, goal) => still[i] + (goal - still[i]) * play;
+    const top = 80;
+    const box = Math.min(width - 48, (low - top - 26) * film.ratio, 460);
+    const wide = box + (cover - box) * play,
+      tall = wide / film.ratio;
+    const slack = (cover - width) / 2;
+    const x = clamp(width / 2 - film.divider * cover, -slack * 2, 0);
+    const y = clamp(
+      place.dock + 14 - (film.focus * cover) / film.ratio,
+      height - cover / film.ratio - 10,
+      height - cover / film.ratio + 130,
+    );
+    const at = (a, b) => a + (b - a) * play;
+    const spot = [at((width - box) / 2, x), at(top, y), wide, tall];
     return {
       ...film,
-      strength: Math.max(play, ease("check")),
-      place: [at(0, x), at(1, y), wide, tall],
+      light: this.light ?? 1,
+      strength: Math.max(ease("play"), ease("check")),
+      place: spot,
       fade: [
-        place.start + 10 * play,
-        place.start + 30 + 120 * play,
-        low - 34 + (height + 40 - low) * play,
-        low + 2 + (height + 40 - low) * play,
+        at(spot[1], place.frame.top - 96),
+        at(spot[1] + 1, place.frame.top - 6),
+        0,
+        at(spot[1] + tall, height),
       ],
     };
   }
@@ -185,243 +346,116 @@ export class Scene {
     const [left, top, w, h] = this.film.place;
     return [left + x * w, top + y * h];
   }
-  check(now, alpha, inks, middle, low = this.print.height - 210) {
+  check(now, alpha, middle, k) {
     if (!this.film) return;
-    const [, top, , tall] = this.film.place;
-    const { print } = this;
+    const [, top, , tall] = this.film.place,
+      { street } = this;
+    const y = top + tall / 2;
     // The line between the feet, with a grip to drag it.
-    const from = Math.max(top, this.place.start + 16),
-      to = Math.min(top + tall, low - 22);
-    const y = from + (to - from) * 0.5;
-    print.add(
-      KIND.box,
-      middle,
-      (from + to) / 2,
-      1.5,
-      (to - from) / 2,
-      ink,
+    street.shade(
+      (middle - 1.5) * k,
+      top * k,
+      3 * k,
+      tall * k,
+      [1, 1, 1],
+      alpha * 0.9,
+    );
+    street.shade(
+      (middle - 13) * k,
+      (y - 24) * k,
+      26 * k,
+      48 * k,
+      [0.06, 0.03, 0.14],
       alpha,
     );
-    print.add(KIND.box, middle, y, 9, 22, ink, alpha, { radius: 5 });
-    for (const p of this.prints) {
-      if (!p.at) continue;
-      const age = (now - p.now) / 900;
-      if (age > 1) continue;
-      const [x, yy] = this.onScreen(p.at);
-      const size = 30 * (1 + 0.25 * smooth(0.12, 0, age));
-      print.add(
-        KIND.sole,
-        x,
-        yy,
-        size,
-        size * 2.6,
-        inks[p.lane],
-        alpha * smooth(1, 0.5, age),
-        {
-          extra: p.lane,
-          layer: this.sole(this.shoe),
-          turn: p.lane ? 0.1 : -0.1,
-        },
-      );
+    street.shade(
+      (middle - 9) * k,
+      (y - 20) * k,
+      18 * k,
+      40 * k,
+      [1, 0.82, 0.25],
+      alpha,
+    );
+    for (const p of this.hits) {
+      const age = (now - p.now) / 800;
+      if (!p.at || age > 1) continue;
+      const [x, yy] = this.onScreen(p.at),
+        r = (26 + 46 * age) * k;
+      for (const [kind, a] of [
+        [KIND.ring, 1 - age],
+        [KIND.dot, 0.9 * (1 - age)],
+      ])
+        street.flat(
+          kind,
+          [-1, -1, 1, 1],
+          x * k - r,
+          yy * k - r,
+          2 * r,
+          2 * r,
+          0.5,
+          inks[p.lane],
+          alpha * a,
+          0.8,
+          age,
+        );
     }
   }
-  play(now, dt, state, alpha, inks, place) {
-    const { print } = this;
-    const { round, elapsed, lifts, shoe, camera } = state;
-    const { half, thick, dock, frame, lanes, start } = place;
-    const travel = round?.travel ?? 1800;
-    const reach = dock + thick;
-    const speed = reach / travel; // points per ms
-    if (state.moving) this.scroll += speed * dt;
-    const seen = (y) => alpha * smooth(start, start + 70, y);
-
-    // Prints that were left on the floor.
-    const layer = this.sole(shoe);
-    const size = Math.min(half * 0.62, frame.tall * 0.27);
-    const foot = frame.top + frame.tall * 0.56;
-    const shoeHalf = Math.min(half * 1.32, frame.tall * 0.6);
-    // They show up from under the shoe, or below the frame with a camera.
-    const under = camera ? frame.top + frame.tall + 2 : foot + shoeHalf - 8;
-    for (const p of this.prints) {
-      if (p.at || !p.strength) continue;
-      const y = foot + (this.scroll - p.scroll);
-      const fresh = smooth(140, 0, now - p.now);
-      const s = size * (1 + 0.06 * fresh);
-      print.add(
-        KIND.sole,
-        lanes[p.lane],
-        y,
-        s,
-        s * 2.6,
-        inks[p.lane],
-        // Real feet matter more than the prints.
-        alpha * p.strength * (camera ? 0.4 : 1),
-        { extra: p.lane, layer, turn: p.lane ? 0.07 : -0.07, top: under },
-      );
-    }
-
+  play(now, state, alpha, place, k) {
+    const { street } = this;
+    const { round, elapsed, camera } = state;
+    const travel = round?.travel ?? 1800,
+      pace = (FAR - 1) / travel;
     const near = [0, 0],
-      held = [false, false];
+      held = [0, 0];
+    const notes = [];
     for (const n of round?.notes ?? []) {
       const gap = n.at - elapsed;
       if (gap > travel) break;
       const end = gap + n.hold;
-      if (n.done || end < -260) {
-        // A tile that was missed walks on as an empty shape.
-        if (!(n.done && !n.hit && end > -900)) continue;
-      }
-      const color = inks[n.lane],
-        x = lanes[n.lane];
-      const late = n.done && !n.hit;
-      let low = dock - gap * speed + thick / 2;
-      if (n.active) {
-        low = dock + thick / 2;
-        held[n.lane] = true;
-      } else if (!n.done) {
-        if (gap > -200) near[n.lane] = Math.max(near[n.lane], 1 - gap / 420);
-      }
-      const length = n.active ? Math.max(0, end) : n.hold;
-      const high = low - thick - length * speed;
-      const y = (high + low) / 2,
-        h = (low - high) / 2;
-      // What reaches in from above fades by itself, line by line.
-      const strength = seen(low) * (late ? smooth(-900, -100, end) : 1);
-      if (late)
-        print.add(KIND.frame, x, y, half, h, color, strength * 0.7, {
-          radius: 6,
-          extra: 2,
-          enter: start,
-        });
-      else
-        print.add(
-          n.hold ? KIND.hold : KIND.box,
-          x,
-          y,
-          half,
-          h,
-          color,
-          strength * (gap < 0 && !n.active ? smooth(-170, -20, gap) : 1),
-          { radius: 6, extra: thick, enter: start },
-        );
-      // Both feet at once: one bar joins the two tiles.
-      if (n.pair && !n.lane && !late && !n.active)
-        print.add(
-          KIND.box,
-          (lanes[0] + lanes[1]) / 2,
-          low - thick / 2,
-          (lanes[1] - lanes[0]) / 2 - half + 14,
-          5,
-          ink,
-          strength,
-          { radius: 5 },
-        );
+      if (n.done && n.hit) continue;
+      if (end < -420) continue;
+      if (n.active) held[n.lane] = 1;
+      else if (!n.done && gap > -200)
+        near[n.lane] = Math.max(near[n.lane], clamp(1 - Math.abs(gap) / 380));
+      notes.push(n);
     }
-
-    lanes.forEach((x, lane) => {
-      const hit = this.hits[lane];
-      const age = hit ? now - hit.now : Infinity;
-      const flash = held[lane]
-        ? 0.55
-        : smooth(360, 40, age) * hit?.strength || 0;
-      const y = frame.top + frame.tall / 2;
-      const grow = clamp(near[lane]);
-      if (flash)
-        print.add(
-          KIND.box,
-          x,
-          y,
-          half,
-          frame.tall / 2,
-          inks[lane],
-          alpha * flash,
-          {
-            radius: 6,
-          },
-        );
-      print.add(KIND.frame, x, y, half, frame.tall / 2, inks[lane], alpha, {
-        radius: 6,
-        extra: 3.5 + 3.5 * grow,
+    for (const lane of [0, 1]) {
+      const hit = this.last[lane],
+        age = hit ? now - hit.now : 1e9;
+      street.frame(lane, inks[lane], {
+        near: near[lane],
+        fill: held[lane] ? 0.8 : 0,
+        flash:
+          Math.max(
+            (hit?.strength ?? 0) * smooth(260, 30, age),
+            held[lane] * (0.25 + 0.2 * Math.sin(now / 50)),
+          ) * alpha,
       });
-    });
-    if (camera) return;
-    const sneaker = print.picture("shoe-" + shoe);
-    const stand = (color) =>
-      lanes.forEach((x, lane) => {
-        const lift = clamp(lifts?.[lane] ?? 0),
-          big = 1 + 0.05 * lift;
-        print.add(
-          KIND.shoe,
-          x,
-          foot - 7 * lift,
-          (shoeHalf / 2) * big,
-          shoeHalf * big,
-          color ?? inks[lane],
-          alpha,
-          { extra: lane, layer: sneaker },
-        );
+    }
+    for (const n of notes.reverse()) {
+      const gap = n.at - elapsed,
+        late = n.done && !n.hit;
+      const z = n.active ? 1 : 1 + gap * pace,
+        tail = 1 + (gap + n.hold) * pace;
+      const shade = late
+        ? { tint: [0.4, 0.36, 0.5], alpha: 0.75 * smooth(0.45, 0.8, z) }
+        : { alpha: smooth(FAR, FAR - 0.45, z) * alpha };
+      if (n.hold)
+        street.strip(n.lane, z, Math.min(tail, FAR), {
+          ...shade,
+          flash: n.active ? 0.15 + 0.1 * Math.sin(now / 45) : 0,
+        });
+      if (z < 0.42) continue;
+      if (n.pair && !n.lane && !late)
+        street.join(z - LONG / 2 + 0.01, shade.alpha);
+      street.tile(n.lane, z, {
+        ...shade,
+        high: n.active ? 0.05 : 0.13,
+        flash: n.active ? 0.22 + 0.1 * Math.sin(now / 45) : 0,
       });
-    print.cover();
-    stand(this.look.paper);
-    print.cover();
-    stand();
-  }
-  // The shoe from above beside what it prints.
-  shoes(now, { shoe, locked }, alpha, inks) {
-    const { width, height } = this.print;
-    const unit = clamp(Math.min(width / 390, (height - 330) / 420), 0.45, 1.3);
-    const y = 92 + 190 * unit + this.inset.top * 0.5;
-    const turn = 0.05;
-    this.print.add(
-      KIND.shoe,
-      width / 2 - 84 * unit,
-      y,
-      84 * unit,
-      168 * unit,
-      inks[0],
-      alpha * (locked ? 0.45 : 1),
-      { layer: this.print.picture("shoe-" + shoe), turn: -turn },
-    );
-    this.print.add(
-      KIND.sole,
-      width / 2 + 88 * unit,
-      y,
-      60 * unit,
-      156 * unit,
-      inks[1],
-      alpha * (locked ? 0.3 : 1),
-      { layer: this.sole(shoe), extra: 1, turn },
-    );
-  }
-  // Two steps that are still missing.
-  mine({ shoe }, alpha, inks) {
-    const { width, height } = this.print;
-    const unit = clamp(Math.min(width / 390, height / 844), 0.6, 1.3);
-    for (const lane of [0, 1])
-      this.print.add(
-        KIND.sole,
-        width / 2 + (lane ? 70 : -70) * unit,
-        height * (lane ? 0.5 : 0.56),
-        54 * unit,
-        140 * unit,
-        inks[lane],
-        alpha * 0.3,
-        { layer: this.sole(shoe), extra: lane, turn: lane ? 0.12 : -0.14 },
-      );
-  }
-  results({ shoe }, alpha, inks) {
-    const { width, height } = this.print;
-    const unit = clamp(Math.min(width / 390, height / 844), 0.6, 1.4);
-    const column = Math.min(width, 460);
-    const s = 61 * unit;
-    this.print.add(
-      KIND.sole,
-      (width + column) / 2 - 107 * unit,
-      226 * unit,
-      s,
-      s * 2.6,
-      inks[1],
-      alpha,
-      { layer: this.sole(shoe), extra: 1, turn: 0.175 },
-    );
+    }
+    street.group("spark");
+    for (const hit of this.hits)
+      if (hit.strength && !hit.at) street.splash(hit, inks[hit.lane], now);
   }
 }

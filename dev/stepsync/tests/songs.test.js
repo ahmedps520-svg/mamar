@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { songs, songChart, songLength, findSong } from "../src/songs.js";
 import { worlds } from "../src/worlds.js";
 import { levels } from "../src/game.js";
+import { rating } from "../src/rating.js";
 import { playable, variety } from "./support/steps.js";
 
 test("eight floors with six songs each, all with their sound and licence", () => {
@@ -107,4 +108,18 @@ test("songs do not share a chart", () => {
 
 test("an unknown song becomes a known one", () => {
   assert.ok(songs.includes(findSong("no-such-song")));
+});
+
+test("every song is rated from one to four by its own steps", () => {
+  const counts = [0, 0, 0, 0];
+  for (const song of songs) {
+    assert.equal(
+      song.rating,
+      rating((level) => songChart(song, level)),
+      song.id,
+    );
+    counts[song.rating - 1]++;
+  }
+  // Enough to choose from at every strength.
+  assert.ok(Math.min(...counts) >= 8, counts.join());
 });

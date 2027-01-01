@@ -130,11 +130,11 @@ try {
   await page.waitForSelector("#play:visible");
   await page.click("#pause");
   await page.click("#quit");
-  assert.equal(await page.innerText("#song"), "Cut and Dry");
+  assert.equal(await page.innerText("#song strong"), "Cut and Dry");
   // Played songs work offline, others say what is wrong.
   await context.setOffline(true);
   await page.reload();
-  assert.equal(await page.innerText("#song"), "Cut and Dry");
+  assert.equal(await page.innerText("#song strong"), "Cut and Dry");
   await page.click("#begin");
   await page.waitForSelector("#play:visible");
   await page.click("#pause");

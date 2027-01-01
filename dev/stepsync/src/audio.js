@@ -64,6 +64,11 @@ export function stopPreview() {
   gain.gain.setTargetAtTime(0, ctx.currentTime, 0.06);
   source.stop(ctx.currentTime + 0.3);
 }
+// Where the preview is in its song, in ms. Without one there is no answer.
+export const previewAt = () =>
+  sampler && ctx.state === "running"
+    ? 1000 * (ctx.currentTime - sampler.at + sampler.from) - delay()
+    : null;
 // A few seconds of a song while choosing.
 export function preview({ buffer }, from, seconds = 15) {
   stopPreview();
@@ -77,8 +82,9 @@ export function preview({ buffer }, from, seconds = 15) {
   gain.gain.linearRampToValueAtTime(1, now + 0.15);
   gain.gain.setValueAtTime(1, now + seconds - 1.5);
   gain.gain.linearRampToValueAtTime(0, now + seconds);
-  source.start(now, Math.min(from, Math.max(0, buffer.duration - 5)), seconds);
-  const mine = (sampler = { source, gain });
+  from = Math.min(from, Math.max(0, buffer.duration - 5));
+  source.start(now, from, seconds);
+  const mine = (sampler = { source, gain, at: now, from });
   source.onended = () => sampler === mine && (sampler = null);
 }
 let lag = 0;

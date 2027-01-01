@@ -1,6 +1,6 @@
 // The song library and the tiles that belong to every song.
 import songs from "./songs.json" with { type: "json" };
-import { leadIn } from "./beats.js";
+import { leadIn, videoPhrases } from "./beats.js";
 import { choreograph } from "./choreo.js";
 
 export { songs };
@@ -69,13 +69,22 @@ function phrases({ beats, chart, bar: first, parts, bpm, length }) {
   });
   return out;
 }
+const late = (p) => ({
+  ...p,
+  from: leadIn + p.from,
+  to: leadIn + p.to,
+  moments: p.moments.map((m) => ({ ...m, at: leadIn + m.at })),
+});
+// When the beats of a song are, and which mood it has from when on. The street
+// and its giant move to this.
+export function rhythm(song) {
+  const beats = (song.analysis ?? song).beats.map((at) => leadIn + at);
+  const parts = song.analysis
+    ? videoPhrases(song.analysis)
+    : phrases(song).map(late);
+  return { beats, moods: parts.map(({ from, mood }) => ({ from, mood })) };
+}
 export function songChart(song, level) {
-  const late = (p) => ({
-    ...p,
-    from: leadIn + p.from,
-    to: leadIn + p.to,
-    moments: p.moments.map((m) => ({ ...m, at: leadIn + m.at })),
-  });
   const list = phrases(song).map(late);
   // On hard, some songs come out with fewer steps than others for no reason.
   // Of three versions, take the busiest.

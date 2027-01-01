@@ -1,0 +1,538 @@
+[
+ {
+  "id": "city",
+  "name": "Neon Street",
+  "giant": "Bolt",
+  "hot": "#ffd23f",
+  "arches": [
+   "#ffe066",
+   "#6ff0ff",
+   "#ff5aa8"
+  ],
+  "air": "none",
+  "cover": 0.66,
+  "style": "town",
+  "sky": [
+   "#0b0724",
+   "#241052",
+   "#4a1a7a",
+   "#8a2c96",
+   "#e0529c"
+  ],
+  "stars": 1,
+  "clouds": "#5a2488",
+  "skyline": [
+   "#1d1048",
+   "#33206a"
+  ],
+  "lit": "#8fd0ff",
+  "walls": [
+   "#b03aa0",
+   "#2f6fc0",
+   "#e0a030",
+   "#6a4ad0",
+   "#d8486a"
+  ],
+  "trim": "#ffd9f0",
+  "roof": [
+   "#7a2c8a",
+   "#1fa0a8"
+  ],
+  "glass": [
+   "#ffe066",
+   "#6ff0ff",
+   "#ff8ad0"
+  ],
+  "road": [
+   "#33265c",
+   "#22183f",
+   "#5a4a9a"
+  ],
+  "walk": "#1a1038",
+  "words": [
+   "ARCADE",
+   "RECORDS",
+   "KICKS",
+   "GROOVE",
+   "NOODLE"
+  ],
+  "props": [
+   "vending",
+   "arcade",
+   "lamp",
+   "umbrella",
+   "star",
+   "heart"
+  ],
+  "planet": "moon"
+ },
+ {
+  "id": "sunset",
+  "name": "Boardwalk",
+  "giant": "Inky",
+  "hot": "#ff8a4a",
+  "arches": [
+   "#ffd23f",
+   "#ff5a7a",
+   "#4ff0e0"
+  ],
+  "air": "none",
+  "cover": 0.78,
+  "style": "beach",
+  "sky": [
+   "#2a1a6a",
+   "#7a2a9a",
+   "#e0408a",
+   "#ff7a4a",
+   "#ffd06a"
+  ],
+  "stars": 0.2,
+  "clouds": "#ff9a8a",
+  "skyline": [
+   "#5a1f7a",
+   "#8a2c7a"
+  ],
+  "lit": "#ffe08a",
+  "walls": [
+   "#ff8fb0",
+   "#4fd0c8",
+   "#ffc46a",
+   "#ff6f6a",
+   "#8a7af0"
+  ],
+  "trim": "#fff4e0",
+  "roof": [
+   "#ff5a7a",
+   "#2a9ab0"
+  ],
+  "glass": [
+   "#fff0a0",
+   "#9af6ff",
+   "#ffb0d0"
+  ],
+  "road": [
+   "#5a3a6a",
+   "#452a58",
+   "#a86a9a"
+  ],
+  "walk": "#3a2460",
+  "words": [
+   "SURF",
+   "MOTEL",
+   "ICE POP",
+   "SHAKES",
+   "WAVES"
+  ],
+  "props": [
+   "palm",
+   "arcade",
+   "umbrella",
+   "lamp",
+   "surf",
+   "star"
+  ],
+  "planet": "sun"
+ },
+ {
+  "id": "ice",
+  "name": "Ice Village",
+  "giant": "Yuki",
+  "hot": "#7ae8ff",
+  "arches": [
+   "#8ff6ff",
+   "#ffffff",
+   "#b07aff"
+  ],
+  "air": "snow",
+  "cover": 0.6,
+  "style": "cabin",
+  "sky": [
+   "#06102e",
+   "#0c2a5a",
+   "#14598a",
+   "#2aa8b0",
+   "#9af0e0"
+  ],
+  "stars": 1,
+  "clouds": "#1f7a9a",
+  "skyline": [
+   "#10305a",
+   "#1d4a7a"
+  ],
+  "lit": "#ffe9a0",
+  "walls": [
+   "#8a5a3c",
+   "#4a6ab0",
+   "#a04a4a",
+   "#3c8a8a",
+   "#6a5a9a"
+  ],
+  "trim": "#f4fbff",
+  "roof": [
+   "#eef8ff",
+   "#cfe8f8"
+  ],
+  "glass": [
+   "#ffd86a",
+   "#ffb05a",
+   "#a0f0ff"
+  ],
+  "road": [
+   "#5f8fc8",
+   "#4a78b4",
+   "#bfe8ff"
+  ],
+  "walk": "#16305e",
+  "words": [
+   "COCOA",
+   "SKATES",
+   "LODGE",
+   "SNOW",
+   "DJ YUKI"
+  ],
+  "props": [
+   "pine",
+   "lamp",
+   "snowman",
+   "vending",
+   "pine",
+   "star"
+  ],
+  "planet": "aurora"
+ },
+ {
+  "id": "sky",
+  "name": "Blossom Lane",
+  "giant": "Mochi",
+  "hot": "#ff9ac8",
+  "arches": [
+   "#ff7ab8",
+   "#ffe08a",
+   "#9ad8ff"
+  ],
+  "air": "petal",
+  "cover": 0.76,
+  "style": "temple",
+  "sky": [
+   "#2a1f6a",
+   "#5a3ab0",
+   "#b06ad0",
+   "#ff9ac0",
+   "#ffe0d0"
+  ],
+  "stars": 0.3,
+  "clouds": "#ffc0dc",
+  "skyline": [
+   "#6a4aa8",
+   "#9a6ac0"
+  ],
+  "lit": "#fff0c0",
+  "walls": [
+   "#f4e8f0",
+   "#e85a6a",
+   "#f0d8b0",
+   "#7ab0d8",
+   "#e89ac0"
+  ],
+  "trim": "#c83a4a",
+  "roof": [
+   "#3a5a9a",
+   "#4a3a7a"
+  ],
+  "glass": [
+   "#ffe9a0",
+   "#ffd0a0",
+   "#fff6d0"
+  ],
+  "road": [
+   "#7a6ab0",
+   "#66589c",
+   "#d0b0e8"
+  ],
+  "walk": "#4a3a80",
+  "words": [
+   "SAKURA",
+   "TEA",
+   "RAMEN",
+   "KOI",
+   "MATCHA"
+  ],
+  "props": [
+   "cherry",
+   "lantern",
+   "torii",
+   "cherry",
+   "umbrella",
+   "heart"
+  ],
+  "planet": "blossom"
+ },
+ {
+  "id": "desert",
+  "name": "Desert Town",
+  "giant": "Spike",
+  "hot": "#ffb03a",
+  "arches": [
+   "#ffd25a",
+   "#ff6a4a",
+   "#6ff0d0"
+  ],
+  "air": "dust",
+  "cover": 0.84,
+  "style": "saloon",
+  "sky": [
+   "#1a1448",
+   "#5a1f6a",
+   "#b03a5a",
+   "#ff7a3a",
+   "#ffc85a"
+  ],
+  "stars": 0.6,
+  "clouds": "#d85a5a",
+  "skyline": [
+   "#7a2a4a",
+   "#a03c4a"
+  ],
+  "lit": "#ffd06a",
+  "walls": [
+   "#b0623a",
+   "#8a4a5a",
+   "#d09a5a",
+   "#6a7a8a",
+   "#a84a3a"
+  ],
+  "trim": "#f8dca0",
+  "roof": [
+   "#6a3040",
+   "#8a5030"
+  ],
+  "glass": [
+   "#ffd25a",
+   "#ff9a4a",
+   "#8af0e0"
+  ],
+  "road": [
+   "#8a4a4a",
+   "#74393f",
+   "#d88a5a"
+  ],
+  "walk": "#5a2a48",
+  "words": [
+   "SALOON",
+   "DINER",
+   "BOOTS",
+   "GAS",
+   "ROUTE 9"
+  ],
+  "props": [
+   "cactus",
+   "lamp",
+   "wagon",
+   "vending",
+   "cactus",
+   "star"
+  ],
+  "planet": "bigsun"
+ },
+ {
+  "id": "orbit",
+  "name": "Moon Base",
+  "giant": "Nova",
+  "hot": "#6ffcff",
+  "arches": [
+   "#ff8a2a",
+   "#6ffcff",
+   "#8affb0"
+  ],
+  "air": "star",
+  "cover": 0.72,
+  "style": "base",
+  "sky": [
+   "#02030e",
+   "#070a24",
+   "#10123c",
+   "#1c1a5a",
+   "#3a2a80"
+  ],
+  "stars": 2,
+  "clouds": "#1c1a50",
+  "skyline": [
+   "#1a1f4a",
+   "#2c3468"
+  ],
+  "lit": "#8ff6ff",
+  "walls": [
+   "#b8c0d8",
+   "#8a94b8",
+   "#e0e4f0",
+   "#6a78a8",
+   "#9aa0d0"
+  ],
+  "trim": "#ff8a2a",
+  "roof": [
+   "#4a5688",
+   "#ff8a2a"
+  ],
+  "glass": [
+   "#6ffcff",
+   "#8affb0",
+   "#ffd86a"
+  ],
+  "road": [
+   "#4a4f7a",
+   "#3b3f66",
+   "#8a94d8"
+  ],
+  "walk": "#15163a",
+  "words": [
+   "LAUNCH",
+   "ORBIT",
+   "O2 BAR",
+   "CARGO",
+   "WARP"
+  ],
+  "props": [
+   "dish",
+   "rocket",
+   "crate",
+   "lamp",
+   "dish",
+   "star"
+  ],
+  "planet": "earth"
+ },
+ {
+  "id": "lava",
+  "name": "Volcano",
+  "giant": "Ember",
+  "hot": "#ff8a1e",
+  "arches": [
+   "#ffb02a",
+   "#ff4a1a",
+   "#ffe06a"
+  ],
+  "air": "ember",
+  "cover": 0.78,
+  "style": "castle",
+  "sky": [
+   "#120510",
+   "#3a0a1c",
+   "#7a1420",
+   "#d83a1a",
+   "#ffb02a"
+  ],
+  "stars": 0.2,
+  "clouds": "#8a1a1a",
+  "skyline": [
+   "#2a0c18",
+   "#4a1420"
+  ],
+  "lit": "#ffb030",
+  "walls": [
+   "#5a3a4a",
+   "#4a3048",
+   "#6a4048",
+   "#3c2c44",
+   "#70505a"
+  ],
+  "trim": "#ff8a2a",
+  "roof": [
+   "#3a1c2c",
+   "#7a2a2a"
+  ],
+  "glass": [
+   "#ffb02a",
+   "#ff6a1a",
+   "#ffe06a"
+  ],
+  "road": [
+   "#3a2434",
+   "#2c1a28",
+   "#d84a1a"
+  ],
+  "walk": "#3a0c10",
+  "words": [
+   "FORGE",
+   "MAGMA",
+   "HOT POT",
+   "INFERNO",
+   "EMBER"
+  ],
+  "props": [
+   "torch",
+   "crystal",
+   "torch",
+   "skull",
+   "crystal",
+   "star"
+  ],
+  "planet": "volcano"
+ },
+ {
+  "id": "stage",
+  "name": "Dance Club",
+  "giant": "Glitz",
+  "hot": "#ff3da0",
+  "arches": [
+   "#ff3da0",
+   "#36e0ff",
+   "#ffe03a"
+  ],
+  "air": "confetti",
+  "cover": 0.56,
+  "style": "club",
+  "sky": [
+   "#07021a",
+   "#1a0640",
+   "#3a0a78",
+   "#7a14b0",
+   "#f02aa0"
+  ],
+  "stars": 0.4,
+  "clouds": "#3a1070",
+  "skyline": [
+   "#1c0c48",
+   "#34186e"
+  ],
+  "lit": "#36e0ff",
+  "walls": [
+   "#2c1a5a",
+   "#3a1a6a",
+   "#1f2060",
+   "#4a1a60",
+   "#241a50"
+  ],
+  "trim": "#36e0ff",
+  "roof": [
+   "#ff3da0",
+   "#36e0ff"
+  ],
+  "glass": [
+   "#ff3da0",
+   "#36e0ff",
+   "#ffe03a"
+  ],
+  "road": [
+   "#2a1a5a",
+   "#201248",
+   "#7a4af0"
+  ],
+  "walk": "#140a34",
+  "words": [
+   "DISCO",
+   "DJ GLITZ",
+   "VIP",
+   "BASS",
+   "ENCORE"
+  ],
+  "props": [
+   "speaker",
+   "laser",
+   "speaker",
+   "arcade",
+   "palmneon",
+   "star"
+  ],
+  "planet": "ball"
+ }
+]

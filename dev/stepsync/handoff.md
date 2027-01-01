@@ -2,18 +2,20 @@
 
 On January 1, 2027 the user tried the old app, which was this website in a wrapper, and asked for a rebuild from scratch: “It’s still like a website”, “the songs are honestly terrible”, “it looks and feels like ai slop, but the core concept is good”. There are two programs since then:
 
-- **This website**, rewritten in the new look with real songs. Live at https://projects.mamar.site/stepsync/.
+- **This website**, in the pixel street look since the evening of January 1, 2027. Live at https://projects.mamar.site/stepsync/.
 - **The iPhone app**, a native Swift and Metal program in [stepsync-app](https://github.com/ahmedps520-svg/stepsync-app), which has its own handoff. Nothing is copied from here to there any more. Both share the songs, the beats, the choreographer and the step detection, written once in JavaScript and once in Swift.
 
 ## What the user decided
 
-| Topic   | Decision                                                                                                                                                                                |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Look    | Neon and glass were “ai slop”, a loud poster was “too arty and crazy”, but “keep it like a art project”. They said yes to the calm print look: quiet paper, two soft inks, sole prints  |
-| Tiles   | Not “just repetitive left, right”. Long holds, the same foot twice, both feet at once, also for own music. The idea came from a video the user showed: “Don’t actually copy the design” |
-| Input   | No pose model. Movement on the left or right side counts                                                                                                                                |
-| Videos  | “dont collect and keep videos”. Do not bring sharing back without the user asking for it. No video was ever collected                                                                   |
-| Publish | The website is always published without asking. The branch is **not** merged into `main` of `mamar`                                                                                     |
+| Topic   | Decision                                                                                                                                                                                                                                                                                                          |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Look    | Neon and glass were “ai slop”, a loud poster “too arty and crazy”, the calm print look “just terrible” and “not familiar to the tiktok videos people see and are addicted to”. So: a pixel street in 3D with chunky red and cyan tiles and a giant that powers up. All characters, signs and pictures are our own |
+| Home    | “i like the idea of the home screen not entirely just close getting there”                                                                                                                                                                                                                                        |
+| Songs   | The 48 songs stay. Every one has a “difficulty level rating from 1-4”                                                                                                                                                                                                                                             |
+| Tiles   | Not “just repetitive left, right”. Long holds, the same foot twice, both feet at once, also for own music. The idea came from a video the user showed: “Don’t actually copy the design”                                                                                                                           |
+| Input   | No pose model. Movement on the left or right side counts                                                                                                                                                                                                                                                          |
+| Videos  | “dont collect and keep videos”. Do not bring sharing back without the user asking for it. No video was ever collected                                                                                                                                                                                             |
+| Publish | The website is always published without asking. The branch is **not** merged into `main` of `mamar`                                                                                                                                                                                                               |
 
 ## Rules that must not be broken
 
@@ -77,7 +79,7 @@ Without the `both` flag only 77% of the double tiles counted. These players alwa
 
 ## Try it on a phone first
 
-1. Open the camera check in Safari, and try the Home Screen version too. Move each foot. **Its side must turn to color every time, on the correct side.**
+1. Open the camera check in Safari, and try the Home Screen version too. Move each foot. **Its side must light up every time, on the correct side.**
 2. Keep both feet still for ten seconds. The counters should hardly move. Then take ten steps with each foot, normal and fast. Write down missed, extra and wrong-side steps separately.
 3. Choose **Front camera**, stand the phone on the floor and repeat. This is the steadier setup.
 4. Play a round on Normal. If most hits say **A bit late** or **A bit early** after the first ten tiles, look at [timing.js](src/timing.js) and at `heard` in [main.js](src/main.js).
@@ -89,7 +91,7 @@ Without the `both` flag only 77% of the double tiles counted. These players alwa
 | The wrong side reacts              | `split` and `Middle` in [motion.js](src/motion.js)                                                                                            |
 | Counters move while standing still | `changes` and the threshold in `follow` in [motion.js](src/motion.js)                                                                         |
 | One step counts twice              | `landing` in [motion.js](src/motion.js)                                                                                                       |
-| Counters work but notes miss       | `heard` in [main.js](src/main.js), `Round.step` in [game.js](src/game.js), the clock in [audio.js](src/audio.js)                      |
+| Counters work but notes miss       | `heard` in [main.js](src/main.js), `Round.step` in [game.js](src/game.js), the clock in [audio.js](src/audio.js)                              |
 | The game stutters                  | The cost of one frame in [camera.js](src/camera.js). It skips every other frame at 60 fps when a frame takes over 7.5 ms                      |
 
 Run `npm run bench` before and after any change to the detector, and once more with a new `--seed`. Tuning against one clip easily breaks another. Keep diagnostics local and avoid recording camera frames.

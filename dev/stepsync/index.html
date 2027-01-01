@@ -6,13 +6,16 @@
       name="viewport"
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#e6e8ec" />
+    <meta name="theme-color" content="#0b0724" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
     <meta name="apple-mobile-web-app-title" content="Step Sync" />
     <meta
       name="description"
-      content="A rhythm game for your feet. Hold the phone above your shoes and step to the music."
+      content="A rhythm game for your feet. Hold the phone above your shoes and step to the beat."
     />
     <link rel="apple-touch-icon" href="/icon180.png" />
     <link rel="icon" href="/icon192.png" />
@@ -25,33 +28,50 @@
 
     <section class="page" id="home">
       <header>
-        <b>Step Sync</b>
-        <button data-go="settings">Settings</button>
+        <h1 class="logo"><span>Step</span> <span>Sync</span></h1>
+        <button class="tool" data-go="settings" aria-label="Settings">
+          <i class="i gear"></i>
+        </button>
       </header>
+      <button class="tool turn" id="before" aria-label="Previous song">
+        <i class="i prev"></i>
+      </button>
+      <button class="tool turn" id="after" aria-label="Next song">
+        <i class="i next"></i>
+      </button>
       <div class="base">
-        <button class="title" id="song" aria-label="Choose a song"></button>
-        <p id="by"></p>
-        <p class="with">
-          Play with <button id="mode"></button> on <button id="level"></button>
-        </p>
+        <button class="panel" id="song" aria-label="Choose a song"></button>
+        <div class="pair">
+          <button class="chip" id="level"></button>
+          <button class="chip" id="mode"></button>
+        </div>
         <button class="main" id="begin">Play</button>
         <nav>
-          <button data-go="songs">Songs</button>
-          <button data-go="mine">My music</button>
-          <button data-go="shoes">Shoes</button>
-          <button data-go="guide">Help</button>
+          <button data-go="songs"><i class="i songs"></i>Songs</button>
+          <button data-go="mine"><i class="i mine"></i>My music</button>
+          <button data-go="shoes"><i class="i shoes"></i>Shoes</button>
+          <button data-go="guide"><i class="i help"></i>Help</button>
         </nav>
       </div>
     </section>
 
     <section class="page sheet" id="songs" hidden>
-      <header><button class="back">Back</button><b>Songs</b></header>
+      <header>
+        <button class="tool back" aria-label="Back">
+          <i class="i back-arrow"></i></button
+        ><b>Songs</b>
+      </header>
+      <div id="filter" role="group" aria-label="Difficulty"></div>
       <div class="scroll" id="list"></div>
       <div class="bar"><button class="main" id="playSong">Play</button></div>
     </section>
 
     <section class="page sheet" id="mine" hidden>
-      <header><button class="back">Back</button><b>My music</b></header>
+      <header>
+        <button class="tool back" aria-label="Back">
+          <i class="i back-arrow"></i></button
+        ><b>My music</b>
+      </header>
       <div class="scroll">
         <p class="lead">
           Dance to your own music. Choose a song or a video with a clear beat.
@@ -73,7 +93,11 @@
     </section>
 
     <section class="page" id="shoes" hidden>
-      <header><button class="back">Back</button><b>Shoes</b></header>
+      <header>
+        <button class="tool back" aria-label="Back">
+          <i class="i back-arrow"></i></button
+        ><b>Shoes</b>
+      </header>
       <div class="base">
         <h2 id="shoeName"></h2>
         <p id="shoeNote"></p>
@@ -83,7 +107,11 @@
     </section>
 
     <section class="page sheet" id="settings" hidden>
-      <header><button class="back">Back</button><b>Settings</b></header>
+      <header>
+        <button class="tool back" aria-label="Back">
+          <i class="i back-arrow"></i></button
+        ><b>Settings</b>
+      </header>
       <div class="scroll">
         <button class="row" id="music"><span>Music</span><b></b></button>
         <button class="row" id="effects">
@@ -110,7 +138,11 @@
     </section>
 
     <section class="page sheet" id="credits" hidden>
-      <header><button class="back">Back</button><b>Music credits</b></header>
+      <header>
+        <button class="tool back" aria-label="Back">
+          <i class="i back-arrow"></i></button
+        ><b>Music credits</b>
+      </header>
       <div class="scroll">
         <p class="lead">
           All songs are by independent musicians who share their work under open
@@ -122,31 +154,49 @@
     </section>
 
     <section class="page sheet" id="legal" hidden>
-      <header><button class="back">Back</button><b id="legalName"></b></header>
+      <header>
+        <button class="tool back" aria-label="Back">
+          <i class="i back-arrow"></i></button
+        ><b id="legalName"></b>
+      </header>
       <iframe id="legalPage" title="Legal text"></iframe>
     </section>
 
     <section class="page sheet" id="guide" hidden>
-      <header><button class="back">Back</button><b>How to play</b></header>
+      <header>
+        <button class="tool back" aria-label="Back">
+          <i class="i back-arrow"></i></button
+        ><b>How to play</b>
+      </header>
       <div class="scroll text">
         <h3>Step when the tile lands</h3>
         <p>
-          Tiles slide down to two frames, <b class="left">left foot</b> and
-          <b class="right">right foot</b>. Step when a tile fills the top of its
-          frame.
+          Tiles race down the street to two frames. <b class="left">Red</b> is
+          your left foot, <b class="right">blue</b> is your right foot. Step
+          when a tile fills its frame.
         </p>
         <p>
-          <b>A long tile</b> means stay. Keep that foot down until the tile is
-          gone, while the other foot goes on.
+          Not sure which foot is next? Copy the giant. It lifts the foot you
+          need, right before the beat.
+        </p>
+        <p>
+          <b>A tile with a bar of light</b> means stay. Keep that foot down
+          until the light is gone, while the other foot goes on.
         </p>
         <p>
           <b>Two joined tiles</b> mean both feet at once. A small hop is fine.
+        </p>
+        <h3>How hard is a song?</h3>
+        <p>
+          Every song has one to four flames. One flame is easygoing, four flames
+          will make you sweat. Easy, Normal, Hard and Expert change how many
+          steps you get in any song.
         </p>
         <h3>With the camera</h3>
         <p>
           Hold the phone above your feet with the screen up. Lift a foot, stomp,
           slide or tap your toes. Keep one foot on each side of the line. If the
-          wrong side turns to color, drag the line between your feet.
+          wrong side lights up, drag the line between your feet.
         </p>
         <p>
           Or switch to the front camera and lean the phone against something on
@@ -166,7 +216,11 @@
     </section>
 
     <section class="page sheet" id="welcome" hidden>
-      <header><button class="back">Back</button><b>Before you play</b></header>
+      <header>
+        <button class="tool back" aria-label="Back">
+          <i class="i back-arrow"></i></button
+        ><b>Before you play</b>
+      </header>
       <div class="scroll text">
         <h3>Clear the floor</h3>
         <p>
@@ -191,16 +245,18 @@
 
     <section class="page" id="check" hidden>
       <header>
-        <button class="back">Back</button>
+        <button class="tool back" aria-label="Back">
+          <i class="i back-arrow"></i>
+        </button>
         <span>
-          <button id="torch" aria-pressed="false">Light</button>
-          <button id="flip">Front camera</button>
+          <button class="chip" id="torch" aria-pressed="false">Light</button>
+          <button class="chip" id="flip">Front camera</button>
         </span>
       </header>
       <div class="base">
         <h2 id="prompt" role="status"></h2>
         <p id="advice"></p>
-        <p class="counts" id="counts">
+        <p class="counts" id="counts" hidden>
           <b class="left">Left <i id="leftCount">0</i></b>
           <b class="right">Right <i id="rightCount">0</i></b>
           <button id="quickSense"></button>
@@ -210,7 +266,11 @@
     </section>
 
     <section class="page sheet" id="trouble" hidden>
-      <header><button class="back">Back</button></header>
+      <header>
+        <button class="tool back" aria-label="Back">
+          <i class="i back-arrow"></i>
+        </button>
+      </header>
       <div class="scroll text">
         <h2 id="issue"></h2>
         <p id="remedy"></p>
@@ -229,9 +289,18 @@
         <button aria-label="Left foot"></button
         ><button aria-label="Right foot"></button>
       </div>
-      <div id="progress"><i></i></div>
-      <div id="tally"><b id="score">0</b><span id="streak"></span></div>
-      <button id="pause" aria-label="Pause"><i></i></button>
+      <div class="panel" id="now">
+        <span id="disc"></span>
+        <span
+          ><strong id="nowSong"></strong><small id="nowBy"></small
+          ><canvas id="wave" aria-hidden="true"></canvas
+        ></span>
+        <b id="score">0</b>
+      </div>
+      <button class="tool" id="pause" aria-label="Pause">
+        <i class="i pause"></i>
+      </button>
+      <p id="streak"><b></b><span>in a row</span></p>
       <b id="count"></b>
       <p id="tip"></p>
       <b class="word"></b><b class="word"></b>
@@ -249,21 +318,28 @@
     </section>
 
     <section class="page" id="results" hidden>
-      <header><b id="played"></b></header>
       <div class="base">
-        <h1 id="verdict"></h1>
-        <strong id="total"></strong>
-        <p id="record"></p>
-        <div id="bars"></div>
-        <p id="news"></p>
+        <div class="panel">
+          <p id="played"></p>
+          <div id="grade">
+            <b id="rank"></b>
+            <div>
+              <h1 id="verdict"></h1>
+              <strong id="total"></strong>
+            </div>
+          </div>
+          <p id="record"></p>
+          <div id="bars"></div>
+          <p id="news"></p>
+        </div>
         <div class="pair">
           <button class="line" id="again">Again</button>
-          <button class="main" id="next">Next song</button>
+          <button class="main" id="next">Next</button>
         </div>
         <nav>
-          <button data-go="home">Home</button>
-          <button data-go="songs">Songs</button>
-          <button data-go="shoes">Shoes</button>
+          <button data-go="home"><i class="i star"></i>Home</button>
+          <button data-go="songs"><i class="i songs"></i>Songs</button>
+          <button data-go="shoes"><i class="i shoes"></i>Shoes</button>
         </nav>
       </div>
     </section>
