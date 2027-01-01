@@ -323,6 +323,24 @@ export class Street {
       const top = 2.25,
         t = 0.075,
         l = 1.13;
+      // What shows of its depth: the beam from below and the posts from inside.
+      const x = l - t / 2,
+        back = z + 0.14;
+      for (const [corners, k] of [
+        [[-x, top, back, x, top, back, x, top, z, -x, top, z], 0.3],
+        [[-x, top, back, -x, top, z, -x, 0, z, -x, 0, back], 0.35],
+        [[x, top, back, x, top, z, x, 0, z, x, 0, back], 0.35],
+      ])
+        this.piece(
+          KIND.plain,
+          corners,
+          [0, 0, 1, 1],
+          color.map((c) => c * k),
+          1,
+          0.25,
+          0,
+          0.6,
+        );
       for (const [zz, c, light] of [
         [z + 0.14, dark, 0.25],
         [z, color, 0.9 + 0.4 * pulse],
