@@ -253,3 +253,15 @@ test("lifting a held foot costs half a mistake on the camera", () => {
   assert.ok(calls.some(([text]) => text === "LET GO"));
   assert.ok(Math.abs(round.energy - 0.965) < 1e-9);
 });
+test("a pause does not break a hold", () => {
+  const calls = [];
+  const round = play("normal", "L2000+2000 R6000", (text) => calls.push(text));
+  round.press(0, 2000);
+  round.update(2500, [true, false], 0);
+  round.rest();
+  round.update(2600, [], 0);
+  round.update(3000, [], 0);
+  assert.equal(calls.includes("MISS"), false);
+  assert.equal(round.energy, 1);
+  assert.equal(round.perfect, 1);
+});

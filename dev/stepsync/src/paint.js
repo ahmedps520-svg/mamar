@@ -96,7 +96,7 @@ void main() {
     float t = fx.z; vec2 p = vec2(uv.x, 1. - uv.y); // y from the feet up
     float n = noise(vec2(p.x * 5., p.y * 5. - t * 5.5)) * .6 + noise(vec2(p.x * 11. + 3., p.y * 10. - t * 9.)) * .4;
     float body = 1. - abs(p.x) * (1.05 + .9 * p.y), v = body + (n - .5) * 1.15 - p.y * .62;
-    v *= smoothstep(0., .1, p.y); float b = bayer(gl_FragCoord.xy) * .1;
+    v *= smoothstep(0., .1, p.y) * (1. - smoothstep(.5, 1., p.y)); float b = bayer(gl_FragCoord.xy) * .1;
     if (v + b < .22) discard;
     c = v + b > .62 ? vec3(1., .97, .78) : v + b > .46 ? mix(tint.rgb, vec3(1., .95, .5), .55) : v + b > .32 ? tint.rgb : tint.rgb * vec3(.85, .4, .45);
     alpha *= v + b > .32 ? .95 : .6; light = v + b > .46 ? 1. : .7;

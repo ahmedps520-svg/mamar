@@ -40,8 +40,17 @@ export class Round {
     this.failed = true;
     this.report("FAILED", 0);
   }
+  // The song stops for a while. Nobody has to hold a block until it goes on.
+  rest() {
+    for (const n of this.notes) {
+      if (!n.active || n.done) continue;
+      if (this.camera) n.done = true;
+      else this.finish(n, true);
+    }
+  }
   // Another chance, right where the song stopped.
   revive() {
+    this.rest();
     this.failed = false;
     this.energy = 1;
     this.combo = 0;

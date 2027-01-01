@@ -639,6 +639,7 @@ function pause(reason = "") {
   if (state !== "play" || round.failed) return;
   if (running) elapsed = audio.position();
   running = false;
+  round.rest();
   audio.stop();
   camera.stop();
   wakeLock?.release().catch(() => {});
