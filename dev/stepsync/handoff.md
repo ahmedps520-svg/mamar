@@ -41,7 +41,7 @@ git archive HEAD:dev/stepsync | tar -x -C ../stepsync-app
 
 Then delete files there that no longer exist here, commit and push its `main`.
 
-The root `_config.yml` excludes `dev` from Pages. Publishing a gameplay change requires a separate build commit in the Pages repository. The live site runs this version since [3837931](https://github.com/ahmedps520-svg/ahmedps520-svg.github.io/commit/3837931), built from source commit [1765a1d](https://github.com/ahmedps520-svg/mamar/commit/1765a1d).
+The root `_config.yml` excludes `dev` from Pages. Publishing a gameplay change requires a separate build commit in the Pages repository. The live site runs this version since [9189750](https://github.com/ahmedps520-svg/ahmedps520-svg.github.io/commit/9189750), built from source commit [39df98c](https://github.com/ahmedps520-svg/mamar/commit/39df98c).
 
 ## Why the rings failed
 
