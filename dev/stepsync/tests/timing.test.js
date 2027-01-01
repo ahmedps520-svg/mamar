@@ -35,3 +35,16 @@ test("random steps and broken settings never move the timing far", () => {
   );
   assert.equal(timing.offset, before);
 });
+
+test("learns from the landing, not from the top of a lift", () => {
+  const notes = Array.from({ length: 40 }, (_, i) => ({
+    at: 1000 + i * 500,
+    lane: i % 2,
+  }));
+  const timing = new Timing();
+  for (const { at, lane } of notes) {
+    timing.learn(notes, lane, at - 170);
+    timing.learn(notes, lane, at + 30);
+  }
+  assert.ok(Math.abs(timing.offset - 30) < 12, String(timing.offset));
+});

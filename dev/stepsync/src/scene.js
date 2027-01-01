@@ -284,12 +284,13 @@ export class Scene {
       const high = low - thick - length * speed;
       const y = (high + low) / 2,
         h = (low - high) / 2;
-      // Long tiles reach in from above, so their top fades on its own.
+      // What reaches in from above fades by itself, line by line.
       const strength = seen(low) * (late ? smooth(-900, -100, end) : 1);
       if (late)
         print.add(KIND.frame, x, y, half, h, color, strength * 0.7, {
           radius: 6,
           extra: 2,
+          enter: start,
         });
       else
         print.add(
@@ -300,7 +301,7 @@ export class Scene {
           h,
           color,
           strength * (gap < 0 && !n.active ? smooth(-170, -20, gap) : 1),
-          { radius: 6, extra: thick, enter: n.hold ? start : 0 },
+          { radius: 6, extra: thick, enter: start },
         );
       // Both feet at once: one bar joins the two tiles.
       if (n.pair && !n.lane && !late && !n.active)
