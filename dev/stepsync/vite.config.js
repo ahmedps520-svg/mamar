@@ -4,7 +4,6 @@ import {
   readFileSync,
   writeFileSync,
   readdirSync,
-  rmSync,
 } from "node:fs";
 import { join, relative } from "node:path";
 import { createHash } from "node:crypto";
@@ -19,7 +18,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         assetFileNames: ({ originalFileNames: [from] = [] }) =>
-          from?.startsWith("media/")
+          from?.startsWith("media/songs/")
             ? "media/[name]-[hash][extname]"
             : "assets/[name]-[hash][extname]",
       },
@@ -33,12 +32,6 @@ export default defineConfig({
         dist = config.build.outDir + "/";
       },
       closeBundle() {
-        // The App Store app brings its files along and needs none of this.
-        if (process.env.VITE_APP) {
-          for (const name of ["manifest.webmanifest", "drive.mp3"])
-            rmSync(dist + name);
-          return;
-        }
         // A direct entry point that older offline builds have not cached.
         for (const name of ["play", "camera", "remix"])
           copyFileSync(dist + "index.html", dist + name + ".html");

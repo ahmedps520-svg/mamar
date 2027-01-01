@@ -23,7 +23,7 @@ const W = 288,
   END = 10500;
 const self = fileURLToPath(import.meta.url);
 const total = Math.round(((END - START) * FPS) / 1000);
-const song = songChart(findSong("step-sync"), "normal").filter(
+const song = songChart(findSong("place-on-fire"), "normal").filter(
   (n) => n.at < END - 400,
 );
 export const blocks = song.length;
@@ -126,12 +126,12 @@ export function fakeCamera({ url, size: { W, H, FPS, START, total }, clip }) {
     if (window !== top) return; // the page with the terms
     new MutationObserver(() => {
       if (
-        !document.getElementById("hud").hidden &&
+        !document.getElementById("play").hidden &&
         cam.mode === "idle" &&
         cam.follow !== false
       )
         act("song");
-    }).observe(document.getElementById("hud"), { attributes: true });
+    }).observe(document.getElementById("play"), { attributes: true });
   });
   navigator.mediaDevices.getUserMedia = async (constraints) => {
     window.constraints = constraints;

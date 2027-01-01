@@ -1,4 +1,5 @@
-// Start the built preview before running this smoke test.
+// Plays with fingers, without a camera and without a network. Start the built
+// preview first.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { findSong, songChart } from "../src/songs.js";
@@ -26,16 +27,35 @@ try {
       get currentTime() {
         return window.testBeat;
       }
+      get outputLatency() {
+        return 0;
+      }
     };
   });
   await page.goto(process.env.APP_URL || "http://localhost:3000");
   await page.evaluate(() => navigator.serviceWorker.ready);
   const click = (sel) => page.locator(sel).click();
   const jump = (time) => page.evaluate((t) => (window.testBeat = t), time);
-  await click("[data-open=settings]");
-  await click("[value=high]");
-  await click("#settings [data-close]");
-  await click("[data-open=setup]");
+  const score = () => page.locator("#score").innerText();
+  const playing = () => page.waitForSelector("#play:visible");
+
+  // Nothing zooms, and no page is wider than the screen.
+  const zoomed = () => page.evaluate(() => visualViewport.scale);
+  for (let i = 0; i < 2; i++) await page.touchscreen.tap(195, 300);
+  await page.locator("#stage").dispatchEvent("dblclick");
+  assert.equal(await zoomed(), 1);
+  assert.match(
+    await page.evaluate(() => getComputedStyle(document.body).touchAction),
+    /manipulation/,
+  );
+
+  await click("#home [data-go=settings]");
+  await click("#sensitivity");
+  assert.match(await page.locator("#sensitivity").innerText(), /High/);
+  await click("#settings [data-go=credits]");
+  assert.equal(await page.locator("#thanks p").count(), 48);
+  await click("#credits .back");
+  await click("#settings .back");
   await click("#begin");
   // The terms come up once, before the first game.
   await click('#welcome [data-legal="terms"]');
@@ -43,57 +63,88 @@ try {
     .frameLocator("#legalPage")
     .getByText("We don’t record, collect or keep video of you")
     .waitFor();
-  await click("#legalBack");
+  await click("#legal .back");
   await click("#agree");
   await page.getByText("Camera access blocked").waitFor();
   await click("#retry");
   await page.getByText("NotAllowedError").waitFor();
   await click("#fallback");
-  await page.waitForSelector("#hud:visible");
-  const chart = songChart(findSong("step-sync"), "normal");
-  const [first, second] = chart;
+  await playing();
+  const song = findSong("place-on-fire");
+  const [first, second] = songChart(song, "normal");
   const sides = [80, 310],
     keys = ["ArrowLeft", "ArrowRight"];
   await jump(first.at / 1000);
   await page.touchscreen.tap(sides[first.lane], 630);
-  assert.equal(await page.locator("#score").innerText(), "000100");
-  await click("#pauseBtn");
+  assert.equal(await score(), "100");
+  assert.equal(
+    await page.locator(".word").nth(first.lane).innerText(),
+    "Perfect",
+  );
+  await click("#pause");
   await jump(14);
   await click("#resume");
-  await page.waitForTimeout(2050);
+  await page.waitForTimeout(2300);
   await jump(14 + (second.at - first.at) / 1000);
   await page.keyboard.press(keys[second.lane]);
-  assert.equal(await page.locator("#score").innerText(), "000205");
-  await jump(65);
+  assert.equal(await score(), "205");
+  await jump(14 + song.length + 5);
   await page.locator("#results").waitFor();
-  assert.equal(await page.locator("#total").innerText(), "000205");
-  assert.equal(await page.locator("#rank").innerText(), "D");
-  await click("#replay");
-  await page.waitForSelector("#hud:visible");
-  assert.equal(await page.locator("#score").innerText(), "000000");
-  await click("#pauseBtn");
-  await click("#paused [data-close]");
+  assert.equal(await page.locator("#total").innerText(), "205");
+  assert.equal(await page.locator("#verdict").innerText(), "Warming up");
+  await click("#again");
+  await playing();
+  assert.equal(await score(), "0");
+  await click("#pause");
+  await click("#quit");
+
+  // The best score, the steps and the song itself survive without a network.
   await context.setOffline(true);
   await page.reload();
-  assert.equal(await page.locator("#best").innerText(), "000205");
-  await click("[data-open=setup]");
-  await click('#setup [value="touch"]');
-  await click("#begin");
-  await page.waitForSelector("#hud:visible"); // no second question
-  await click("#pauseBtn");
-  await click("#paused [data-close]");
-  await page.evaluate(async () => {
-    for (const path of ["./drive.mp3"]) {
-      const response = await fetch(path);
-      if (!response.ok || (await response.arrayBuffer()).byteLength < 1000000)
-        throw new Error("Missing offline asset " + path);
-    }
-  });
-  await click("[data-open=settings]");
-  assert.equal(
-    await page.locator("[value=high]").getAttribute("aria-pressed"),
-    "true",
+  await click("#home [data-go=songs]");
+  assert.match(
+    await page.locator('[data-id="place-on-fire"]').innerText(),
+    /205/,
   );
+  await click("#songs .back");
+  await click("#home [data-go=shoes]");
+  await page.getByText("You wear these. 2 steps so far.").waitFor();
+  await click('#rack [aria-label="Magma"]');
+  await page.getByText("4,498 more steps and they are yours.").waitFor();
+  assert.ok(await page.locator("#wear").isDisabled());
+  await click("#shoes .back");
+  await click("#begin"); // no second question, and still with fingers
+  await playing();
+  await click("#pause");
+  await click("#quit");
+  await click("#home [data-go=settings]");
+  assert.match(await page.locator("#sensitivity").innerText(), /High/);
+  for (const size of [
+    { width: 320, height: 568 },
+    { width: 1280, height: 800 },
+  ]) {
+    await page.setViewportSize(size);
+    for (const id of [
+      "songs",
+      "mine",
+      "shoes",
+      "settings",
+      "guide",
+      "results",
+    ]) {
+      const wide = await page.evaluate((id) => {
+        for (const p of document.querySelectorAll(".page"))
+          p.hidden = p.id !== id;
+        const main = document.querySelector(`#${id} .main:not([hidden])`);
+        const low = main?.getBoundingClientRect().bottom ?? 0;
+        return [
+          document.documentElement.scrollWidth > innerWidth,
+          low > innerHeight,
+        ];
+      }, id);
+      assert.deepEqual(wide, [false, false], `${id} fits ${size.width}`);
+    }
+  }
   assert.deepEqual(errors, []);
   console.log("Browser smoke test passed");
 } finally {

@@ -39,9 +39,7 @@ function envelope(samples, rate) {
     peak = Math.max(peak, volume[j]);
   }
   if (peak < 0.0003)
-    throw new Error(
-      "The video sounds silent. Choose a clip with a clear beat.",
-    );
+    throw new Error("There is no sound in this file. Choose one with music.");
   const curve = new Float32Array(length);
   // Local whitening keeps quieter sections playable after louder sections.
   let local = 0;
@@ -91,7 +89,9 @@ function pulse(curve) {
 
 export function analyze(samples, rate) {
   if (samples.length < rate * 2)
-    throw new Error("Choose a video at least two seconds long.");
+    throw new Error(
+      "This is too short. Choose at least a few seconds of music.",
+    );
   const { curve, volume, peak } = envelope(samples, rate);
   const { period, steady } = pulse(curve);
   const onsets = [];
@@ -111,7 +111,7 @@ export function analyze(samples, rate) {
     onsets.push({ i, strength });
   }
   if (onsets.length < 3)
-    throw new Error("No clear rhythm found. Try a clip with a stronger beat.");
+    throw new Error("There is no clear beat in here. Try music with drums.");
   // Follow the local pulse from the strongest onset. Re-anchor to nearby
   // transients to avoid accumulated timing drift, skipping silent breaks.
   const beats = [];

@@ -22,8 +22,7 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(() => {
-    localStorage.stepsync ??=
-      '{"terms":"2026-12-31","rearCamera":true,"chartVersion":2,"mode":"touch"}';
+    localStorage.stepsync ??= '{"terms":"2026-12-31","mode":"touch"}';
     // A clock that can skip ahead, and a list of everything that was played.
     let base = 0,
       since = performance.now();
@@ -53,27 +52,19 @@ try {
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await snap(page, "home");
-  await page.click("#browse");
-  assert.equal(await page.locator("#packs button").count(), 10);
-  assert.equal(await page.locator(".song").count(), 6);
-  await page.click('[data-pack="desert"]');
-  assert.equal(await page.locator(".song").count(), 5);
-  await page.click('[data-id="copper-lamp"]');
+  await page.click("#home [data-go=songs]");
+  assert.equal(await page.locator("#list .song").count(), 48);
+  assert.equal(await page.locator("#list .floor").count(), 8);
+  await page.click('[data-id="jalandhar"]');
   await page.waitForFunction(() => plays.length === 1);
   const sample = await page.evaluate(() => plays[0]);
   assert.equal(sample.part, 15);
-  const song = findSong("copper-lamp");
-  const chorus = (song.chorus * 240) / song.bpm + 0.05;
-  assert.ok(Math.abs(sample.offset - chorus) < 0.01, "starts at the chorus");
-  assert.equal(await page.getAttribute("body", "data-world"), "desert");
+  const song = findSong("jalandhar");
+  assert.ok(Math.abs(sample.offset - song.hook) < 0.01, "starts at the hook");
   await snap(page, "songs");
-  await page.click("#useSong");
-  assert.equal(await page.innerText("#trackName"), "Copper Lamp");
   const chart = songChart(song, "normal");
-  await page.getByText(`${chart.length} notes · Mixed patterns`).waitFor();
-  await snap(page, "setup");
-  await page.click("#begin");
-  await page.waitForSelector("#hud:visible");
+  await page.click("#playSong");
+  await page.waitForSelector("#play:visible");
   const play = await page.evaluate(() => plays.at(-1));
   assert.equal(play.offset, 0);
   assert.ok(Math.abs(play.length - song.length) < 0.1);
@@ -92,8 +83,15 @@ try {
       new Promise((done) => {
         window.seen = [];
         new MutationObserver(() =>
-          seen.push(document.getElementById("judgment").textContent),
-        ).observe(document.getElementById("judgment"), { childList: true });
+          seen.push(
+            [...document.querySelectorAll(".word")]
+              .map((w) => w.textContent)
+              .join(),
+          ),
+        ).observe(document.getElementById("play"), {
+          childList: true,
+          subtree: true,
+        });
         const keys = ["ArrowLeft", "ArrowRight"];
         const queue = notes.flatMap((n) => [
           { at: n.at, type: "keydown", code: keys[n.lane] },
@@ -115,59 +113,50 @@ try {
   );
   const seen = await page.evaluate(() => window.seen);
   // Blocks that come together, or while another one is held, can share a word.
-  const points = Number(await page.innerText("#score"));
+  const points = Number((await page.innerText("#score")).replace(",", ""));
   const full = part.reduce(
     (sum, n, i) => sum + 100 + 5 * Math.min(10, i) + (n.hold ? 50 : 0),
     0,
   );
-  assert.ok(!seen.includes("MISS") && !seen.includes("EXTRA"), seen.join());
+  assert.doesNotMatch(seen.join(), /Missed|Extra|Other|Let go/);
   assert.ok(points > full - 100, `${points} of ${full} points`);
   await snap(page, "desert-play");
   await page.evaluate((t) => skipTo(t), zero + 200);
   await page.waitForSelector("#results:visible");
-  assert.equal(await page.innerText("#played"), "Copper Lamp");
-  assert.match(await page.innerText("#rank"), /^[SABCD]$/);
+  assert.equal(await page.innerText("#played"), "Jalandhar");
   await snap(page, "results");
-  // The next song starts right away and brings its own world.
-  await page.click("#nextSong");
-  await page.waitForSelector("#hud:visible");
-  await page.click("#pauseBtn");
-  await page.click("#paused [data-close]");
-  await page.click("[data-open=setup]");
-  assert.equal(await page.innerText("#trackName"), "Dancing Dunes");
-  await page.click("#trackRow");
-  assert.match(
-    await page.innerText('[data-id="copper-lamp"] .rank'),
-    /^[SABCD]$/,
-  );
+  // The next song starts right away.
+  await page.click("#next");
+  await page.waitForSelector("#play:visible");
+  await page.click("#pause");
+  await page.click("#quit");
+  assert.equal(await page.innerText("#song"), "Cut and Dry");
   // Played songs work offline, others say what is wrong.
   await context.setOffline(true);
   await page.reload();
-  await page.click("[data-open=setup]");
-  assert.equal(await page.innerText("#trackName"), "Dancing Dunes");
+  assert.equal(await page.innerText("#song"), "Cut and Dry");
   await page.click("#begin");
-  await page.waitForSelector("#hud:visible");
-  await page.click("#pauseBtn");
-  await page.click("#paused [data-close]");
-  await page.click("#browse");
-  await page.click('[data-id="caravan"]');
-  await page.getByText("No connection. Tap to try again").waitFor();
-  await page.click("#useSong");
-  await page.click("#begin");
-  await page.getByText("This song could not be loaded").waitFor();
+  await page.waitForSelector("#play:visible");
+  await page.click("#pause");
+  await page.click("#quit");
+  await page.click("#home [data-go=songs]");
+  await page.click('[data-id="metalmania"]');
+  await page.getByText("Could not load. Try again").waitFor();
+  await page.click("#playSong");
+  await page.getByText("You are offline.").waitFor();
   await context.setOffline(false);
-  await page.click("#begin");
-  await page.waitForSelector("#hud:visible");
-  await page.click("#pauseBtn");
-  await page.click("#paused [data-close]");
+  await page.click("#retry");
+  await page.waitForSelector("#play:visible");
+  await page.click("#pause");
+  await page.click("#quit");
   // Every song file decodes, and its first beat is where the game expects it.
   if (process.env.EVERY_SONG) {
-    const own = songs.filter((s) => !s.original);
+    const gaps = [];
     const names = await page.evaluate(async () => {
       const worker = await (await fetch("./sw.js")).text();
       return JSON.parse(/const media = (\[.*?\])/.exec(worker)[1]);
     });
-    for (const s of own) {
+    for (const s of songs) {
       const file = names.find((n) => n.startsWith(`media/${s.id}-`));
       const [length, first] = await page.evaluate(async (file) => {
         const data = await (await fetch("./" + file)).arrayBuffer();
@@ -186,13 +175,18 @@ try {
         ];
       }, file);
       assert.ok(Math.abs(length - s.length) < 0.1, s.id);
-      assert.ok(Math.abs(first - s.first) < 3, `${s.id}: ${first}`);
+      gaps.push(first - s.first);
     }
-    console.log(own.length + " song files checked");
+    gaps.sort((a, b) => a - b);
+    // The same for every song, and the game corrects it.
+    assert.ok(gaps.at(-1) - gaps[0] < 12, gaps.join());
+    console.log(
+      `${songs.length} song files decode, ${gaps[24].toFixed(1)} ms late`,
+    );
   }
   assert.deepEqual(errors, []);
   console.log(
-    `Song list, preview, worlds, ${points} of ${full} points for ${part.length} blocks, results, next song and offline play passed`,
+    `Song list, preview, ${points} of ${full} points for ${part.length} blocks, results, next song and offline play passed`,
   );
 } finally {
   await browser.close();

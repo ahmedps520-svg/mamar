@@ -16,7 +16,8 @@ import {
   WavOutputFormat,
 } from "mediabunny";
 
-const tooLong = "Choose a clip under 10 minutes to fit in phone memory.";
+const tooLong =
+  "This is longer than 10 minutes. Choose a shorter song or video.";
 export async function extractAudio(file, progress) {
   const input = new Input({
     source: new BlobSource(file),
@@ -24,10 +25,10 @@ export async function extractAudio(file, progress) {
   });
   try {
     if (!(await input.canRead()))
-      throw new Error("Choose a readable MP4, MOV or WebM video.");
+      throw new Error("This video could not be read. Try an MP4 or MOV.");
     const track = await input.getPrimaryAudioTrack();
     if (!track)
-      throw new Error("This video has no audio track. Choose one with music.");
+      throw new Error("This video has no sound. Choose one with music.");
     const codec = await track.getCodec();
     const config = await track.getDecoderConfig();
     const format = [
@@ -36,7 +37,7 @@ export async function extractAudio(file, progress) {
       new WavOutputFormat(),
     ].find((f) => f.getSupportedAudioCodecs().includes(codec));
     if (!config || !format)
-      throw new Error("Unsupported audio. Try an MP4 or MOV with AAC sound.");
+      throw new Error("This sound could not be read. Try an MP4 or MOV.");
     const start = await track.getFirstTimestamp();
     const duration = (await track.computeDuration()) - start;
     if (
@@ -65,7 +66,8 @@ export async function extractAudio(file, progress) {
         progress(percent);
       }
     }
-    if (first) throw new Error("The audio track is empty. Try another video.");
+    if (first)
+      throw new Error("This video has no sound. Choose one with music.");
     await output.finalize();
     return output.target.buffer;
   } finally {

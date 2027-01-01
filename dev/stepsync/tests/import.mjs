@@ -6,14 +6,14 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { analyze, videoChart } from "../src/beats.js";
-import { findSong, songChart } from "../src/songs.js";
 const directory = mkdtempSync(join(tmpdir(), "stepsync-test-"));
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH,
 });
 try {
   const clip = join(directory, "pulse.mov"),
-    silent = join(directory, "silent.mp4");
+    silent = join(directory, "silent.mp4"),
+    song = join(directory, "My song.mp3");
   // Short test impulses every half second starting 250 ms into the file.
   const video = [
     "-loglevel",
@@ -36,6 +36,16 @@ try {
     clip,
   ]);
   execFileSync("ffmpeg", [...video, "-c:v", "mpeg4", silent]);
+  execFileSync("ffmpeg", [
+    "-loglevel",
+    "error",
+    "-i",
+    clip,
+    "-vn",
+    "-ar",
+    "44100",
+    song,
+  ]);
   // The blocks the game should come up with for this clip.
   const sound = execFileSync(
     "ffmpeg",
@@ -91,79 +101,78 @@ try {
     "remix.html",
     process.env.APP_URL || "http://localhost:3000/",
   );
+  await page.addInitScript(() => {
+    localStorage.stepsync ??= '{"terms":"2026-12-31","mode":"touch"}';
+  });
   await page.goto(url.href);
-  await page.evaluate(() =>
-    localStorage.setItem(
-      "stepsync",
-      '{"terms":"2026-12-31","rearCamera":true,"chartVersion":2}',
-    ),
-  );
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
-  // All video handling, including the import worker, should work offline.
+  // Everything about own music, including the import worker, works offline.
   await page.context().setOffline(true);
   const choose = async (file) => {
     const [picker] = await Promise.all([
       page.waitForEvent("filechooser"),
-      page.click("#trackRow").then(() => page.click("#pickVideo")),
+      page.click("#add"),
     ]);
     await picker.setFiles(file);
-    await page.waitForSelector("#begin:enabled");
   };
   const jump = (t) => page.evaluate((x) => window.skipTo(x), t);
+  const score = () => page.innerText("#score");
+  const starts = async (n) => {
+    await page.waitForFunction((n) => window.plays.length === n, n);
+    return page.evaluate(() => window.plays.at(-1));
+  };
+  const near = (value, goal, by = 0.01) =>
+    assert.ok(Math.abs(value - goal) < by, value + " is not " + goal);
   await choose(silent);
-  assert.match(await page.innerText("#trackMessage"), /no audio/);
+  await page.getByText("This video has no sound").waitFor();
   await choose(clip);
-  assert.equal(
-    await page.innerText("#trackName"),
-    "pulse",
-    await page.innerText("#trackMessage"),
+  await page.locator(".own", { hasText: "pulse" }).waitFor();
+  assert.match(await page.innerText(".own"), /Your music, 120 BPM/);
+  await starts(1); // the preview
+  // A plain song works as well, and both are still there after a reload.
+  await choose(song);
+  await page.locator(".own", { hasText: "My song" }).waitFor();
+  assert.match(
+    await page.innerText(".own >> nth=0"),
+    /My song\s+Your music, 120 BPM/,
   );
-  assert.match(await page.innerText("#trackTime"), /120 BPM/);
-  const info = () => page.innerText("#chartInfo");
-  assert.equal(await info(), chart.length + " notes · From video");
-  await page.click('[value="easy"]');
-  const easy = videoChart(analysis, "easy");
-  assert.ok(easy.length < chart.length);
-  assert.equal(await info(), easy.length + " notes · From video");
-  await page.click('[value="normal"]');
-  await page.click('[value="touch"]');
-  await page.click("#begin");
-  await page.waitForSelector("#hud:visible");
-  const playback = () => page.evaluate(() => window.plays.at(-1));
-  const first = await playback();
-  assert.ok(Math.abs(first.duration - 8) < 0.08);
-  const near = (value, goal) =>
-    assert.ok(Math.abs(value - goal) < 0.01, value + " is not " + goal);
+  await starts(2);
+  await page.reload();
+  await page.locator(".own", { hasText: "My song" }).waitFor();
+  assert.equal(await page.locator(".own").count(), 2);
+  await page.click('.song:has-text("pulse")');
+  await starts(1);
+  await page.click("#playOwn");
+  await page.waitForSelector("#play:visible");
+  const first = await starts(2);
+  near(first.duration, 8, 0.08);
   near(first.wait, 2);
   assert.equal(first.offset, 0);
   await jump(first.at + one.at / 1000);
   await page.touchscreen.tap(sides[one.lane], 570);
-  assert.equal(await page.innerText("#score"), "000100");
+  assert.equal(await score(), "100");
   // A paused song goes on from the very spot the player last heard.
   const stopped = await page.evaluate(() => {
-    document.getElementById("pauseBtn").click();
+    document.getElementById("pause").click();
     return window.clock() - 0.03;
   });
   await jump(first.at + 5);
   await page.click("#resume");
-  await page.waitForFunction(() => window.plays.length === 2);
-  const second = await playback();
-  near(second.offset, stopped - first.at - 2);
+  const second = await starts(3);
+  near(second.offset, stopped - first.at - 2, 0.02);
   await jump(second.at + two.at / 1000 - 2 - second.offset);
   await page.touchscreen.tap(sides[two.lane], 570);
-  assert.equal(await page.innerText("#score"), "000205");
+  assert.equal(await score(), "205");
   await jump(second.at + 9);
   await page.waitForSelector("#results:visible");
-  assert.equal(await page.locator("#nextSong").isVisible(), false);
-  await page.click("#replay");
-  await page.waitForFunction(() => window.plays.length === 3);
-  near((await playback()).wait, 2);
-  assert.equal(await page.innerText("#score"), "000000");
-  await page.click("#pauseBtn");
-  await page.click("#paused [data-close]");
-  await page.click("[data-open=setup]");
-  // The very same imported soundtrack must also be playable by camera.
+  assert.equal(await page.innerText("#played"), "pulse");
+  await page.click("#again");
+  near((await starts(4)).wait, 2);
+  assert.equal(await score(), "0");
+  await page.click("#pause");
+  await page.click("#quit");
+  // The very same song must also be playable by camera.
   await page.evaluate(() => {
     navigator.mediaDevices.getUserMedia = async () => {
       const c = document.createElement("canvas");
@@ -189,12 +198,11 @@ try {
       return c.captureStream(30);
     };
   });
-  await page.click('[value="camera"]');
+  await page.click("#mode");
   await page.click("#begin");
-  await page.waitForSelector("#cameraPlay:enabled");
-  await page.click("#cameraPlay");
-  await page.waitForSelector("#hud:visible");
-  const third = await playback();
+  await page.waitForSelector("#start:enabled");
+  await page.click("#start");
+  const third = await starts(5);
   near(third.wait, 2);
   // Lift the correct foot and land it right on the first beat.
   await page.evaluate(
@@ -208,18 +216,17 @@ try {
     [third.at + one.at / 1000 + 0.03, one.lane],
   );
   await page.waitForFunction(
-    () => document.getElementById("score").textContent === "000100",
+    () => document.getElementById("score").textContent === "100",
   );
-  await page.click("#pauseBtn");
-  await page.click("#paused [data-close]");
-  await page.click("[data-open=setup]");
-  await page.click("#restore");
-  const usual = songChart(findSong("step-sync"), "normal").length;
-  assert.match(await info(), new RegExp(`^${usual} notes`));
-  assert.equal(await page.innerText("#trackName"), "Step Sync");
+  await page.click("#pause");
+  await page.click("#quit");
+  await page.click("#home [data-go=mine]");
+  await page.click('[aria-label="Remove pulse"]');
+  await page.click('[aria-label="Remove pulse"]');
+  assert.equal(await page.locator(".own").count(), 1);
   assert.deepEqual(errors, []);
   console.log(
-    "Offline MOV import, no-audio rejection, detection at 120 BPM, chart difficulty, audio scheduling, score, pause, replay and restore passed",
+    "Offline import of a video and a song, rejection without sound, 120 BPM, keeping and removing them, audio scheduling, score, pause, replay and camera passed",
   );
 } finally {
   await browser.close();

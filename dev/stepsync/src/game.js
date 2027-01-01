@@ -163,6 +163,7 @@ export class Round {
   }
   finish(note, hit) {
     note.done = true;
+    note.hit = hit;
     if (!hit) {
       this.combo = 0;
       this.missed++;

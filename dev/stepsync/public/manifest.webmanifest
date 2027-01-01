@@ -1,12 +1,12 @@
 {
   "name": "Step Sync",
   "short_name": "Step Sync",
-  "description": "Point the camera at your feet and step to the beat.",
+  "description": "Hold the phone above your feet and step to the music.",
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "theme_color": "#100834",
-  "background_color": "#100834",
+  "theme_color": "#e6e8ec",
+  "background_color": "#e6e8ec",
   "icons": [
     {
       "src": "./icon192.png",

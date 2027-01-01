@@ -1,7 +1,0 @@
-{
-  "appId": "site.mamar.stepsync",
-  "appName": "Step Sync",
-  "webDir": "dist-app",
-  "backgroundColor": "#100a2e",
-  "ios": { "contentInset": "never", "scrollEnabled": false }
-}

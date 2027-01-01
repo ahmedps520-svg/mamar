@@ -17,40 +17,38 @@ const delay = () =>
     400,
     Math.max(0, 1000 * (ctx?.outputLatency || ctx?.baseLatency || 0)),
   );
-async function read(url) {
+async function fetched(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error("Song not found");
-  return ctx.decodeAudioData(await response.arrayBuffer());
+  return response.arrayBuffer();
 }
-// Decoders differ in how much silence they leave in front of an MP3. Every
-// song starts with a clear first beat, so find it and correct the difference.
-function firstBeat(buffer) {
+// Decoders differ in how much silence they leave in front of a song. Compare
+// where its sound begins with what was measured, and correct the difference.
+function begins(buffer) {
   const samples = buffer.getChannelData(0),
     other = buffer.getChannelData(buffer.numberOfChannels - 1);
   let peak = 0;
   for (let i = 0; i < samples.length; i += 7)
     peak = Math.max(peak, Math.abs(samples[i] + other[i]));
-  const end = Math.min(samples.length, buffer.sampleRate);
+  const end = Math.min(samples.length, 20 * buffer.sampleRate);
   for (let i = 0; i < end; i++)
     if (Math.abs(samples[i] + other[i]) > 0.12 * peak)
       return (1000 * i) / buffer.sampleRate;
   return null;
 }
-// Decoded songs are large, so only the last two are kept.
+// Decoded songs are large, so only the last two are kept. `source` is a web
+// address, or a function that brings the file.
 const loaded = new Map();
-export function load(song, url, leadIn) {
+export function load(song, source, leadIn) {
   let entry = loaded.get(song.id);
   if (!entry) {
-    entry = read(url).then((buffer) => {
-      const found = song.original ? null : firstBeat(buffer);
-      const shift = found === null ? 0 : found - song.first;
-      return {
-        buffer,
-        leadIn: song.original
-          ? 0
-          : leadIn - (Math.abs(shift) < 120 ? shift : 0),
-      };
-    });
+    entry = (typeof source === "string" ? fetched(source) : source())
+      .then((data) => ctx.decodeAudioData(data))
+      .then((buffer) => {
+        const found = song.first === undefined ? null : begins(buffer);
+        const shift = found === null ? 0 : found - song.first;
+        return { buffer, leadIn: leadIn - (Math.abs(shift) < 120 ? shift : 0) };
+      });
     entry.catch(() => loaded.delete(song.id));
   }
   loaded.delete(song.id);
@@ -102,7 +100,8 @@ export function unlock(options) {
     musicGain.connect(master);
     fxGain = ctx.createGain();
     fxGain.connect(master);
-    read("./hit.wav")
+    fetched("./hit.wav")
+      .then((data) => ctx.decodeAudioData(data))
       .then((buffer) => (fx = buffer))
       .catch(console.warn);
   }

@@ -8,57 +8,81 @@ import {
 import { Motion, grayscale, WIDTH } from "./motion.js";
 import { Sync } from "./sync.js";
 import knowledge from "./sync.json";
-import { drawSides } from "./overlay.js";
 
-// near: how close the next block is. held: how much of a long one is over.
-const idle = [0, 1].map(() => ({ near: 0, held: null, pair: false }));
 const SAMPLE = 2 * WIDTH;
 const clamp = (x, min, max) => Math.max(min, Math.min(x, max));
 
+// The brightness of the wider surroundings, as a small picture. The print
+// compares every spot with it, so that shadows across the floor stay paper.
+export function surroundings(gray, width, columns = 12) {
+  const height = gray.length / width,
+    rows = Math.max(4, Math.round((columns * height) / width));
+  const sum = new Float32Array(columns * rows),
+    count = new Float32Array(columns * rows);
+  for (let y = 0; y < height; y += 2) {
+    const row = Math.min(rows - 1, ((y * rows) / height) | 0) * columns;
+    for (let x = 0; x < width; x += 2) {
+      const i = row + (((x * columns) / width) | 0);
+      sum[i] += gray[y * width + x];
+      count[i]++;
+    }
+  }
+  let cells = sum.map((v, i) => v / count[i]);
+  for (let pass = 0; pass < 3; pass++) {
+    const next = new Float32Array(cells.length);
+    for (let y = 0; y < rows; y++)
+      for (let x = 0; x < columns; x++) {
+        let all = 0,
+          n = 0;
+        for (let j = Math.max(0, y - 1); j <= Math.min(rows - 1, y + 1); j++)
+          for (
+            let i = Math.max(0, x - 1);
+            i <= Math.min(columns - 1, x + 1);
+            i++
+          ) {
+            all += cells[j * columns + i];
+            n++;
+          }
+        next[y * columns + x] = all / n;
+      }
+    cells = next;
+  }
+  // How much the picture differs from it. Dull pictures are printed harder.
+  let spread = 0,
+    n = 0;
+  for (let y = 1; y < height; y += 4)
+    for (let x = 1; x < width; x += 4, n++) {
+      const row = Math.min(rows - 1, ((y * rows) / height) | 0) * columns;
+      spread += Math.abs(
+        gray[y * width + x] - cells[row + (((x * columns) / width) | 0)],
+      );
+    }
+  return {
+    columns,
+    rows,
+    data: Uint8Array.from(cells),
+    spread: spread / Math.max(1, n) / 255,
+  };
+}
+
 export class Camera {
-  constructor(feed, onFrame, onError) {
+  constructor(video, onFrame, onError) {
     this.sensitivity = "normal";
-    this.feed = feed;
-    this.view = feed.querySelector("#view");
-    this.video = feed.querySelector("video");
-    this.overlay = feed.querySelector("canvas");
+    this.video = video;
     this.onFrame = onFrame;
     this.onError = onError;
+    this.onLight = () => {};
     this.token = 0;
-    this.tools = feed.querySelector("#cameraTools");
-    this.torch = feed.querySelector("#torch");
-    this.notice = feed.querySelector("#lightNotice");
-    this.torch.onclick = () => this.toggleLight();
     this.sample = document.createElement("canvas");
     this.sample.width = SAMPLE;
     this.ctx = this.sample.getContext("2d", { willReadFrequently: true });
     this.fixed = null; // where the player dragged the line to
     this.front = false;
+    this.light = { on: false, supported: false };
     this.restart();
-    // Drag the line between the feet.
-    let dragging = false;
-    const drag = (e) => {
-      if (!dragging || !this.setup) return;
-      const box = this.overlay.getBoundingClientRect();
-      this.split(clamp((e.clientX - box.left) / box.width, 0.2, 0.8));
-    };
-    this.overlay.onpointerdown = (e) => {
-      const box = this.overlay.getBoundingClientRect();
-      const away = e.clientX - box.left - this.motion.divider * box.width;
-      if (!this.setup || Math.abs(away) > 40) return;
-      dragging = true;
-      this.overlay.setPointerCapture?.(e.pointerId);
-      drag(e);
-    };
-    this.overlay.onpointermove = drag;
-    this.overlay.onpointerup = this.overlay.onpointercancel = () =>
-      (dragging = false);
-  }
-  get setup() {
-    return !!this.feed.closest("#preview");
   }
   split(x) {
-    this.fixed = this.motion.divider = x;
+    this.fixed = this.motion.divider = clamp(x, 0.2, 0.8);
     this.motion.auto = false;
   }
   restart() {
@@ -67,8 +91,10 @@ export class Camera {
     this.latest = this.motion.result();
     this.glow = [0, 0];
     this.toes = [0.25, 0.75].map((x) => ({ x, y: 0.5 }));
-    this.hits = [null, null];
-    this.cues = idle;
+    this.focus = 0.5;
+    this.around = null;
+    this.gain = null;
+    this.fresh = false;
   }
   // The far end of what moves on one side. That is where the toes are, while
   // most of the movement comes from the leg.
@@ -89,10 +115,6 @@ export class Camera {
     toes.x += (mean(0) - toes.x) * 0.3;
     toes.y += (mean(1) + 0.04 * far - toes.y) * 0.3;
   }
-  // Show how a step was judged, right at the foot that made it.
-  mark(lane, text) {
-    this.hits[lane] = { ...this.toes[lane], text, at: performance.now() };
-  }
   async start(sensitivity, front = false) {
     const token = ++this.token;
     if (front !== this.front) this.fixed = null;
@@ -100,7 +122,6 @@ export class Camera {
     this.sensitivity = sensitivity;
     this.lastFrame = null;
     this.stamp = -Infinity;
-    this.focus = 0.5;
     this.restart();
     const policy = document.permissionsPolicy || document.featurePolicy;
     if (policy?.allowsFeature?.("camera") === false)
@@ -122,13 +143,11 @@ export class Camera {
     video.defaultMuted = true;
     video.playsInline = true;
     video.setAttribute("webkit-playsinline", "");
-    this.feed.hidden = false;
-    this.tools.hidden = true;
+    video.hidden = false;
     // Show the front camera like a mirror, so left stays left.
     const [track] = stream.getVideoTracks();
     this.mirrored =
       front && (looksFront(track) || !track.getSettings?.().facingMode);
-    video.classList.toggle("mirrored", this.mirrored);
     stream.getVideoTracks()[0].onended = () => {
       if (token === this.token)
         this.onError(new DOMException("Camera stopped", "AbortError"));
@@ -136,36 +155,25 @@ export class Camera {
     video.srcObject = stream;
     return this.play();
   }
-  showLight(enabled, supported = true) {
-    this.torch.classList.toggle("unsupported", !supported);
-    this.torch.disabled = !supported;
-    this.torch.setAttribute("aria-pressed", String(enabled));
-    this.torch.querySelector("span").textContent = supported
-      ? enabled
-        ? "Light on"
-        : "Light off"
-      : "Light unavailable";
+  showLight(on, supported = true) {
+    this.light = { on, supported };
+    this.onLight();
   }
+  // Throws if the phone refuses.
   async toggleLight() {
     const token = this.token;
     const track = this.video.srcObject?.getVideoTracks()[0];
-    if (!track || this.torch.disabled) return;
-    const enabled = this.torch.getAttribute("aria-pressed") !== "true";
-    this.torch.disabled = true;
-    this.notice.hidden = true;
-    clearTimeout(this.noticeTimer);
+    if (!track || !this.light.supported || this.light.busy) return;
+    const on = !this.light.on;
+    this.light.busy = true;
     this.motion.settle(performance.now());
     try {
-      await setTorch(track, enabled);
-      if (token === this.token) this.showLight(enabled);
-    } catch {
+      await setTorch(track, on);
+      if (token === this.token) this.showLight(on);
+    } catch (error) {
       if (token !== this.token) return;
-      this.showLight(track.getSettings?.().torch ?? !enabled);
-      this.notice.textContent = enabled
-        ? "Flashlight unavailable. Try a brighter spot."
-        : "Couldn’t turn off the light. Close the camera to stop it.";
-      this.notice.hidden = false;
-      this.noticeTimer = setTimeout(() => (this.notice.hidden = true), 3200);
+      this.showLight(track.getSettings?.().torch ?? !on);
+      throw error;
     } finally {
       // Give auto-exposure time to adapt before looking for foot motion.
       if (token === this.token) this.motion.settle(performance.now() + 200);
@@ -205,7 +213,6 @@ export class Camera {
           track.getSettings?.().torch === true,
           supportsTorch(track),
         );
-        this.tools.hidden = false;
         clearTimeout(this.watchdog);
       }
       try {
@@ -240,8 +247,8 @@ export class Camera {
             ? taken
             : now - 45;
         this.stamp = Math.max(this.stamp + 1, stamp);
-        this.setRatio(v.videoWidth / v.videoHeight);
-        this.brighten(frame);
+        this.ratio = v.videoWidth / v.videoHeight;
+        this.look(frame);
         this.latest = this.motion.update(frame, this.stamp);
         this.latest.feet.forEach((foot, i) => foot.moving && this.findToes(i));
         this.onFrame(this.latest, performance.now());
@@ -281,84 +288,44 @@ export class Camera {
     requestAnimationFrame(poll);
     return true;
   }
-  setRatio(ratio) {
-    if (this.ratio === ratio) return;
-    this.ratio = ratio;
-    this.feed.style.setProperty("--ratio", ratio);
+  look(frame) {
+    this.around = surroundings(frame, WIDTH);
+    const goal = clamp(0.2 / (this.around.spread + 0.012), 1.7, 5);
+    this.gain = this.gain ? this.gain + (goal - this.gain) * 0.06 : goal;
+    this.fresh = true;
   }
-  // Lift the picture in a dim room. Only the view changes, not the tracking.
-  brighten(frame) {
-    let sum = 0,
-      n = 0;
-    for (let i = 0; i < frame.length; i += 211, n++) sum += frame[i];
-    const goal = clamp(118 / (sum / n + 1), 1, 2.1);
-    this.gain = this.gain ? this.gain + (goal - this.gain) * 0.05 : goal;
-    const text = this.gain < 1.04 ? "" : this.gain.toFixed(2);
-    if (text === this.shownGain) return;
-    this.shownGain = text;
-    this.video.style.filter = text && `brightness(${text})`;
-  }
-  // The panel is wider than the picture during play. Follow the feet up and
-  // down, so that they stay in view.
-  frameFeet(width, height) {
-    const full = width / this.ratio;
+  // What the scene needs to print the picture. Called on every refresh of the
+  // display, so the color of a moving foot comes and goes smoothly.
+  film() {
+    if (!this.around || !this.ratio) return null;
     this.latest.feet.forEach((foot, i) => {
+      const goal = foot.moving ? clamp(0.6 + foot.level / 14, 0, 1) : 0;
+      this.glow[i] +=
+        (goal - this.glow[i]) * (goal > this.glow[i] ? 0.5 : 0.14);
       if (foot.moving) this.focus += (this.toes[i].y - this.focus) * 0.03;
     });
-    const top =
-      full > height
-        ? clamp(height / 2 - this.focus * full, height - full, 0)
-        : (height - full) / 2;
-    const css = `translateY(${top.toFixed(1)}px)`;
-    if (css !== this.css) this.view.style.transform = this.css = css;
-    return (p) => ({ x: p.x * width, y: top + p.y * full });
-  }
-  // Runs on every display refresh, so lights and beats move smoothly.
-  paint(now) {
-    if (this.feed.hidden || !this.lastFrame || !this.ratio) return;
-    const width = this.feed.clientWidth,
-      height = this.feed.clientHeight;
-    if (!width || !height) return;
-    const density = Math.min(2, devicePixelRatio || 1);
-    const canvas = this.overlay;
-    const w = Math.round(width * density),
-      h = Math.round(height * density);
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
-    const ctx = canvas.getContext("2d");
-    ctx.setTransform(density, 0, 0, density, 0, 0);
-    ctx.clearRect(0, 0, width, height);
-    this.latest.feet.forEach((foot, i) => {
-      const goal = foot.moving ? clamp(0.45 + foot.level / 14, 0, 1) : 0;
-      this.glow[i] +=
-        (goal - this.glow[i]) * (goal > this.glow[i] ? 0.5 : 0.16);
-    });
-    drawSides(ctx, {
-      width,
-      height,
-      place: this.frameFeet(width, height),
-      divider: this.motion.divider,
-      feet: this.latest.feet,
-      map: this.latest.map,
+    const film = {
+      source: this.video,
+      fresh: this.fresh,
+      mean: this.around,
+      gain: this.gain,
       glow: this.glow,
-      cues: this.cues,
-      hits: this.hits,
-      setup: this.setup,
-      toes: this.front ? -1 : 1,
-      now,
-    });
+      flip: this.mirrored,
+      ratio: this.ratio,
+      divider: this.motion.divider,
+      focus: this.focus,
+      toes: this.toes,
+      front: this.front,
+    };
+    this.fresh = false;
+    return film;
   }
   stop() {
     this.token++;
     clearTimeout(this.watchdog);
-    clearTimeout(this.noticeTimer);
-    this.notice.hidden = this.tools.hidden = true;
     stopStream(this.video.srcObject);
     this.video.srcObject = null;
-    this.feed.hidden = true;
-    this.overlay.width = 0;
+    this.video.hidden = true;
     this.lastFrame = null;
     this.restart();
   }

@@ -42,10 +42,7 @@ async function open(clip, path, viewport) {
   page.errors = [];
   page.on("pageerror", (e) => page.errors.push(e.message));
   await page.addInitScript(() => {
-    localStorage.setItem(
-      "stepsync",
-      '{"terms":"2026-12-31","rearCamera":true,"chartVersion":2}',
-    );
+    localStorage.setItem("stepsync", '{"terms":"2026-12-31","mode":"camera"}');
     // Some live streams deliver frames with an unchanged media clock, and
     // some stop sending frame callbacks altogether.
     const native = HTMLVideoElement.prototype.requestVideoFrameCallback;
@@ -59,17 +56,17 @@ async function open(clip, path, viewport) {
     window.gains = [];
     addEventListener("DOMContentLoaded", () => {
       if (window !== top) return; // the page with the terms
-      const text = document.getElementById("judgment");
-      new MutationObserver(() => {
-        if (/PERFECT|GOOD|MISS|EXTRA|WRONG/.test(text.textContent))
-          calls.push(text.textContent);
-      }).observe(text, { childList: true });
-      // Two blocks at once share one word, but each adds to the score.
+      for (const word of document.querySelectorAll(".word"))
+        new MutationObserver(() => {
+          if (word.textContent) calls.push(word.textContent);
+        }).observe(word, { childList: true });
       const score = document.getElementById("score");
       let before = 0;
       new MutationObserver((list) => {
         for (const { addedNodes } of list) {
-          const now = Number(addedNodes[0]?.data ?? before);
+          const now = Number(
+            (addedNodes[0]?.data ?? String(before)).replace(",", ""),
+          );
           if (now > before) gains.push(now - before);
           before = now;
         }
@@ -90,13 +87,13 @@ const snap = async (page, label) => {
       path: process.env.SCREENSHOTS + "/" + label + ".png",
     });
 };
-const ready = (page) => page.waitForSelector("#cameraPlay:enabled");
+const ready = (page) => page.waitForSelector("#start:enabled");
 const says = (page, text) =>
-  page.locator("#status", { hasText: text }).waitFor();
+  page.locator("#prompt", { hasText: text }).waitFor();
 // The player in the clip makes every step of the first ten seconds.
 async function song(page, label) {
   if (process.env.SCREENSHOTS) {
-    const chart = songChart(findSong("step-sync"), "normal");
+    const chart = songChart(findSong("place-on-fire"), "normal");
     const until = (time) =>
       page.waitForFunction((t) => performance.now() - cam.since > t, time);
     const held = chart.find((n) => n.hold),
@@ -117,11 +114,13 @@ async function song(page, label) {
   const { calls, gains, score } = await page.evaluate(() => ({
     calls: window.calls,
     gains: window.gains,
-    score: Number(document.getElementById("score").textContent),
+    score: Number(
+      document.getElementById("score").textContent.replace(",", ""),
+    ),
   }));
   const hits = gains.filter((g) => g >= 60).length,
     held = gains.filter((g) => g === 50).length;
-  const stray = calls.filter((c) => /EXTRA|WRONG/.test(c)).length;
+  const stray = calls.filter((c) => /Extra|Other/.test(c)).length;
   console.log(
     `${label}: ${hits} of ${blocks} steps hit, ${held} held to the end, ${stray} extra, score ${score}`,
   );
@@ -133,16 +132,9 @@ async function song(page, label) {
 async function complete() {
   const page = await open("wood", "", { width: 390, height: 844 });
   await page.evaluate(() => act("blank"));
-  await page.click("[data-open=setup]");
-  const notes = (level) => songChart(findSong("step-sync"), level).length;
-  await page.getByText(notes("normal") + " notes · Mixed patterns").waitFor();
-  await page.click('[value="expert"]');
-  await page.getByText(notes("expert") + " notes · Fast runs").waitFor();
-  await snap(page, "advanced");
-  await page.click('[value="normal"]');
   await page.click("#begin");
   await says(page, "Too dark");
-  assert.equal(await page.locator("#cameraPlay").isDisabled(), true);
+  assert.equal(await page.locator("#start").isDisabled(), true);
   const { video, audio } = await page.evaluate(() => window.constraints);
   assert.equal(video.facingMode.ideal, "environment");
   assert.equal(video.width.ideal / video.height.ideal, 4 / 3);
@@ -150,14 +142,14 @@ async function complete() {
   // Start is available as soon as there is a picture. Nothing to line up.
   await page.evaluate(() => act("idle"));
   await ready(page);
-  await says(page, "One foot on each side of the line");
+  await says(page, "One foot on each side");
   await snap(page, "align");
   await page.waitForTimeout(500);
   assert.equal(await page.locator("#leftCount").innerText(), "0");
   assert.equal(await page.locator("#rightCount").innerText(), "0");
   await page.evaluate(() => act("practice"));
-  await says(page, "Now move your right foot");
-  await says(page, "Ready to play");
+  await says(page, "Now your right foot");
+  await says(page, "Ready");
   assert.equal(await page.locator("#leftCount").innerText(), "1");
   assert.equal(await page.locator("#rightCount").innerText(), "1");
   await snap(page, "practice");
@@ -171,16 +163,14 @@ async function complete() {
   await page.waitForSelector('#torch[aria-pressed="false"]');
   await page.evaluate(() => (window.blockLight = true));
   await page.click("#torch");
-  await page.waitForSelector("#lightNotice:visible");
+  await says(page, "The light did not switch");
   await page.evaluate(() => (window.blockLight = false));
   await page.click("#torch");
   await page.waitForSelector('#torch[aria-pressed="true"]');
   await page.evaluate(() => act("idle"));
   await page.waitForTimeout(500);
-  await page.click("#cameraPlay");
-  await page.waitForSelector('#hud #torch[aria-pressed="true"]');
-  await page.click("#torch");
-  await page.waitForSelector('#hud #torch[aria-pressed="false"]');
+  await page.click("#start");
+  await page.waitForSelector("#play:visible");
   await page.waitForTimeout(1780);
   await snap(page, "feet");
   await page.waitForTimeout(170);
@@ -202,12 +192,11 @@ async function complete() {
   await ready(page);
   assert.equal(await page.locator("#torch").isDisabled(), true);
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.waitForTimeout(100);
+  await page.waitForTimeout(150);
   await snap(page, "small-align");
-  await page.click("#cameraPlay");
-  await page.waitForSelector("#hud:visible");
-  assert.equal(await page.locator("#torch").isVisible(), false);
-  await page.click("#pauseBtn");
+  await page.click("#start");
+  await page.waitForSelector("#play:visible");
+  await page.click("#pause");
   assert.deepEqual(page.errors, []);
 }
 
@@ -223,9 +212,8 @@ async function manual() {
   );
   await ready(page);
   await page
-    .locator("#framing", { hasText: "Step back until you see both feet" })
+    .locator("#advice", { hasText: "Step back until you see both feet" })
     .waitFor();
-  assert.equal(await page.locator("video.mirrored").count(), 1);
   assert.equal(await page.locator("#torch").isDisabled(), true);
   await snap(page, "front");
   await page.click("#flip");
@@ -233,23 +221,22 @@ async function manual() {
     () => window.constraints.video.facingMode.ideal === "environment",
   );
   await ready(page);
-  assert.equal(await page.locator("video.mirrored").count(), 0);
   await page.evaluate(() => (window.stall = true));
   await page.waitForTimeout(350);
-  const { x, y, width, height } = await page
-    .locator("#preview canvas")
-    .boundingBox();
-  await page.mouse.move(x + width * 0.5, y + height * 0.5);
-  await page.mouse.down();
-  await page.mouse.move(x + width * 0.6, y + height * 0.5);
-  await page.mouse.move(x + width * 0.52, y + height * 0.5);
-  await page.mouse.up();
+  for (const [type, x] of [
+    ["move", 195],
+    ["down"],
+    ["move", 220],
+    ["move", 200],
+    ["up"],
+  ])
+    await page.mouse[type](...(x ? [x, 320] : []));
   await snap(page, "line");
-  await page.click("#cameraPlay");
-  await page.waitForSelector("#hud:visible");
+  await page.click("#start");
+  await page.waitForSelector("#play:visible");
   await song(page, "Patterned rug, line set by hand, no frame callbacks");
   await snap(page, "rug-score");
-  await page.click("#pauseBtn");
+  await page.click("#pause");
   assert.deepEqual(page.errors, []);
 }
 try {

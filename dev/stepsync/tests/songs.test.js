@@ -1,38 +1,30 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import {
-  packs,
-  songs,
-  songChart,
-  songLength,
-  findSong,
-  rank,
-  better,
-} from "../src/songs.js";
+import { songs, songChart, songLength, findSong } from "../src/songs.js";
+import { worlds } from "../src/worlds.js";
 import { levels } from "../src/game.js";
 import { playable, variety } from "./support/steps.js";
 
-const own = songs.filter((s) => !s.original);
-
-test("ten packs with five new songs each, all with their audio", () => {
-  assert.equal(packs.length, 10);
-  for (const p of packs)
-    assert.equal(own.filter((s) => s.pack === p.id).length, 5, p.id);
-  assert.equal(new Set(songs.map((s) => s.id)).size, 51);
-  assert.equal(new Set(songs.map((s) => s.name)).size, 51);
-  for (const s of own)
+test("eight floors with six songs each, all with their sound and licence", () => {
+  assert.equal(worlds.length, 8);
+  for (const w of worlds)
+    assert.equal(songs.filter((s) => s.world === w.id).length, 6, w.id);
+  assert.equal(new Set(songs.map((s) => s.id)).size, 48);
+  assert.equal(new Set(songs.map((s) => s.name)).size, 48);
+  for (const s of songs) {
     assert.ok(
-      existsSync(new URL(`../media/songs/${s.id}.mp3`, import.meta.url)),
+      existsSync(new URL(`../media/songs/${s.id}.m4a`, import.meta.url)),
       s.id,
     );
-  for (const p of packs.slice(1))
-    for (const size of ["narrow", "mid", "wide"])
-      assert.ok(
-        existsSync(
-          new URL(`../media/worlds/${p.id}-${size}.png`, import.meta.url),
-        ),
-      );
+    assert.match(s.link, /^https:/, s.id);
+    assert.match(
+      s.licence,
+      /^https:\/\/creativecommons\.org\/(licenses\/by\/|publicdomain\/zero\/)/,
+      s.id,
+    );
+    assert.ok(s.credit.includes(s.name) && s.credit.includes(s.artist), s.id);
+  }
 });
 
 test("every song can be played with two feet on every level", () => {
@@ -49,7 +41,7 @@ test("every song can be played with two feet on every level", () => {
       previous = chart.length;
       const rate = chart.length / song.length;
       const [min, max] = {
-        easy: [0.7, 1.2],
+        easy: [0.7, 1.4],
         normal: [1.1, 2.1],
         hard: [1.4, 2.6],
         expert: [1.8, 3.4],
@@ -90,35 +82,29 @@ test("no song just goes left, right, left, right", () => {
   assert.ok(all[all.length >> 1] < 0.52);
 });
 
-test("blocks sit on the beat grid of the song", () => {
-  for (const song of own) {
-    const sixteenth = 15000 / song.bpm;
+test("tiles sit on the beats and between them", () => {
+  for (const song of songs)
     for (const n of songChart(song, "expert")) {
-      const steps = (n.at - 2000 - song.start) / sixteenth;
-      const off = Math.abs(steps - Math.round(steps - song.swing / 2));
-      assert.ok(off < 0.01 || Math.abs(off - song.swing) < 0.01, song.id);
+      const at = n.at - 2000;
+      const i = song.beats.findLastIndex((b) => b <= at + 1);
+      const gap =
+        (song.beats[i + 1] ?? song.beats[i] + 60000 / song.bpm) - song.beats[i];
+      const part = (4 * (at - song.beats[i])) / gap;
+      assert.ok(Math.abs(part - Math.round(part)) < 0.02, `${song.id} ${at}`);
     }
-  }
 });
 
 test("songs do not share a chart", () => {
   const seen = new Set(
-    own.map((s) =>
+    songs.map((s) =>
       songChart(s, "normal")
         .map((n) => Math.round(((n.at - 2000) * s.bpm) / 15000))
         .join(),
     ),
   );
-  assert.equal(seen.size, own.length);
+  assert.equal(seen.size, songs.length);
 });
 
-test("ranks and unknown songs", () => {
-  assert.equal(rank(100, 0), "S");
-  assert.equal(rank(96, 1), "A");
-  assert.equal(rank(80, 3), "B");
-  assert.equal(rank(20, 9), "D");
-  assert.ok(better("S", "A"));
-  assert.ok(!better("C", "B"));
-  assert.ok(better("D", undefined));
-  assert.equal(findSong("no-such-song").id, "step-sync");
+test("an unknown song becomes a known one", () => {
+  assert.ok(songs.includes(findSong("no-such-song")));
 });

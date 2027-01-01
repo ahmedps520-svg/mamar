@@ -1,308 +1,407 @@
 import "./style.css";
-import { initScene, render, setWorld, stamp, clearPrints } from "./scene.js";
+import { Scene } from "./scene.js";
+import { pictureUrl } from "./print.js";
+import { worlds, findWorld } from "./worlds.js";
+import { shoes, findShoe } from "./shoes.js";
 import { Round } from "./game.js";
-
 import { leadIn, videoChart } from "./beats.js";
 import { importSong } from "./import-song.js";
 import { cameraIssue } from "./capture.js";
 import { Camera } from "./camera.js";
 import { Timing } from "./timing.js";
-import { Picker, clock } from "./picker.js";
-import {
-  songs,
-  findSong,
-  songChart,
-  songLength,
-  timeOf,
-  rank,
-  better,
-} from "./songs.js";
-import { songUrl, worldUrl } from "./media.js";
-import { Plan, FREE_GAMES, COUNTS_AFTER, freeSongs } from "./plan.js";
+import { songs, findSong, songChart, songLength } from "./songs.js";
+import { songUrl } from "./media.js";
+import { ownSongs, addSong, removeSong, soundOf } from "./library.js";
+import { cover, worldOf } from "./cover.js";
 import * as audio from "./audio.js";
+
 const $ = (id) => document.getElementById(id);
 const all = (selector) => document.querySelectorAll(selector);
-const panel = $("panel");
 const TERMS = "2026-12-31"; // ask again after a change that matters
-const inApp = import.meta.env.VITE_APP === "1";
-const plan = new Plan(inApp, localStorage);
+const LEVELS = ["easy", "normal", "hard", "expert"];
+
+// What the player chose and reached.
 const options = {
-  rearCamera: true,
-  best: 0,
   mode: "camera",
   level: "normal",
-  song: "step-sync",
-  scores: {}, // the best result for every song and difficulty
+  song: "place-on-fire",
+  shoe: "first",
+  steps: 0,
+  results: {}, // the best score for every song and level
   terms: "", // the version of the terms the player agreed to
-  chartVersion: 2,
   sensitivity: "normal",
   frontCamera: false,
   delay: 0, // ms between the music and the player's steps on the camera
   music: true,
   effects: true,
-  muted: false,
 };
 try {
-  const saved = JSON.parse(localStorage.getItem("stepsync"));
-  Object.assign(options, saved);
-  delete options.timing; // from the old toe tracker
-  if (!saved?.rearCamera) options.mode = "camera";
-  if (!saved?.chartVersion && options.level === "easy")
-    options.level = "normal";
+  const saved = JSON.parse(localStorage.getItem("stepsync")) ?? {};
+  for (const key of Object.keys(options))
+    if (typeof saved[key] === typeof options[key]) options[key] = saved[key];
 } catch {}
-const digits = (n) => String(n).padStart(6, "0");
-let upload = null, // the music of a video
-  tune = null, // the decoded audio of the chosen song
-  importing = null,
-  trackError = "";
-const picked = () => findSong(options.song);
-const chart = () =>
-  upload
-    ? videoChart(upload.analysis, options.level)
-    : songChart(picked(), options.level);
-const roundLength = () =>
-  upload
-    ? upload.leadIn + Math.ceil(upload.buffer.duration * 1000) + 500
-    : songLength(picked());
-// Where the music is between two beats, from 0 to 1.
-function beat(time) {
-  if (upload) return 1;
-  const song = picked(),
-    length = 60000 / song.bpm;
-  const since = time - leadIn - timeOf(song, 0, 0);
-  return since < 0 ? 1 : (since % length) / length;
-}
-async function loadTune() {
-  if (upload) return (tune = upload);
-  const song = picked();
-  tune = null;
-  const result = await audio.load(song, songUrl(song), leadIn);
-  if (!upload && song === picked()) tune = result;
-  return result;
-}
-function dress() {
-  const pack = upload ? "neon" : picked().pack;
-  if (document.body.dataset.world === pack) return;
-  document.body.dataset.world = pack;
-  for (const size of ["narrow", "mid", "wide"]) {
-    const url = worldUrl(pack, size);
-    const name = "--world-" + size;
-    if (url)
-      document.body.style.setProperty(
-        name,
-        `url("${new URL(url, document.baseURI)}")`,
-      );
-    else document.body.style.removeProperty(name);
-  }
-  setWorld(pack);
-}
-function updateTrack() {
-  const song = picked();
-  const tempo = upload ? upload.analysis.bpm : song.bpm;
-  $("trackName").textContent = upload
-    ? upload.name.replace(/\.[^.]+$/, "")
-    : song.name;
-  $("trackTime").textContent =
-    clock(upload ? Math.round(upload.buffer.duration) : song.length) +
-    (tempo ? " · " + tempo + " BPM" : " · Free rhythm");
-  $("trackRow").querySelector(".pill").textContent = importing
-    ? "Cancel"
-    : "Change";
-  $("restore").hidden = !upload || !!importing;
-  $("trackRow").classList.toggle("busy", !!importing);
-  $("trackMessage").classList.toggle("error", !!trackError);
-  if (!importing)
-    $("trackMessage").textContent =
-      trackError ||
-      (options.muted || !options.music ? "Music is off in Settings." : "");
-  $("begin").disabled = !!importing;
-}
-function cancelImport() {
-  importing?.abort();
-  importing = null;
-  trackError = "";
-  updateTrack();
-}
-$("pickVideo").onclick = () => {
-  if (plan.block(null)) openPro("video");
-  else $("videoFile").click();
-};
-$("trackRow").onclick = () => {
-  if (importing) cancelImport();
-  else openSongs();
-};
-$("restore").onclick = () => {
-  upload = null;
-  trackError = "";
-  save();
-};
-const picker = new Picker($("packs"), $("songList"), {
-  status: (song) => ({
-    rank: ["expert", "hard", "normal", "easy"]
-      .map((level) => options.scores[song.id + ":" + level]?.rank)
-      .reduce((a, b) => (b && (!a || better(b, a)) ? b : a), undefined),
-    locked: plan.block(song) === "song",
-    limited: !plan.open,
-  }),
-  onPick: async (song) => {
-    options.song = song.id;
-    upload = null;
-    trackError = "";
-    save();
-    audio.unlock(options);
-    audio.stopPreview();
-    $("useSong").textContent = "Loading…";
-    try {
-      const result = await loadTune();
-      if (state !== "songs" || picked() !== song) return;
-      const from = song.original ? 16000 : timeOf(song, song.chorus, 0);
-      if (!options.muted) audio.preview(result, from / 1000);
-    } catch {
-      if (state === "songs" && picked() === song)
-        $("useSong").textContent = "No connection. Tap to try again";
-      return;
-    }
-    $("useSong").textContent = "Play this song";
-  },
-});
-function openSongs() {
-  $("useSong").textContent = "Play this song";
-  openPanel("songs");
-  picker.show(picked().pack, upload ? "" : picked().id);
-  picker.list
-    .querySelector("[aria-pressed=true]")
-    ?.scrollIntoView({ block: "nearest" });
-}
-$("browse").onclick = $("otherSong").onclick = openSongs;
-$("useSong").onclick = () => {
-  audio.stopPreview();
-  openPanel("setup");
-};
-$("videoFile").onchange = async (e) => {
-  const file = e.target.files[0];
-  e.target.value = "";
-  if (!file || !["setup", "songs"].includes(state)) return;
-  cancelImport();
-  audio.stopPreview();
-  openPanel("setup");
-  const task = (importing = new AbortController());
-  const setStatus = (text) => {
-    if (importing === task) $("trackMessage").textContent = text;
-  };
-  updateTrack();
-  setStatus("Reading audio…");
-  try {
-    const result = await importSong(file, setStatus, task.signal);
-    if (importing === task) upload = { ...result, leadIn };
-  } catch (error) {
-    if (importing === task) trackError = error.message;
-  } finally {
-    if (importing === task) {
-      importing = null;
-      save();
-    }
-  }
-};
-let state = "home",
-  round,
-  elapsed = 0,
-  lastSeen,
-  announceUntil,
-  resumeAt,
-  wakeLock,
-  session = 0;
-let down = [false, false],
-  lifts = [0, 0],
-  flashes = [-999, -999],
-  steps = [null, null]; // the block each moving foot has already reached
-let timing = new Timing(options.delay);
-const isCamera = () => options.mode === "camera";
-const headings = {
-  setup: "Play",
-  songs: "Choose a song",
-  welcome: "Before you play",
-  pro: "Step Sync Pro",
-  legal: "",
-  settings: "Settings",
-  guide: "How to play",
-  calibrate: "Camera setup",
-  paused: "Paused",
-  results: "Track clear",
-};
 function save() {
   try {
     localStorage.setItem("stepsync", JSON.stringify(options));
   } catch {}
-  $("best").textContent = digits(options.best);
+  audio.setSound(options);
+  show();
+}
+let own = []; // the player's songs, newest first
+const picked = () =>
+  own.find((s) => s.id === options.song) ?? findSong(options.song);
+const isOwn = (song) => !!song.analysis;
+const chart = (song) =>
+  isOwn(song)
+    ? videoChart(song.analysis, options.level)
+    : songChart(song, options.level);
+const by = (song) =>
+  [isOwn(song) ? "Your music" : song.artist, song.bpm && song.bpm + " BPM"]
+    .filter(Boolean)
+    .join(", ");
+const resultKey = (song) => song.id + ":" + options.level;
+const isCamera = () => options.mode === "camera";
+
+let scene;
+try {
+  scene = new Scene($("stage"));
+} catch {
+  document.body.textContent =
+    "This browser is too old for Step Sync. Update it, or try Safari or Chrome.";
+  throw new Error("No WebGL 2");
+}
+const points = new Intl.NumberFormat("en-US");
+
+// ------------------------------------------------------------------ Pages
+
+let state = "home",
+  trail = []; // where Back leads
+function go(page) {
+  if ((state === "songs" || state === "mine") && page !== state)
+    audio.stopPreview();
+  state = page;
+  for (const el of all(".page")) el.hidden = el.id !== page;
+  scene.shot =
+    { paused: "play", mine: own.length ? "plain" : "mine" }[page] ??
+    (page in scene.shown ? page : "plain");
+  $(page).querySelector(".scroll")?.scrollTo(0, 0);
+  show();
+}
+function open(page) {
+  trail.push(state);
+  enter(page);
+}
+function enter(page) {
+  if (page === "songs") listSongs();
+  if (page === "mine") listOwn();
+  if (page === "credits") listCredits();
+  if (page === "shoes") rack(options.shoe);
+  go(page);
+  if (page === "songs")
+    $("list")
+      .querySelector("[aria-pressed=true]")
+      ?.scrollIntoView({ block: "center" });
+}
+function home() {
+  leave();
+  trail = [];
+  go("home");
+}
+function back() {
+  const page = trail.pop() ?? "home";
+  cancelImport();
+  if (["check", "trouble", "home", "play"].includes(page)) home();
+  else enter(page);
+}
+for (const b of all("[data-go]"))
+  b.onclick = () => (b.dataset.go === "home" ? home() : open(b.dataset.go));
+for (const b of all(".back")) b.onclick = back;
+for (const b of all("[data-legal]"))
+  b.onclick = () => {
+    $("legalPage").src = "./" + b.dataset.legal + ".html";
+    $("legalName").textContent = b.textContent.trim();
+    open("legal");
+  };
+
+// Writes the current choices on the page and dresses it in the song's floor.
+function show() {
+  const song = picked();
+  $("song").textContent = song.name;
+  $("by").textContent = by(song);
+  $("mode").textContent = isCamera() ? "the camera" : "your fingers";
+  $("level").textContent = options.level;
+  const world = findWorld(worldOf(song));
+  const style = document.documentElement.style;
+  for (const k of ["paper", "left", "right"])
+    style.setProperty("--" + k, world[k]);
+  document.querySelector("meta[name=theme-color]").content = world.paper;
   for (const k of ["music", "effects"]) {
-    $(k).textContent = options[k] ? "On" : "Off";
+    $(k).querySelector("b").textContent = options[k] ? "On" : "Off";
     $(k).setAttribute("aria-pressed", options[k]);
   }
-  for (const b of all(".audio")) {
-    b.setAttribute("aria-label", options.muted ? "Unmute sound" : "Mute sound");
-    b.querySelector("use").setAttribute(
-      "href",
-      options.muted ? "#muted" : "#sound",
-    );
-  }
-  audio.setSound(options);
-  for (const el of all("[data-choice] button"))
-    el.setAttribute(
-      "aria-pressed",
-      options[el.parentElement.dataset.choice] === el.value,
-    );
-  const difficulty = {
-    easy: "Simple steps",
-    normal: "Mixed patterns",
-    hard: "Quick swaps",
-    expert: "Fast runs",
-  }[options.level];
-  $("chartInfo").textContent =
-    chart().length + " notes · " + (upload ? "From video" : difficulty);
-  updateTrack();
-  dress();
-  showPlan();
-  $("quickSense").textContent =
-    "Sensitivity · " +
-    options.sensitivity[0].toUpperCase() +
-    options.sensitivity.slice(1);
-  $("flip").querySelector("span").textContent = options.frontCamera
-    ? "Rear"
-    : "Front";
-  $("begin").textContent = isCamera() ? "Enable camera" : "Play now";
-  $("hint").textContent = isCamera()
-    ? options.frontCamera
-      ? "Stand the phone on the floor with the screen facing you. Step, tap or stomp to the beat."
-      : "Hold the phone above your feet with the screen up. Step, tap or stomp to the beat."
-    : "Tap the matching side when a block reaches a shoe. You can also use the left and right arrow keys.";
-  $("privacy").textContent = isCamera()
-    ? "Video stays on this device. Nothing is recorded."
-    : "";
+  const name = { low: "Low", normal: "Normal", high: "High" }[
+    options.sensitivity
+  ];
+  $("sensitivity").querySelector("b").textContent = name;
+  $("quickSense").textContent = `${name} sensitivity`;
   $("sense").textContent = {
     low: "Only big steps count. Helps if your hands shake.",
     normal: "Lift a foot, stomp, slide it or tap your toes.",
     high: "Picks up tiny movements. Keep the phone still.",
   }[options.sensitivity];
+  $("flip").textContent = options.frontCamera ? "Rear camera" : "Front camera";
 }
-function openPanel(id) {
-  if (state === "songs" && id !== "songs") audio.stopPreview();
-  state = id;
-  $("heading").textContent = headings[id];
-  for (const el of all("#panel>section")) el.hidden = el.id !== id;
-  if (!panel.open) panel.showModal();
-  panel.scrollTop = 0;
+$("mode").onclick = () => {
+  options.mode = isCamera() ? "touch" : "camera";
+  save();
+};
+$("level").onclick = () => {
+  options.level = LEVELS[(LEVELS.indexOf(options.level) + 1) % LEVELS.length];
+  save();
+};
+for (const k of ["music", "effects"])
+  $(k).onclick = () => {
+    options[k] = !options[k];
+    save();
+  };
+$("sensitivity").onclick = $("quickSense").onclick = () => {
+  options.sensitivity = { normal: "high", high: "low", low: "normal" }[
+    options.sensitivity
+  ];
+  camera.sensitivity = options.sensitivity;
+  camera.motion.setSensitivity(options.sensitivity);
+  save();
+};
+$("song").onclick = () => open(isOwn(picked()) ? "mine" : "songs");
+if (matchMedia("(display-mode: standalone)").matches || navigator.standalone)
+  $("install").hidden = true;
+
+// ------------------------------------------------------------------ Songs
+
+function songButton(song) {
+  const b = document.createElement("button");
+  b.className = "song";
+  b.dataset.id = song.id;
+  b.setAttribute("aria-pressed", song.id === options.song);
+  const text = document.createElement("span"),
+    name = document.createElement("strong"),
+    info = document.createElement("small"),
+    best = document.createElement("em");
+  name.textContent = song.name;
+  info.textContent = by(song);
+  text.append(name, info);
+  const score = options.results[resultKey(song)];
+  best.textContent = score ? points.format(score) : "";
+  b.append(cover(song), text, best);
+  b.onclick = () => pick(song);
+  return b;
 }
-function release() {
-  wakeLock?.release().catch(() => {});
-  wakeLock = null;
+function listSongs() {
+  $("list").replaceChildren(
+    ...worlds.flatMap((w) => {
+      const h = document.createElement("h3");
+      h.className = "floor";
+      h.textContent = w.name;
+      return [h, ...songs.filter((s) => s.world === w.id).map(songButton)];
+    }),
+  );
 }
+function listCredits() {
+  $("thanks").replaceChildren(
+    ...songs.map((s) => {
+      const p = document.createElement("p"),
+        source = document.createElement("a"),
+        licence = document.createElement("a");
+      p.append(s.credit, ". ");
+      Object.assign(source, { href: s.link, textContent: "Source" });
+      Object.assign(licence, { href: s.licence, textContent: "Licence" });
+      for (const a of [source, licence])
+        Object.assign(a, { target: "_blank", rel: "noopener" });
+      p.append(source, ", ", licence);
+      return p;
+    }),
+  );
+}
+const button = () => (state === "mine" ? $("playOwn") : $("playSong"));
+// Selects a song and plays a few seconds of it.
+async function pick(song) {
+  options.song = song.id;
+  save();
+  for (const b of all(".song"))
+    b.setAttribute("aria-pressed", b.dataset.id === song.id);
+  audio.unlock(options);
+  audio.stopPreview();
+  const b = button(),
+    page = state;
+  b.textContent = "Loading";
+  try {
+    const tune = await sound(song);
+    if (state !== page || picked().id !== song.id) return;
+    audio.preview(tune, song.hook ?? song.length * 0.3);
+    b.textContent = "Play";
+  } catch {
+    if (picked().id === song.id) b.textContent = "Could not load. Try again";
+  }
+}
+function sound(song) {
+  return audio.load(
+    song,
+    isOwn(song)
+      ? () => soundOf(song.id).then((s) => s.slice(0))
+      : songUrl(song),
+    leadIn,
+  );
+}
+$("playSong").onclick = $("playOwn").onclick = () => begin();
+
+// --------------------------------------------------------------- My music
+
+let importing = null;
+function listOwn(message = "") {
+  $("own").replaceChildren(
+    ...own.map((song) => {
+      const row = document.createElement("div"),
+        remove = document.createElement("button");
+      row.className = "own";
+      remove.textContent = "Remove";
+      remove.setAttribute("aria-label", "Remove " + song.name);
+      remove.onclick = async () => {
+        if (remove.textContent === "Remove") {
+          remove.textContent = "Sure?";
+          setTimeout(() => (remove.textContent = "Remove"), 2500);
+          return;
+        }
+        own = own.filter((s) => s !== song);
+        audio.stopPreview();
+        if (options.song === song.id) options.song = own[0]?.id ?? songs[2].id;
+        save();
+        listOwn();
+        await removeSong(song.id).catch(console.warn);
+      };
+      row.append(songButton(song), remove);
+      return row;
+    }),
+  );
+  $("importing").textContent = message;
+  $("mine").classList.toggle("sheet", own.length > 0);
+  if (state === "mine") scene.shot = own.length ? "plain" : "mine";
+  $("playOwn").hidden = !isOwn(picked());
+  $("playOwn").textContent = "Play";
+}
+function cancelImport() {
+  importing?.abort();
+  importing = null;
+  $("add").textContent = "Add a song or video";
+}
+$("add").onclick = () => {
+  if (importing) {
+    cancelImport();
+    listOwn();
+  } else $("file").click();
+};
+$("file").onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file || state !== "mine") return;
+  audio.unlock(options);
+  audio.stopPreview();
+  const task = (importing = new AbortController());
+  $("add").textContent = "Cancel";
+  $("playOwn").hidden = true;
+  try {
+    const { sound: bytes, ...rest } = await importSong(
+      file,
+      (text) => importing === task && ($("importing").textContent = text),
+      task.signal,
+    );
+    if (importing !== task) return;
+    const song = { id: "own-" + Date.now(), bpm: rest.analysis.bpm, ...rest };
+    // Without room or in a private window it only lasts until the page closes.
+    const stored = await addSong(song, bytes).then(
+      () => true,
+      () => false,
+    );
+    own.unshift(song);
+    if (!stored) await audio.load(song, async () => bytes, leadIn);
+    cancelImport();
+    options.song = song.id;
+    save();
+    listOwn(
+      stored
+        ? ""
+        : "There is no room to keep this song. It is here until you close the page.",
+    );
+    pick(song);
+  } catch (error) {
+    if (importing !== task) return;
+    cancelImport();
+    listOwn(error.message);
+  }
+};
+
+// ------------------------------------------------------------------ Shoes
+
+let tried = options.shoe;
+function rack(id) {
+  tried = id;
+  const shoe = findShoe(id),
+    missing = shoe.steps - options.steps;
+  $("shoeName").textContent = shoe.name;
+  $("shoeNote").textContent =
+    missing > 0
+      ? `${points.format(missing)} more steps and they are yours.`
+      : shoe.id === options.shoe
+        ? `You wear these. ${points.format(options.steps)} steps so far.`
+        : "Yours.";
+  $("wear").disabled = missing > 0;
+  $("wear").textContent = shoe.id === options.shoe ? "Done" : "Wear these";
+  if (!$("rack").children.length)
+    $("rack").append(
+      ...shoes.map((s) => {
+        const b = document.createElement("button"),
+          i = document.createElement("i");
+        b.setAttribute("aria-label", s.name);
+        i.style.setProperty("--sole", `url("${pictureUrl("sole-" + s.id)}")`);
+        b.append(i);
+        b.onclick = () => rack(s.id);
+        return b;
+      }),
+    );
+  [...$("rack").children].forEach((b, i) => {
+    b.classList.toggle("locked", shoes[i].steps > options.steps);
+    b.setAttribute("aria-pressed", shoes[i].id === id);
+    if (shoes[i].id === id)
+      b.scrollIntoView({ block: "nearest", inline: "center" });
+  });
+}
+$("wear").onclick = () => {
+  if (options.shoe === tried) return back();
+  options.shoe = tried;
+  save();
+  rack(tried);
+};
+
+// ------------------------------------------------------------------- Game
+
+let round, // the song being played
+  tune = null, // its decoded audio
+  elapsed = 0,
+  lastSeen,
+  resumeAt = 0,
+  running = false,
+  wakeLock,
+  session = 0;
+let down = [false, false],
+  lifts = [0, 0];
+const pointers = new Map();
+const timing = new Timing(options.delay);
+
 function keepAwake() {
   if (!wakeLock && navigator.wakeLock)
     navigator.wakeLock
       .request("screen")
       .then((lock) => {
-        if (!["calibrate", "playing", "resuming"].includes(state))
-          lock.release();
+        if (state !== "play" && state !== "check") lock.release();
         else wakeLock = lock;
       })
       .catch(() => {});
@@ -310,192 +409,222 @@ function keepAwake() {
 function resetInput() {
   lifts = [0, 0];
   down = [false, false];
-  steps = [null, null];
-  flashes = [-999, -999];
   pointers.clear();
 }
-function home() {
+// Stops everything that belongs to a song.
+function leave() {
+  session++;
   cancelImport();
   audio.stopPreview();
-  session++;
-  camera.stop();
-  release();
   audio.stop();
+  camera.stop();
+  wakeLock?.release().catch(() => {});
+  wakeLock = null;
   round = null;
+  running = false;
   resetInput();
-  panel.close();
-  state = "home";
-  $("home").hidden = false;
-  document.body.classList.remove("filming");
-  $("hud").hidden = true;
-  $("feed").hidden = true;
 }
-// The legal pages open on top of whatever was there before.
-let behind;
-for (const b of all("[data-legal]"))
-  b.onclick = (e) => {
-    e.preventDefault();
-    behind = state;
-    $("legalPage").src = "./" + b.dataset.legal + ".html";
-    openPanel("legal");
-    $("heading").textContent = b.textContent;
-  };
-$("legalBack").onclick = () => openPanel(behind);
-
-function showPlan() {
-  $("proSettings").hidden = !inApp;
-  $("install").hidden = inApp;
-  const left = plan.left();
-  $("gamesLeft").hidden = plan.open;
-  $("gamesLeft").textContent =
-    left === 1
-      ? "1 free game left today · Go Pro"
-      : `${left} of ${FREE_GAMES} free games left today · Go Pro`;
-  $("proState").textContent = plan.pro
-    ? "Active. Thank you for supporting Step Sync."
-    : `The free version has ${FREE_GAMES} games a day and ${freeSongs} songs.`;
-  $("proAction").textContent = plan.pro ? "Manage subscription" : "See Pro";
-}
-let shop = null;
-if (inApp)
-  import("./shop.js")
-    .then(({ Shop }) => {
-      shop = new Shop((pro) => {
-        plan.pro = pro;
-        save();
-        if (pro && state === "pro") openPanel("setup");
-      });
-      return shop.start();
-    })
-    .catch(console.warn);
-const periods = { monthly: "Monthly", yearly: "Yearly", lifetime: "Lifetime" };
-async function openPro(reason) {
-  $("proReason").textContent =
-    {
-      song: `“${picked().name}” is a Pro song. The first song of every pack is free.`,
-      games: `That was your last free game today. You get ${FREE_GAMES} new ones tomorrow.`,
-      video: "Playing to the music of your own videos is part of Pro.",
-    }[reason] || "Everything in the game, without limits.";
-  $("proSongs").textContent = `All ${songs.length} songs`;
-  openPanel("pro");
-  const note = $("proMessage");
-  note.textContent = "Loading prices…";
-  $("products").replaceChildren();
+async function begin() {
+  if (options.terms !== TERMS) return open("welcome");
+  audio.unlock(options);
+  leave();
+  elapsed = 0;
+  const token = session,
+    song = picked(),
+    from = state;
+  const loading = sound(song);
+  loading.catch(() => {});
+  tune = null;
+  const label =
+    from === "mine"
+      ? $("playOwn")
+      : from === "songs"
+        ? $("playSong")
+        : $("begin");
+  if (isCamera()) look();
+  else label.textContent = "Loading";
+  keepAwake();
   try {
-    const products = await shop.load();
-    note.textContent = products.length
-      ? ""
-      : "The App Store has no prices right now. Try again later.";
-    for (const p of products) {
-      const b = document.createElement("button"),
-        name = document.createElement("strong"),
-        price = document.createElement("span");
-      name.textContent = periods[p.id.split(".").at(-1)] || p.name;
-      price.textContent = p.price + (p.period ? " / " + p.period : " once");
-      b.append(name, price);
-      b.onclick = async () => {
-        note.textContent = "";
-        try {
-          if ((await shop.buy(p.id)) === "pending")
-            note.textContent = "Waiting for approval.";
-        } catch (e) {
-          note.textContent =
-            "The purchase didn’t go through. " + (e.message || "");
-        }
-      };
-      $("products").append(b);
-    }
-  } catch {
-    note.textContent = "Couldn’t reach the App Store. Check your connection.";
+    const result = await loading;
+    if (token !== session) return;
+    tune = result;
+    if (!isCamera()) start();
+  } catch (error) {
+    console.warn(error);
+    if (token !== session) return;
+    trouble({
+      title: "This song did not load",
+      message: navigator.onLine
+        ? "Something went wrong on the way. Try again, or choose another song."
+        : "You are offline. Songs you already played still work.",
+      code: error.message,
+      song: true,
+    });
+  } finally {
+    label.textContent = "Play";
   }
 }
-$("gamesLeft").onclick = () => openPro();
-$("proAction").onclick = () => (plan.pro ? shop.manage() : openPro());
-$("restorePro").onclick = async () => {
-  $("proMessage").textContent = "Looking for your purchases…";
-  try {
-    if (!(await shop.restore()))
-      $("proMessage").textContent =
-        "No purchases found for this Apple Account.";
-  } catch {
-    $("proMessage").textContent =
-      "Couldn’t reach the App Store. Try again later.";
-  }
-};
-
+$("begin").onclick = begin;
 $("agree").onclick = () => {
   options.terms = TERMS;
   save();
+  const from = trail.pop();
+  state = from ?? "home";
   begin();
 };
-for (const b of all("[data-open]")) b.onclick = () => openPanel(b.dataset.open);
-for (const b of all("[data-close],.close")) b.onclick = home;
-panel.oncancel = (e) => {
-  e.preventDefault();
-  if (state === "paused") resume();
-  else home();
-};
-panel.onclick = (e) => {
-  if (e.target !== panel || state === "paused") return;
-  const r = panel.getBoundingClientRect();
-  if (
-    e.clientX < r.left ||
-    e.clientX > r.right ||
-    e.clientY < r.top ||
-    e.clientY > r.bottom
-  )
-    home();
-};
-for (const b of all(".audio"))
-  b.onclick = () => {
-    options.muted = !options.muted;
-    save();
-    audio.unlock(options);
-    audio.blip();
-  };
-for (const k of ["music", "effects"])
-  $(k).onclick = () => {
-    options[k] = !options[k];
-    if (options[k]) options.muted = false;
-    save();
-  };
-for (const b of all("[data-choice] button"))
-  b.onclick = () => {
-    options[b.parentElement.dataset.choice] = b.value;
-    save();
-  };
-function setLive(ok) {
-  const el = $("live");
-  if (el.classList.contains("lost") === !ok) return;
-  el.classList.toggle("lost", !ok);
-  el.lastChild.textContent = ok ? " Watching your feet" : " Too dark";
+function start() {
+  const again = !!round;
+  trail = [];
+  lastSeen = performance.now();
+  say(0, "");
+  say(1, "");
+  $("count").textContent = "";
+  if (!again) {
+    const song = picked();
+    round = new Round(
+      options.level,
+      judge,
+      chart(song),
+      isOwn(song) ? leadIn + 1000 * song.length + 300 : songLength(song),
+      isCamera(),
+    );
+    round.song = song;
+    round.id = resultKey(song);
+    scene.clear();
+    tally();
+    audio.play(0, tune);
+    running = true;
+  } else {
+    // A moment to find the rhythm again after a break.
+    resumeAt = performance.now() + 1800;
+    running = false;
+  }
+  go("play");
 }
-function trackingError(error, stage) {
-  session++;
-  const issue = cameraIssue(error, stage);
-  if (!issue.preview) camera.stop();
-  if (state === "playing") elapsed = audio.position();
-  release();
+function pause(reason = "") {
+  if (state !== "play") return;
+  if (running) elapsed = audio.position();
+  running = false;
   audio.stop();
+  camera.stop();
+  wakeLock?.release().catch(() => {});
+  wakeLock = null;
   resetInput();
-  openPanel("calibrate");
-  $("heading").textContent = "Camera";
-  $("cameraPlay").hidden = true;
-  $("tapTest").hidden = true;
-  $("status").dataset.ready = "false";
-  $("status").textContent = issue.title;
-  $("framing").textContent = issue.message;
-  $("recovery").hidden = false;
-  $("errorCode").textContent = error.name || "Capture failed";
-  $("retry").textContent = issue.preview ? "Start preview" : "Try again";
-  $("copyLink").hidden = !!issue.preview;
+  $("reason").textContent = reason;
+  go("paused");
+}
+function resume() {
+  audio.unlock(options);
+  keepAwake();
+  if (isCamera()) look();
+  else start();
+}
+$("pause").onclick = () => pause();
+$("resume").onclick = resume;
+$("quit").onclick = home;
+function finish() {
+  const { score, missed, perfect, good, longest, id, song } = round;
+  const steps = perfect + good,
+    share = steps / round.notes.length;
+  if (isCamera()) options.delay = Math.round(timing.offset);
+  const before = options.results[id] ?? 0;
+  const had = options.steps;
+  leave();
+  options.results[id] = Math.max(score, before);
+  options.steps += steps;
+  save();
+  $("played").textContent = song.name;
+  $("verdict").textContent = !missed
+    ? "Not one missed"
+    : share > 0.95
+      ? "So close"
+      : share > 0.8
+        ? "Well stepped"
+        : share > 0.5
+          ? "Good start"
+          : "Warming up";
+  $("total").textContent = points.format(score);
+  $("record").textContent = !before
+    ? `Your longest streak was ${longest} ${longest === 1 ? "step" : "steps"}`
+    : score > before
+      ? `Your best so far, by ${points.format(score - before)}`
+      : `Your best is ${points.format(before)}`;
+  const most = Math.max(perfect, good, missed, 1);
+  $("bars").replaceChildren(
+    ...[
+      ["Perfect", perfect, "var(--ink)"],
+      ["Good", good, "var(--right)"],
+      ["Missed", missed, "var(--left)"],
+    ].map(([name, n, color]) => {
+      const row = document.createElement("div"),
+        label = document.createElement("span"),
+        bar = document.createElement("i"),
+        count = document.createElement("b");
+      label.textContent = name;
+      count.textContent = n;
+      bar.style.width = `${(56 * n) / most}%`;
+      bar.style.background = color;
+      row.append(label, bar, count);
+      return row;
+    }),
+  );
+  const earned = shoes.findLast(
+    (s) => s.steps > had && s.steps <= options.steps,
+  );
+  $("news").textContent = earned ? `New shoes: ${earned.name}` : "";
+  go("results");
+}
+$("again").onclick = begin;
+$("next").onclick = () => {
+  const list = isOwn(picked()) ? own : songs;
+  const at = list.findIndex((s) => s.id === picked().id);
+  options.song = list[(at + 1) % list.length].id;
+  save();
+  begin();
+};
+
+// -------------------------------------------------------- Camera and light
+
+const camera = new Camera($("camera"), seen, (error, stage) => {
+  const issue = cameraIssue(error, stage);
+  if (running) elapsed = audio.position();
+  running = false;
+  audio.stop();
+  if (!issue.preview) camera.stop();
+  resetInput();
+  trouble({ ...issue, code: error.name || "Capture failed" });
+});
+function trouble({ title, message, code, preview, song }) {
+  session++;
+  trail = [];
+  $("issue").textContent = title;
+  $("remedy").textContent = message;
+  $("code").textContent = code;
+  $("retry").textContent = preview ? "Start preview" : "Try again";
+  $("copyLink").hidden = !!preview || !!song;
   $("copyLink").textContent = "Copy game link";
   $("address").hidden = true;
-  $("fallback").textContent = "Play with touch";
+  $("fallback").textContent = song ? "Other songs" : "Use fingers";
+  $("trouble").dataset.about = song ? "song" : "camera";
+  go("trouble");
 }
 $("retry").onclick = () => {
+  if ($("trouble").dataset.about === "song") return begin();
   keepAwake();
-  setupCamera(!!camera.video.srcObject?.active);
+  look(!!camera.video.srcObject?.active);
+};
+$("fallback").onclick = () => {
+  if ($("trouble").dataset.about === "song") {
+    home();
+    return open("songs");
+  }
+  options.mode = "touch";
+  save();
+  camera.stop();
+  if (round) {
+    round.camera = false;
+    resume();
+  } else begin();
 };
 $("copyLink").onclick = async () => {
   const url = new URL("./", document.baseURI).href;
@@ -508,446 +637,340 @@ $("copyLink").onclick = async () => {
     $("address").select();
   }
 };
+camera.onLight = () => {
+  const { on, supported } = camera.light;
+  $("torch").disabled = !supported;
+  $("torch").textContent = on ? "Light is on" : "Light";
+  $("torch").setAttribute("aria-pressed", on);
+};
+let complaint = null;
+$("torch").onclick = async () => {
+  try {
+    complaint = null;
+    await camera.toggleLight();
+  } catch {
+    complaint = { until: performance.now() + 3200 };
+  }
+};
 $("flip").onclick = () => {
-  if (state !== "calibrate") return;
   options.frontCamera = !options.frontCamera;
   save();
   camera.stop();
-  setupCamera();
+  look();
 };
-$("quickSense").onclick = () => {
-  options.sensitivity = { normal: "high", high: "low", low: "normal" }[
-    options.sensitivity
-  ];
-  camera.sensitivity = options.sensitivity;
-  camera.motion.setSensitivity(options.sensitivity);
-  save();
-};
-function setupPrompt({ dark, shaky }) {
+// Shows the camera picture, so that the player can line up both feet.
+async function look(again = false) {
+  const token = ++session;
+  $("start").disabled = true;
+  $("start").textContent = round ? "Go on" : "Start";
+  $("leftCount").textContent = $("rightCount").textContent = "0";
+  $("counts").hidden = true;
+  $("torch").disabled = true;
+  $("prompt").textContent = "Waiting for the camera";
+  $("advice").textContent = "Choose Allow if your phone asks for it.";
+  trail = [];
+  go("check");
+  if (!round) {
+    // `begin` loads the song, unless the camera was opened a second time.
+    sound(picked()).then(
+      (result) => token === session && (tune = result),
+      () => {},
+    );
+  }
+  try {
+    await (again
+      ? camera.play()
+      : camera.start(options.sensitivity, options.frontCamera));
+    if (token === session) $("counts").hidden = false;
+  } catch (error) {
+    if (token === session) camera.onError(error);
+  }
+}
+function advice({ dark, shaky }) {
   const [left, right] = ["leftCount", "rightCount"].map((id) =>
     Number($(id).textContent),
   );
+  if (complaint && performance.now() < complaint.until)
+    return ["The light did not switch", "Try a brighter spot instead."];
   if (dark)
     return [
       "Too dark",
-      options.frontCamera || camera.torch.classList.contains("unsupported")
-        ? "Move somewhere brighter so the camera can see your feet."
-        : "Turn on the flashlight or move somewhere brighter.",
+      camera.light.supported
+        ? "Turn on the light or move somewhere brighter."
+        : "Move somewhere brighter, so the camera can see your feet.",
     ];
   if (shaky)
     return [
       "Hold the phone steadier",
       options.frontCamera
-        ? "The picture keeps moving. Lean the phone against something firm."
-        : "Rest your elbows on your body, or tap Front and stand the phone on the floor.",
+        ? "Lean it against something firm."
+        : "Rest your elbows on your body, or try the front camera.",
     ];
   if (left && right)
     return [
-      "Ready to play",
-      "Does the correct side light up? If not, move the phone or drag the line between your feet.",
+      "Ready",
+      "Did the correct side turn to color? If not, drag the line between your feet.",
     ];
   if (left || right)
     return [
-      "Now move your " + (left ? "right" : "left") + " foot",
+      `Now your ${left ? "right" : "left"} foot`,
       "Lift it, stomp, slide it or tap your toes.",
     ];
   return [
-    "One foot on each side of the line",
+    "One foot on each side",
     options.frontCamera
-      ? "Step back until you see both feet. Then move each foot. Its side lights up."
-      : "Point the phone down at both feet. Then move each foot. Its side lights up.",
+      ? "Step back until you see both feet. Then move one of them."
+      : "Hold the phone above your feet, screen up. Then move one of them.",
   ];
 }
-function trackingFrame(result, now) {
+// Every camera picture comes through here.
+function seen(result, now) {
   const { ready, feet } = result;
-  if (state === "calibrate") {
-    // Trying it out gives feedback, but never gates the Start button.
-    feet.forEach((foot, i) => {
+  if (state === "check") {
+    // Trying it out gives feedback, but never stands in the way of starting.
+    feet.forEach((foot, lane) => {
       if (!foot.fresh) return;
-      const counter = $(i ? "rightCount" : "leftCount");
-      counter.textContent = String(Number(counter.textContent) + 1);
-      camera.mark(i, "GOOD");
-      audio.blip(i ? 1.4 : 1.16);
+      const counter = $(lane ? "rightCount" : "leftCount");
+      counter.textContent = Number(counter.textContent) + 1;
+      scene.stamp(lane, now, 0, { ...camera.toes[lane] });
+      audio.blip(lane ? 1.4 : 1.16);
     });
-    if (ready && tune) $("cameraPlay").disabled = false;
-    const [prompt, tip] = setupPrompt(result);
-    if ($("status").textContent !== prompt) {
-      $("status").textContent = prompt;
-      $("status").dataset.ready = String(prompt === "Ready to play");
-    }
-    if ($("framing").textContent !== tip) $("framing").textContent = tip;
+    $("start").disabled = !(ready && tune);
+    const [prompt, tip] = advice(result);
+    if ($("prompt").textContent !== prompt) $("prompt").textContent = prompt;
+    if ($("advice").textContent !== tip) $("advice").textContent = tip;
     return;
   }
-  if (state !== "playing" && state !== "resuming") return;
-  if (ready) {
-    lastSeen = now;
-    setLive(true);
-  }
+  if (state !== "play") return;
+  if (ready) lastSeen = now;
   // Where the music was when the camera saw something happen.
   const heard = (time) => audio.position() - (performance.now() - time);
-  for (const [i, foot] of feet.entries()) {
-    // The shoe on the road lifts as soon as the foot moves.
-    lifts[i] = foot.moving
-      ? Math.max(0.4, Math.min(1, foot.level / 9))
-      : Math.min(0.12, foot.level / 20);
-    down[i] = foot.moving;
-  }
-  if (state === "playing") round.track(feet, heard, timing);
+  feet.forEach((foot, lane) => (down[lane] = foot.moving));
+  if (running) round.track(feet, heard, timing);
 }
-$("cameraPlay").onclick = () => {
-  if (state !== "calibrate" || $("cameraPlay").disabled) return;
+$("start").onclick = () => {
   audio.unlock(options);
-  lastSeen = performance.now();
-  camera.motion.settle(lastSeen);
-  startPlaying();
+  camera.motion.settle(performance.now());
+  start();
 };
-const camera = new Camera($("feed"), trackingFrame, trackingError);
-async function setupCamera(retryPreview = false) {
-  $("recovery").hidden = true;
-  const token = ++session;
-  $("cameraPlay").hidden = true;
-  $("cameraPlay").disabled = true;
-  $("tapTest").hidden = true;
-  $("leftCount").textContent = $("rightCount").textContent = "0";
-  openPanel("calibrate");
-  $("preview").append($("feed"));
-  $("status").dataset.ready = "false";
-  $("status").textContent = "Waiting for camera";
-  $("framing").textContent = "Choose Allow if your phone asks for the camera.";
-  $("fallback").textContent = "Use touch instead";
-  if (!tune) loadTune().catch(() => {});
-  try {
-    const playing = await (retryPreview
-      ? camera.play()
-      : camera.start(options.sensitivity, options.frontCamera));
-    if (!playing || token !== session) return;
-    $("cameraPlay").hidden = false;
-    $("tapTest").hidden = false;
-    $("cameraPlay").textContent = round ? "Resume" : "Start game";
-  } catch (e) {
-    if (token === session) trackingError(e);
-  }
+// Drag the line between the feet.
+let dragging = false;
+function drag(e) {
+  const film = scene.film;
+  if (!dragging || !film || state !== "check") return;
+  const box = $("stage").getBoundingClientRect();
+  camera.split((e.clientX - box.left - film.place[0]) / film.place[2]);
 }
-async function begin() {
-  if (importing || state === "loading") return;
-  if (options.terms !== TERMS) return openPanel("welcome");
-  const reason = plan.block(upload ? null : picked());
-  if (reason) return openPro(reason);
-  audio.unlock(options);
-  audio.stop();
-  audio.stopPreview();
-  round = null;
-  elapsed = 0;
-  resetInput();
-  keepAwake();
-  trackError = "";
-  const loading = loadTune();
-  if (isCamera()) setupCamera();
-  else {
-    openPanel("setup");
-    state = "loading";
-    $("begin").disabled = true;
-    $("begin").textContent = "Loading…";
-  }
-  const token = session;
-  try {
-    await loading;
-    if (state === "loading") startPlaying();
-  } catch {
-    if (state !== "loading" && (state !== "calibrate" || token !== session))
-      return;
-    camera.stop();
-    release();
-    trackError = "This song could not be loaded. Check your connection.";
-    openPanel("setup");
-  } finally {
-    $("begin").disabled = !!importing;
-    save();
-  }
-}
-function startPlaying() {
-  const restarting = !!round;
-  panel.close();
-  $("home").hidden = true;
-  $("hud").hidden = false;
-  $("touchpad").hidden = isCamera();
-  $("live").hidden = !isCamera();
-  document.body.classList.toggle("filming", isCamera());
-  $("hud").append($("feed"));
-  // Safari can pause inline video when it moves out of the setup dialog.
-  if (isCamera()) {
-    const video = camera.video;
-    const token = session;
-    video.play().catch(() => {
-      if (token === session && (state === "playing" || state === "resuming"))
-        pause("Camera interrupted. Resume to reconnect.");
-    });
-  }
-  setLive(true);
-  announceUntil = 0;
-  if (restarting) {
-    resumeAt = performance.now() + 1600;
-    state = "resuming";
-  } else {
-    round = new Round(options.level, judge, chart(), roundLength(), isCamera());
-    round.song = upload ? "video" : picked().id;
-    clearPrints();
-    $("progress").max = round.duration;
-    $("score").textContent = digits(0);
-    state = "playing";
-    audio.play(0, tune);
-  }
-}
-function pause(reason = "") {
-  if (state !== "playing" && state !== "resuming") return;
-  if (state === "playing") elapsed = audio.position();
-  audio.stop();
-  camera.stop();
-  release();
-  resetInput();
-  $("reason").textContent = reason;
-  openPanel("paused");
-}
-function resume() {
-  audio.unlock(options);
-  keepAwake();
-  if (isCamera()) setupCamera();
-  else startPlaying();
-}
-function finish() {
-  const accuracy = Math.round(
-    (100 * (round.perfect + round.good * 0.6)) /
-      (round.notes.length + round.extras),
-  );
-  const letter = rank(accuracy, round.missed);
-  audio.stop();
-  camera.stop();
-  release();
-  if (isCamera()) options.delay = Math.round(timing.offset);
-  const key = round.song + ":" + options.level;
-  const before = upload ? null : options.scores[key];
-  const record = round.score > (before?.score ?? 0);
-  if (!upload)
-    options.scores[key] = {
-      score: Math.max(round.score, before?.score ?? 0),
-      rank: before && !better(letter, before.rank) ? before.rank : letter,
-    };
-  options.best = Math.max(options.best, round.score);
-  save();
-  $("rank").textContent = letter;
-  $("rank").className = "rank rank" + letter;
-  $("played").textContent = $("trackName").textContent;
-  $("record").textContent = record ? "New best!" : "Final score";
-  $("total").textContent = digits(round.score);
-  $("nextSong").hidden = !!upload;
-  $("stats").replaceChildren();
-  for (const [label, n] of [
-    ["Accuracy", accuracy + "%"],
-    ["Perfect", round.perfect],
-    ["Good", round.good],
-    ["Missed", round.missed],
-    ...(isCamera() ? [] : [["Extra taps", round.extras]]),
-    ["Max combo", round.longest],
-  ]) {
-    const row = document.createElement("div"),
-      value = document.createElement("b");
-    value.textContent = n;
-    row.append(label, value);
-    $("stats").append(row);
-  }
-  openPanel("results");
-}
-$("nextSong").onclick = () => {
-  // The next song this player can play, in the order of the list.
-  const at = songs.indexOf(picked());
-  for (let i = 1; i <= songs.length; i++) {
-    const song = songs[(at + i) % songs.length];
-    if (plan.block(song) === "song") continue;
-    options.song = song.id;
-    break;
-  }
-  save();
-  begin();
+$("check").onpointerdown = (e) => {
+  if (e.target.closest("button") || !scene.film) return;
+  if (Math.abs(e.clientX - scene.line) > 44) return;
+  dragging = true;
+  $("check").setPointerCapture?.(e.pointerId);
+  drag(e);
 };
-$("begin").onclick = begin;
-$("resume").onclick = resume;
-$("pauseBtn").onclick = () => pause();
-$("replay").onclick = begin;
-$("fallback").onclick = () => {
-  session++;
-  camera.stop();
-  options.mode = "touch";
-  save();
-  if (round) resume();
-  else begin();
-};
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) return;
-  if (state === "calibrate") home();
-  else pause();
-});
-window.addEventListener("pagehide", () => {
-  camera.stop();
-  release();
-});
-const pointers = new Map();
-function input(i, on) {
-  if (isCamera() || !["playing", "resuming"].includes(state)) return;
-  if (state === "playing" && on && !down[i]) round.press(i, audio.position());
-  down[i] = on;
-  lifts[i] = on ? 1 : 0;
+$("check").onpointermove = drag;
+$("check").onpointerup = $("check").onpointercancel = () => (dragging = false);
+
+// ------------------------------------------------------- Fingers and keys
+
+function input(lane, on) {
+  if (isCamera() || state !== "play") return;
+  if (running && on && !down[lane]) round.press(lane, audio.position());
+  down[lane] = on;
 }
-all("#touchpad button").forEach((b, i) => {
-  b.onpointerdown = (e) => {
+[...$("pads").children].forEach((pad, lane) => {
+  pad.onpointerdown = (e) => {
     e.preventDefault();
-    b.setPointerCapture(e.pointerId);
-    pointers.set(e.pointerId, i);
-    input(i, true);
+    pad.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, lane);
+    input(lane, true);
   };
-  b.onlostpointercapture =
-    b.onpointerup =
-    b.onpointercancel =
+  pad.onlostpointercapture =
+    pad.onpointerup =
+    pad.onpointercancel =
       (e) => {
-        if (pointers.delete(e.pointerId) && ![...pointers.values()].includes(i))
-          input(i, false);
+        if (
+          pointers.delete(e.pointerId) &&
+          ![...pointers.values()].includes(lane)
+        )
+          input(lane, false);
       };
 });
 const keys = { ArrowLeft: 0, ArrowRight: 1, KeyA: 0, KeyD: 1 };
-window.addEventListener("keydown", (e) => {
+addEventListener("keydown", (e) => {
   if (e.repeat) return;
-  if (e.code === "Escape" && !panel.open) {
-    e.preventDefault();
-    pause();
+  if (e.code === "Escape") {
+    if (state === "play") pause();
+    else if (state === "paused") resume();
+    else if (state !== "home") back();
   }
   if (keys[e.code] != null) input(keys[e.code], true);
 });
-window.addEventListener("keyup", (e) => {
+addEventListener("keyup", (e) => {
   if (keys[e.code] != null) input(keys[e.code], false);
 });
-function announce(text, sub = "", color = "var(--yellow)") {
-  if ($("judgment").textContent !== text) $("judgment").textContent = text;
-  $("judgment").style.color = color;
-  if ($("streak").textContent !== sub) $("streak").textContent = sub;
+// A game does not zoom. Safari ignores the setting in the page itself.
+for (const type of ["gesturestart", "gesturechange", "dblclick"])
+  document.addEventListener(type, (e) => e.preventDefault(), {
+    passive: false,
+  });
+document.addEventListener(
+  "touchmove",
+  (e) => e.touches.length > 1 && e.preventDefault(),
+  { passive: false },
+);
+document.addEventListener("contextmenu", (e) => {
+  if (!e.target.closest("a")) e.preventDefault();
+});
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) return;
+  audio.stopPreview();
+  if (state === "check") home();
+  else pause();
+});
+addEventListener("pagehide", () => camera.stop());
+
+// ------------------------------------------------------------- Feedback
+
+const words = all(".word");
+const quiet = [0, 0]; // when each word goes away
+function say(lane, text) {
+  const el = words[lane];
+  el.textContent = text;
+  quiet[lane] = performance.now() + 620;
+  if (!text) return;
+  el.classList.remove("pop");
+  void el.offsetWidth; // start the animation over
+  el.classList.add("pop");
 }
-function judge(text, i, offset = 0) {
-  const error = ["EXTRA", "WRONG FOOT", "MISS", "LET GO"].includes(text);
-  $("score").textContent = digits(round.score);
-  if (!["MISS", "LET GO"].includes(text)) camera.mark(i, text);
-  if (!error) {
-    flashes[i] = performance.now();
-    stamp(i, flashes[i], text === "PERFECT");
-    audio.blip(i ? 1.4 : 1.16);
+function tally() {
+  $("score").textContent = points.format(round.score);
+  $("streak").textContent = round.combo > 1 ? `${round.combo} in a row` : "";
+}
+function judge(result, lane, offset = 0) {
+  tally();
+  const now = performance.now();
+  if (["PERFECT", "GOOD", "HOLD"].includes(result)) {
+    scene.stamp(lane, now, result === "GOOD" ? 0.6 : 0.95);
+    audio.blip(lane ? 1.4 : 1.16);
   }
-  const combo = round.combo > 1 ? round.combo + "x COMBO" : "";
-  // Say which way to correct a step that was only good.
-  const hint =
-    text !== "GOOD" || !offset ? "" : offset < 0 ? "A BIT EARLY" : "A BIT LATE";
-  announce(
-    text,
-    hint || combo,
-    error ? "var(--pink)" : text === "GOOD" ? "var(--blue)" : "var(--yellow)",
+  say(
+    lane,
+    {
+      PERFECT: "Perfect",
+      GOOD: !offset ? "Good" : offset < 0 ? "A bit early" : "A bit late",
+      HOLD: "Stay",
+      HELD: "Held",
+      MISS: "Missed",
+      EXTRA: "Extra tap",
+      "WRONG FOOT": "Other foot",
+      "LET GO": "Let go",
+    }[result],
   );
-  announceUntil =
-    elapsed + { easy: 460, normal: 330, hard: 220, expert: 160 }[options.level];
 }
-// How close the next block for each foot is, for the circles on the live feed.
-function cues() {
-  return [0, 1].map((lane) => {
-    const n = round.notes.find((n) => !n.done && n.lane === lane);
-    const limit = (x) => Math.max(0, Math.min(1, x));
-    return {
-      near: n && !n.active ? limit(1 - (n.at - elapsed) / 900) : 0,
-      held: n?.active ? limit((elapsed - n.at) / n.hold) : null,
-      pair: !!n?.pair,
-    };
+let placed;
+function placeWords() {
+  const { place } = scene;
+  if (!place) return;
+  const key = [...place.lanes, place.frame.top].join();
+  if (key === placed) return;
+  placed = key;
+  words.forEach((el, lane) => {
+    el.style.left = place.lanes[lane] - place.half + "px";
+    el.style.top = place.frame.top - 36 + "px";
   });
 }
-// What to do next, in a word or two.
-function direct() {
-  const holding = round.notes.find((n) => n.active && !n.done);
-  const next =
-    isCamera() &&
-    round.notes.find(
-      (n) => !n.done && !n.active && Math.abs(n.at - elapsed) < 850,
-    );
-  const combo = round.combo > 1 ? round.combo + "x COMBO" : "";
-  if (next?.pair) return announce("BOTH", combo, "#d9b8ff");
-  if (next)
-    return announce(
-      (next.hold ? "HOLD " : "") + (next.lane ? "RIGHT" : "LEFT"),
-      combo,
-      next.lane ? "#73f8ff" : "#ff77b0",
-    );
-  if (holding)
-    return announce("HOLD", combo, holding.lane ? "#73f8ff" : "#ff77b0");
-  announce("", combo);
+function hint() {
+  const song = options.steps === 0 && elapsed > 1900 && elapsed < 9000;
+  if (isCamera() && performance.now() - lastSeen > 500)
+    return "The camera can’t see your feet";
+  return song
+    ? isCamera()
+      ? "Step when a tile lands in the frame"
+      : "Tap a side when its tile lands in the frame"
+    : "";
+}
+// Where the words at the bottom of a page begin.
+function lowest() {
+  const el = { home: $("song"), check: $("prompt") }[state];
+  return el ? el.getBoundingClientRect().top - 4 : undefined;
 }
 let lastDraw = -Infinity;
 function frame(now) {
-  if (state === "resuming") {
-    if (now >= resumeAt) {
-      audio.play(elapsed, tune);
-      state = "playing";
-    } else announce(String(Math.ceil((resumeAt - now) / 550)));
-  }
-  if (state === "playing") {
-    elapsed = audio.position();
-    if (isCamera()) {
-      if (now - lastSeen > 420) setLive(false);
-      if (now - lastSeen > 1400)
-        pause(
-          "The camera can’t see enough. Check the light and that nothing covers the lens.",
+  requestAnimationFrame(frame);
+  if (state === "play") {
+    let count = "";
+    if (!running) {
+      count = String(Math.max(1, Math.ceil((resumeAt - now) / 600)));
+      if (now >= resumeAt) {
+        audio.play(elapsed, tune);
+        running = true;
+        count = "";
+      }
+    } else {
+      elapsed = audio.position();
+      if (isCamera() && performance.now() - lastSeen > 1600)
+        pause("The camera can’t see enough. Check the light and the lens.");
+      else {
+        // Camera steps arrive a little after they happen.
+        round.update(
+          elapsed,
+          down,
+          isCamera() ? 160 + Math.max(0, timing.offset) : 0,
         );
-    }
-    if (elapsed > COUNTS_AFTER && !round.counted) {
-      round.counted = true;
-      plan.count();
-    }
-    if (state === "playing") {
-      // Camera steps arrive a little after they happen.
-      round.update(
-        elapsed,
-        down,
-        isCamera() ? 160 + Math.max(0, timing.offset) : 0,
-      );
-      $("progress").value = elapsed;
-      if (elapsed >= round.duration) finish();
-      else if (elapsed >= announceUntil) {
-        if (elapsed < 1500) announce(String(3 - Math.floor(elapsed / 500)));
-        else if (!isCamera() && elapsed < 1970) announce("GO!");
-        else direct();
+        if (elapsed < 1500) count = String(3 - Math.floor(elapsed / 500));
+        if (elapsed >= round.duration) finish();
       }
     }
+    if (state === "play") {
+      if ($("count").textContent !== count) $("count").textContent = count;
+      const tip = hint();
+      if ($("tip").textContent !== tip) $("tip").textContent = tip;
+      $("progress").firstChild.style.transform =
+        `scaleX(${Math.min(1, elapsed / round.duration)})`;
+      words.forEach((el, lane) => {
+        if (el.textContent && performance.now() > quiet[lane])
+          el.textContent = "";
+        // A foot in the air, for the drawn shoes.
+        lifts[lane] += ((down[lane] ? 1 : 0) - lifts[lane]) * 0.4;
+      });
+      placeWords();
+    }
+    if (round && isCamera())
+      camera.motion.both = running && round.both(elapsed - timing.offset);
   }
-  if (isCamera() && round) {
-    camera.cues = cues();
-    camera.motion.both =
-      state === "playing" && round.both(elapsed - timing.offset);
-  }
-  camera.paint(performance.now());
-  if (!panel.open && (round || now - lastDraw >= 32)) {
-    render(
-      now,
-      round,
-      elapsed,
-      lifts,
-      flashes,
-      isCamera(),
-      round && state === "playing" ? beat(elapsed) : 1,
-    );
-    lastDraw = now;
-  }
-  requestAnimationFrame(frame);
+  // Pages without movement do not need every refresh.
+  const still = !["play", "check"].includes(state);
+  const settled = scene.shown[scene.shot] >= 1;
+  if (still && settled && now - lastDraw < (state === "home" ? 30 : 120))
+    return;
+  lastDraw = now;
+  scene.shoe = options.shoe;
+  const song = picked();
+  scene.draw(now, {
+    world: worldOf(song),
+    bpm: song.bpm,
+    low: lowest(),
+    shoe: state === "shoes" ? tried : options.shoe,
+    locked: findShoe(tried).steps > options.steps,
+    round,
+    elapsed,
+    lifts,
+    camera: isCamera(),
+    moving: running,
+    film: isCamera() ? camera.film() : null,
+  });
 }
-initScene($("stage"));
-if (
-  location.pathname.endsWith("/camera.html") ||
-  location.pathname.endsWith("/remix.html")
-) {
-  options.mode = "camera";
-  openPanel("setup");
-}
+
+ownSongs()
+  .then((list) => {
+    own = list.sort((a, b) => (a.id < b.id ? 1 : -1));
+    show();
+    if (state === "mine" && !importing) listOwn();
+  })
+  .catch(() => {});
 save();
+if (location.pathname.endsWith("/remix.html")) open("mine");
 requestAnimationFrame(frame);
-if (import.meta.env.PROD && !inApp && "serviceWorker" in navigator)
+if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker.register("./sw.js").catch(console.warn);

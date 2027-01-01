@@ -4,385 +4,270 @@
     <meta charset="UTF-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#100834" />
+    <meta name="theme-color" content="#e6e8ec" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta
-      name="apple-mobile-web-app-status-bar-style"
-      content="black-translucent"
-    />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Step Sync" />
+    <meta
+      name="description"
+      content="A rhythm game for your feet. Hold the phone above your shoes and step to the music."
+    />
     <link rel="apple-touch-icon" href="/icon180.png" />
     <link rel="icon" href="/icon192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <title>Step Sync • Rhythm game</title>
+    <title>Step Sync</title>
   </head>
   <body>
-    <svg style="display: none" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <symbol id="cup" viewBox="0 0 20 20">
-          <path
-            fill="#ff9d12"
-            d="M4 1h12v1h4v6h-2v2h-3v1h-2v2h-2v3h4v2h1v1H4v-1h1v-2h4v-3H7v-2H5v-1H2V8H0V2h4zM2 4v4h2V4zm14 0v4h2V4z"
-            fill-rule="evenodd"
-          />
-          <path
-            fill="#ffda22"
-            d="M4 1h12v6h-1v2h-2v2h-2v1H9v-1H7V9H5V7H4zm1 15h10v2H5z"
-          />
-          <path
-            fill="#fff6a4"
-            d="M4 1h12v1H4zm2 2h2v4H6zM0 2h4v1H0zm16 0h4v1h-4z"
-          />
-        </symbol>
-        <symbol id="sound" viewBox="0 0 24 24">
-          <path
-            d="M1 8h5V6h2V4h2V2h2v20h-2v-2H8v-2H6v-2H1zm14 0h2v2h2v4h-2v2h-2zm3-5h2v2h2v3h2v8h-2v3h-2v2h-2v-3h2V6h-2z"
-          />
-        </symbol>
-        <symbol id="muted" viewBox="0 0 24 24">
-          <path
-            d="M1 8h5V6h2V4h2V2h2v20h-2v-2H8v-2H6v-2H1zm14 0h3v2h3V8h3v3h-2v2h2v3h-3v-2h-3v2h-3v-3h2v-2h-2z"
-          />
-        </symbol>
-        <symbol id="gear" viewBox="0 0 24 24">
-          <path
-            fill-rule="evenodd"
-            d="M9 0h6v3h3V2h2v2h2v2h-1v3h3v6h-3v3h1v2h-2v2h-2v-1h-3v3H9v-3H6v1H4v-2H2v-2h1v-3H0V9h3V6H2V4h2V2h2v1h3zm1 7v1H8v2H7v4h1v2h2v1h4v-1h2v-2h1v-4h-1V8h-2V7z"
-          />
-        </symbol>
-        <symbol id="play" viewBox="0 0 20 20">
-          <path d="M2 0h3v2h3v2h3v2h3v2h3v4h-3v2h-3v2H8v2H5v2H2z" />
-        </symbol>
-        <symbol id="help" viewBox="0 0 20 20">
-          <path
-            d="M5 0h10v2h3v3h2v10h-2v3h-3v2H5v-2H2v-3H0V5h2V2h3zm1 2v1H3v3H2v8h1v3h3v1h8v-1h3v-3h1V6h-1V3h-3V2zM6 5h2V4h5v1h1v5h-2v1h-1v1H9V9h2V6H9v1H6zm3 9h2v2H9z"
-            fill-rule="evenodd"
-          />
-        </symbol>
-        <symbol id="pause" viewBox="0 0 20 20">
-          <path d="M2 2h6v16H2zm10 0h6v16h-6z" />
-        </symbol>
-        <symbol id="note" viewBox="0 0 20 20">
-          <path
-            d="M7 1h11v13h-1v2h-2v1h-4v-1h-1v-3h1v-1h4V6h-5v11H9v2H7v1H3v-1H2v-3h1v-1h4z"
-          />
-        </symbol>
-        <symbol id="lock" viewBox="0 0 20 20">
-          <path
-            d="M6 1h8v2h2v5h2v11H2V8h2V3h2zm1 3v4h6V4zm2 7v4h2v-4z"
-            fill-rule="evenodd"
-          />
-        </symbol>
-        <symbol id="camera" viewBox="0 0 20 20">
-          <path d="M1 4h12v12H1zm13 4h2V6h2V5h2v10h-2v-1h-2v-2h-2z" />
-        </symbol>
-        <symbol id="touch" viewBox="0 0 20 20">
-          <path
-            d="M6 2h3v8h1V6h2v4h1V7h2v4h1V9h2v7h-2v3H7v-2H5v-2H3v-2H1v-3h2v1h2v1h1z"
-          />
-        </symbol>
-      </defs>
-    </svg>
-    <main>
-      <canvas id="stage" aria-hidden="true"></canvas>
-      <div id="home">
-        <header>
-          <div class="best bevel">
-            <svg><use href="#cup" /></svg><span>BEST</span
-            ><b id="best">000000</b>
-          </div>
-          <button class="icon bevel audio" aria-label="Mute sound">
-            <svg><use href="#sound" /></svg>
-          </button>
-          <button class="icon bevel" data-open="settings" aria-label="Settings">
-            <svg><use href="#gear" /></svg>
-          </button>
-        </header>
-        <h1><img src="/logo.png" alt="Step Sync" /></h1>
-        <div class="actions">
-          <button class="primary" data-open="setup">
-            <svg><use href="#play" /></svg>Start game
-          </button>
-          <div class="more">
-            <button class="help" id="browse">
-              <svg><use href="#note" /></svg>Songs
-            </button>
-            <button class="help" data-open="guide">
-              <svg><use href="#help" /></svg>How to play
-            </button>
-          </div>
+    <video id="camera" muted playsinline autoplay hidden></video>
+    <canvas id="stage" aria-hidden="true"></canvas>
+
+    <section class="page" id="home">
+      <header>
+        <b>Step Sync</b>
+        <button data-go="settings">Settings</button>
+      </header>
+      <div class="base">
+        <button class="title" id="song" aria-label="Choose a song"></button>
+        <p id="by"></p>
+        <p class="with">
+          Play with <button id="mode"></button> on <button id="level"></button>
+        </p>
+        <button class="main" id="begin">Play</button>
+        <nav>
+          <button data-go="songs">Songs</button>
+          <button data-go="mine">My music</button>
+          <button data-go="shoes">Shoes</button>
+          <button data-go="guide">Help</button>
+        </nav>
+      </div>
+    </section>
+
+    <section class="page sheet" id="songs" hidden>
+      <header><button class="back">Back</button><b>Songs</b></header>
+      <div class="scroll" id="list"></div>
+      <div class="bar"><button class="main" id="playSong">Play</button></div>
+    </section>
+
+    <section class="page sheet" id="mine" hidden>
+      <header><button class="back">Back</button><b>My music</b></header>
+      <div class="scroll">
+        <p class="lead">
+          Dance to your own music. Choose a song or a video with a clear beat.
+          Step Sync listens to it on this device and makes the steps.
+        </p>
+        <div id="own"></div>
+        <p id="importing" role="status"></p>
+      </div>
+      <div class="bar">
+        <button class="line" id="add">Add a song or video</button>
+        <button class="main" id="playOwn">Play</button>
+      </div>
+      <input
+        type="file"
+        id="file"
+        accept="audio/*,video/*,.mp3,.m4a,.wav,.mov,.mp4,.m4v,.webm"
+        hidden
+      />
+    </section>
+
+    <section class="page" id="shoes" hidden>
+      <header><button class="back">Back</button><b>Shoes</b></header>
+      <div class="base">
+        <h2 id="shoeName"></h2>
+        <p id="shoeNote"></p>
+        <div id="rack" role="group" aria-label="Shoes"></div>
+        <button class="main" id="wear">Wear these</button>
+      </div>
+    </section>
+
+    <section class="page sheet" id="settings" hidden>
+      <header><button class="back">Back</button><b>Settings</b></header>
+      <div class="scroll">
+        <button class="row" id="music"><span>Music</span><b></b></button>
+        <button class="row" id="effects">
+          <span>Step sounds</span><b></b>
+        </button>
+        <button class="row" id="sensitivity">
+          <span>Camera sensitivity</span><b></b>
+        </button>
+        <p class="small" id="sense"></p>
+        <button class="row" data-go="credits">
+          <span>Music credits</span>
+        </button>
+        <button class="row" data-legal="terms">
+          <span>Terms of Use</span>
+        </button>
+        <button class="row" data-legal="privacy">
+          <span>Privacy Policy</span>
+        </button>
+        <p class="small" id="install">
+          To keep Step Sync on your iPhone, open this page in Safari, tap Share,
+          then Add to Home Screen.
+        </p>
+      </div>
+    </section>
+
+    <section class="page sheet" id="credits" hidden>
+      <header><button class="back">Back</button><b>Music credits</b></header>
+      <div class="scroll">
+        <p class="lead">
+          All songs are by independent musicians who share their work under open
+          licences. Some were shortened, and all were brought to the same
+          loudness.
+        </p>
+        <div id="thanks"></div>
+      </div>
+    </section>
+
+    <section class="page sheet" id="legal" hidden>
+      <header><button class="back">Back</button><b id="legalName"></b></header>
+      <iframe id="legalPage" title="Legal text"></iframe>
+    </section>
+
+    <section class="page sheet" id="guide" hidden>
+      <header><button class="back">Back</button><b>How to play</b></header>
+      <div class="scroll text">
+        <h3>Step when the tile lands</h3>
+        <p>
+          Tiles slide down to two frames, <b class="left">left foot</b> and
+          <b class="right">right foot</b>. Step when a tile fills the top of its
+          frame.
+        </p>
+        <p>
+          <b>A long tile</b> means stay. Keep that foot down until the tile is
+          gone, while the other foot goes on.
+        </p>
+        <p>
+          <b>Two joined tiles</b> mean both feet at once. A small hop is fine.
+        </p>
+        <h3>With the camera</h3>
+        <p>
+          Hold the phone above your feet with the screen up. Lift a foot, stomp,
+          slide or tap your toes. Keep one foot on each side of the line. If the
+          wrong side turns to color, drag the line between your feet.
+        </p>
+        <p>
+          Or switch to the front camera and lean the phone against something on
+          the floor. Step back until you see both feet.
+        </p>
+        <p>
+          A floor with a pattern works best: wood, tiles, carpet or a rug. In a
+          dim room, turn on the light.
+        </p>
+        <h3>With your fingers</h3>
+        <p>
+          Tap the left and right half of the screen. On a keyboard, use the left
+          and right arrow keys. Tapping without a tile breaks your streak,
+          except on easy.
+        </p>
+      </div>
+    </section>
+
+    <section class="page sheet" id="welcome" hidden>
+      <header><button class="back">Back</button><b>Before you play</b></header>
+      <div class="scroll text">
+        <h3>Clear the floor</h3>
+        <p>
+          Play on a dry, even floor with nothing to trip over. Stop if you feel
+          dizzy or unwell.
+        </p>
+        <h3>Your camera stays private</h3>
+        <p>
+          The game finds your steps on this device. It never records, sends or
+          keeps the picture.
+        </p>
+        <p class="small">
+          By continuing you agree to the
+          <button data-legal="terms">Terms of Use</button>. How we handle data
+          is in the <button data-legal="privacy">Privacy Policy</button>.
+        </p>
+      </div>
+      <div class="bar">
+        <button class="main" id="agree">Agree and play</button>
+      </div>
+    </section>
+
+    <section class="page" id="check" hidden>
+      <header>
+        <button class="back">Back</button>
+        <span>
+          <button id="torch" aria-pressed="false">Light</button>
+          <button id="flip">Front camera</button>
+        </span>
+      </header>
+      <div class="base">
+        <h2 id="prompt" role="status"></h2>
+        <p id="advice"></p>
+        <p class="counts" id="counts">
+          <b class="left">Left <i id="leftCount">0</i></b>
+          <b class="right">Right <i id="rightCount">0</i></b>
+          <button id="quickSense"></button>
+        </p>
+        <button class="main" id="start" disabled>Start</button>
+      </div>
+    </section>
+
+    <section class="page sheet" id="trouble" hidden>
+      <header><button class="back">Back</button></header>
+      <div class="scroll text">
+        <h2 id="issue"></h2>
+        <p id="remedy"></p>
+        <p class="small" id="code"></p>
+        <button class="quiet" id="copyLink">Copy game link</button>
+        <input id="address" readonly hidden aria-label="Game link" />
+      </div>
+      <div class="bar">
+        <button class="line" id="fallback">Use fingers</button>
+        <button class="main" id="retry">Try again</button>
+      </div>
+    </section>
+
+    <section class="page" id="play" hidden>
+      <div id="pads">
+        <button aria-label="Left foot"></button
+        ><button aria-label="Right foot"></button>
+      </div>
+      <div id="progress"><i></i></div>
+      <div id="tally"><b id="score">0</b><span id="streak"></span></div>
+      <button id="pause" aria-label="Pause"><i></i></button>
+      <b id="count"></b>
+      <p id="tip"></p>
+      <b class="word"></b><b class="word"></b>
+    </section>
+
+    <section class="page" id="paused" hidden>
+      <div class="base">
+        <h2>Paused</h2>
+        <p id="reason"></p>
+        <div class="pair">
+          <button class="line" id="quit">End song</button>
+          <button class="main" id="resume">Resume</button>
         </div>
       </div>
-      <section id="hud" hidden>
-        <header>
-          <div class="best bevel">
-            <span>SCORE</span><b id="score">000000</b>
-          </div>
-          <button class="icon bevel audio" aria-label="Mute sound">
-            <svg><use href="#sound" /></svg>
-          </button>
-          <button class="icon bevel" id="pauseBtn" aria-label="Pause">
-            <svg><use href="#pause" /></svg>
-          </button>
-        </header>
-        <progress
-          id="progress"
-          max="52000"
-          value="0"
-          aria-label="Song progress"
-        ></progress>
-        <div id="feedback">
-          <strong id="judgment"></strong><b id="streak"></b>
+    </section>
+
+    <section class="page" id="results" hidden>
+      <header><b id="played"></b></header>
+      <div class="base">
+        <h1 id="verdict"></h1>
+        <strong id="total"></strong>
+        <p id="record"></p>
+        <div id="bars"></div>
+        <p id="news"></p>
+        <div class="pair">
+          <button class="line" id="again">Again</button>
+          <button class="main" id="next">Next song</button>
         </div>
-        <div id="touchpad">
-          <button aria-label="Left lane">L</button
-          ><button aria-label="Right lane">R</button>
-        </div>
-        <div id="live" hidden><i></i> Watching your feet</div>
-      </section>
-      <div id="feed" hidden>
-        <div id="view"><video muted playsinline autoplay></video></div>
-        <canvas></canvas>
-        <div id="cameraTools" hidden>
-          <button id="flip" aria-label="Switch between rear and front camera">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M12 3a9 9 0 0 1 8.5 6H23l-4 5-4-5h2.3A6 6 0 0 0 6.8 9H3.6A9 9 0 0 1 12 3zM5 10l4 5H6.7a6 6 0 0 0 10.5 0h3.2A9 9 0 0 1 3.500 15H1z"
-              /></svg
-            ><span>Front</span>
-          </button>
-          <button id="torch" aria-label="Flashlight" aria-pressed="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M5 1h14v4H5zm0 6h14v2h-2v2h-1v12H8V11H7V9H5zm6 5v4h2v-4z"
-                fill-rule="evenodd"
-              /></svg
-            ><span>Light off</span>
-          </button>
-        </div>
-        <div id="lightNotice" role="status" hidden></div>
+        <nav>
+          <button data-go="home">Home</button>
+          <button data-go="songs">Songs</button>
+          <button data-go="shoes">Shoes</button>
+        </nav>
       </div>
-      <dialog id="panel" aria-labelledby="heading">
-        <button class="close" aria-label="Close">×</button>
-        <h2 id="heading"></h2>
-        <section id="setup">
-          <div class="choice" data-choice="mode">
-            <button value="camera">
-              <svg><use href="#camera" /></svg>Camera
-            </button>
-            <button value="touch">
-              <svg><use href="#touch" /></svg>Touch
-            </button>
-          </div>
-          <p id="hint"></p>
-          <h3>Song</h3>
-          <button id="trackRow" aria-label="Choose a song">
-            <svg viewBox="0 0 26 26" aria-hidden="true">
-              <path
-                d="M1 10h3v7H1zm5-6h3v18H6zm5 3h3v12h-3zm5-6h3v24h-3zm5 8h3v8h-3z"
-              />
-            </svg>
-            <span class="trackDetails">
-              <strong id="trackName">Step Sync</strong>
-              <span id="trackTime">0:52 · 120 BPM</span>
-            </span>
-            <span class="pill">Change</span>
-          </button>
-          <div id="trackMessage" role="status"></div>
-          <button class="link" id="restore" hidden>Remove video</button>
-          <h3>Difficulty</h3>
-          <div class="choice" data-choice="level">
-            <button value="easy">Easy</button
-            ><button value="normal">Normal</button
-            ><button value="hard">Hard</button
-            ><button value="expert">Expert</button>
-          </div>
-          <div id="chartInfo" aria-live="polite"></div>
-          <button class="primary" id="begin">Enable camera</button>
-          <button class="link" id="gamesLeft" hidden></button>
-          <small id="privacy"></small>
-        </section>
-        <section id="songs">
-          <div id="packs" role="group" aria-label="Song packs"></div>
-          <div id="songList"></div>
-          <button class="primary" id="useSong">Play this song</button>
-          <button class="link" id="pickVideo">Use a video’s music</button>
-          <input
-            type="file"
-            id="videoFile"
-            accept="video/*,.mov,.mp4,.m4v,.webm"
-            hidden
-          />
-        </section>
-        <section id="welcome">
-          <ul>
-            <li>
-              <b>Clear the floor.</b> Play on a dry, even floor with nothing to
-              trip over. Stop if you feel dizzy or unwell.
-            </li>
-            <li>
-              <b>Your camera stays private.</b> The game finds your steps on
-              this device. It never records, sends or keeps the picture.
-            </li>
-          </ul>
-          <p class="fine">
-            By continuing you agree to the
-            <button data-legal="terms">Terms of Use</button>. How we handle data
-            is in the <button data-legal="privacy">Privacy Policy</button>.
-          </p>
-          <button class="primary" id="agree">Agree and play</button>
-        </section>
-        <section id="legal">
-          <iframe id="legalPage" title="Legal text"></iframe>
-          <button class="primary" id="legalBack">Back</button>
-        </section>
-        <section id="pro">
-          <p id="proReason"></p>
-          <ul>
-            <li><b>Unlimited games</b> every day</li>
-            <li><b id="proSongs"></b> on every difficulty</li>
-            <li><b>Any video’s music</b> turned into steps</li>
-          </ul>
-          <div id="products"></div>
-          <div id="proMessage" role="status"></div>
-          <button class="link" id="restorePro">Restore purchases</button>
-          <p class="fine">
-            Subscriptions renew automatically until you cancel, at the price
-            shown. Cancel at least 24 hours before the period ends in your Apple
-            Account settings. <button data-legal="terms">Terms of Use</button> ·
-            <button data-legal="privacy">Privacy Policy</button>
-          </p>
-        </section>
-        <section id="settings">
-          <label>Music<button class="switch" id="music"></button></label>
-          <label
-            >Sound effects<button class="switch" id="effects"></button
-          ></label>
-          <h3>Step sensitivity</h3>
-          <div class="choice" data-choice="sensitivity">
-            <button value="low">Low</button
-            ><button value="normal">Normal</button
-            ><button value="high">High</button>
-          </div>
-          <p id="sense"></p>
-          <div id="proSettings" hidden>
-            <h3>Step Sync Pro</h3>
-            <p id="proState"></p>
-            <button class="link" id="proAction"></button>
-          </div>
-          <div id="install">
-            <h3>Install on iPhone</h3>
-            <p>
-              Open this game in Safari, tap Share, then choose Add to Home
-              Screen.
-            </p>
-          </div>
-          <p class="fine">
-            <button data-legal="terms">Terms of Use</button> ·
-            <button data-legal="privacy">Privacy Policy</button>
-          </p>
-          <button class="primary" data-close>Done</button>
-        </section>
-        <section id="guide">
-          <h3>Follow the beat</h3>
-          <p>
-            Watch the blocks slide toward your shoes. Match
-            <b class="pink">L to your left</b> and
-            <b class="blue">R to your right</b> as each block reaches its pad.
-            In Touch mode on Normal and above, extra taps cost 40 points and
-            break your combo.
-          </p>
-          <p>
-            <b>Long blocks:</b> put that foot down and keep it there until the
-            trail ends, while your other foot keeps stepping.
-            <b>Joined blocks:</b> both feet at the same time. A small hop or
-            tapping both toes is enough.
-          </p>
-          <h3>Camera mode</h3>
-          <p>
-            The camera picture is split into a left and a right side. Keep one
-            foot on each side of the line. When a foot moves, its side lights up
-            and the step counts. Lift a foot, stomp, slide it or tap your toes.
-          </p>
-          <p>
-            Step when the closing circle meets the inner one. You can set off or
-            land on the beat. Both count. Moving a foot between blocks costs
-            nothing. Holding a long block to its end adds 50 points.
-          </p>
-          <p>
-            <b>Rear camera:</b> hold the phone above your feet with the screen
-            up. <b>Front camera:</b> stand the phone on the floor, leaning
-            against something firm, and step back until you see both feet. That
-            is steadier than holding it.
-          </p>
-          <p>
-            If the wrong side lights up, drag the line between your feet. Turn
-            on the light if the room is dim.
-          </p>
-          <h3>Play a video’s music</h3>
-          <p>
-            Open the song list and choose Use a video’s music. Select an MP4,
-            MOV or WebM with a clear beat, up to 10 minutes. Step Sync finds the
-            beats on your device and plays the audio after a countdown.
-            Reloading clears the selection.
-          </p>
-          <h3>Touch mode</h3>
-          <p>
-            Tap or hold the left or right side of the track, with one thumb for
-            each side. Letting go of a long block too early counts as a miss. On
-            a keyboard, use ← and →.
-          </p>
-          <button class="primary" data-close>Got it</button>
-        </section>
-        <section id="calibrate">
-          <div id="preview"></div>
-          <h3 id="status" role="status"></h3>
-          <p id="framing"></p>
-          <div id="tapTest" hidden>
-            <span class="pink">L <b id="leftCount">0</b></span>
-            <button
-              id="quickSense"
-              aria-label="Switch step sensitivity"
-            ></button>
-            <span class="blue">R <b id="rightCount">0</b></span>
-          </div>
-          <button class="primary" id="cameraPlay" hidden disabled>
-            Start game
-          </button>
-          <div id="recovery" hidden>
-            <small id="errorCode"></small>
-            <button class="primary" id="retry">Try again</button>
-            <button class="link" id="copyLink">Copy game link</button>
-            <input id="address" readonly hidden aria-label="Game link" />
-          </div>
-          <button class="link" id="fallback">Use touch instead</button>
-        </section>
-        <section id="paused">
-          <p id="reason"></p>
-          <button class="primary" id="resume">Resume</button>
-          <button class="link" data-close>Quit to menu</button>
-        </section>
-        <section id="results">
-          <div id="outcome">
-            <b id="rank"></b>
-            <div>
-              <span id="played"></span>
-              <h3 id="record"></h3>
-              <strong id="total"></strong>
-            </div>
-          </div>
-          <div id="stats"></div>
-          <button class="primary" id="nextSong">Next song</button>
-          <div class="more">
-            <button class="link" id="replay">Play again</button>
-            <button class="link" id="otherSong">Songs</button>
-            <button class="link" data-close>Menu</button>
-          </div>
-        </section>
-      </dialog>
-    </main>
+    </section>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

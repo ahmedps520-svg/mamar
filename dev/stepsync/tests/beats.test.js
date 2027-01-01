@@ -57,6 +57,6 @@ test("music from a video gets the same kinds of steps as the songs", () => {
   assert.ok(videoChart(analysis, "normal").length > 10);
 });
 test("silent tracks and short videos do not produce made-up charts", () => {
-  assert.throws(() => analyze(new Float32Array(rate * 5), rate), /silent/);
-  assert.throws(() => analyze(new Float32Array(rate), rate), /two seconds/);
+  assert.throws(() => analyze(new Float32Array(rate * 5), rate), /no sound/);
+  assert.throws(() => analyze(new Float32Array(rate), rate), /too short/);
 });
